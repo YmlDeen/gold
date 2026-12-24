@@ -100,7 +100,7 @@ async function initChart(){
  registerRuler();registerExtra();
  kc=klinecharts.init("chart");kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
  const keys=["struct","smc","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on"];
- let S={struct:0,smc:0,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1},prev=null,pane=null,pane2=null;
+ let S={log:0,struct:0,smc:0,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1},prev=null,pane=null,pane2=null;
  try{S=Object.assign(S,JSON.parse(localStorage.gold_show))}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  const line=c=>({color:c,size:1,style:"solid",smooth:false,dashedValue:[2,2]});
@@ -146,7 +146,7 @@ async function initChart(){
   pending=kc.createOverlay(Object.assign(options(type),{onDrawEnd:e=>{
    const made={type,pts:pts(e.overlay)},id=e.overlay.id;pending=null;hint="";pick();say("บันทึกแล้ว ✓");
    setTimeout(()=>{kc.removeOverlay({id});change([...items,made])},0);return false}}));
-  hint=type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
+  hint=type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const apply=()=>{
   kc.removeIndicator("candle_pane","MA");
@@ -162,7 +162,7 @@ async function initChart(){
   if(S.macd&&!pane2)pane2=kc.createIndicator({name:"MACD",calcParams:[12,26,9]},false,{height:90});
   if(!S.macd&&pane2){kc.removeIndicator(pane2,"MACD");pane2=null}
   const tip=S.ohlc?"always":"none";
-  kc.setStyles({grid:{show:!!S.grid},candle:{type:S.line?"area":"candle_solid",tooltip:{showRule:tip},priceMark:{show:!!S.mark}},indicator:{tooltip:{showRule:tip}}});
+  kc.setStyles({yAxis:{type:S.log?"log":"normal"},grid:{show:!!S.grid},candle:{type:S.line?"area":"candle_solid",tooltip:{showRule:tip},priceMark:{show:!!S.mark}},indicator:{tooltip:{showRule:tip}}});
   render();
   $("tmain").hidden=$("tools").hidden=!S.tools_on;
   document.querySelector(".price").hidden=!S.card;
@@ -344,11 +344,25 @@ function registerExtra(){
    ctx.fillText(b.name,(x(b.from)+x(b.to))/2,y(b.p)+(b.side>0?-4:12))});
  });
  add("SMC",(ctx,r,x,y,width)=>{
+  const used=[];
   const box=(z,fill,label)=>{const left=x(z.i),top=y(z.top),h=Math.max(1,y(z.bottom)-top);
-   ctx.fillStyle=fill;ctx.fillRect(left,top,width-left,h);ctx.fillStyle="white";ctx.textAlign="right";ctx.fillText(label,width-4,top+11)};
+   ctx.fillStyle=fill;ctx.fillRect(left,top,width-left,h);ctx.fillStyle="white";ctx.textAlign="right";let lx=width-4;const ty=top+11;while(used.some(u=>u[0]===lx&&Math.abs(u[1]-ty)<12))lx-=32;used.push([lx,ty]);ctx.fillText(label,lx,ty)};
   r.fvgs.forEach(z=>box(z,z.side>0?"rgba(45,192,142,.14)":"rgba(249,40,85,.14)","FVG"));
   r.obs.forEach(z=>box(z,z.side>0?"rgba(0,160,255,.14)":"rgba(255,160,0,.14)","OB"));
  });
+ const fibDraw=(x,width,yAxis,base,range,levels,tag)=>levels.flatMap(r=>{
+  const v=base+range*r,y=yAxis.convertToPixel(v);
+  return [{type:"line",attrs:{coordinates:[{x,y},{x:width,y}]},styles:{style:"dashed",size:1}},
+   {type:"text",ignoreEvent:true,attrs:{x:width-4,y:y+2,text:tag+(r*100).toFixed(1)+"  "+v.toFixed(2),align:"right",baseline:"top"},styles:{color:"rgb(201,167,255)",backgroundColor:"transparent"}}]
+ });
+ const fibAdd=(name,steps,figures)=>klinecharts.registerOverlay({name,totalStep:steps,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
+  createPointFigures:({coordinates:c,overlay:o,yAxis,bounding})=>{
+   if(c.length<2)return [];
+   const guide={type:"line",attrs:{coordinates:c},styles:{style:"dashed",size:1}};
+   return [guide,...figures(c,o.points.map(q=>q.value),bounding.width,yAxis)]
+  }});
+ fibAdd("fibonacciLine",3,(c,v,w,y)=>fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
+ fibAdd("fibExt",4,(c,v,w,y)=>c.length<3?[]:fibDraw(c[0].x,w,y,v[2],v[1]-v[0],[0,0.618,1,1.618,2.618],"FE "));
  klinecharts.registerOverlay({name:"rect",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c})=>c.length<2?[]:[{type:"rect",attrs:{x:Math.min(c[0].x,c[1].x),y:Math.min(c[0].y,c[1].y),width:Math.abs(c[1].x-c[0].x),height:Math.abs(c[1].y-c[0].y)},
    styles:{style:"stroke_fill",color:"rgba(201,167,255,.15)",borderColor:"rgb(201,167,255)"}}]});
