@@ -1,53 +1,47 @@
-gold: เอกสารส่งต่องาน
-=====================
+gold: เอกสารส่งต่องาน (อัปเดต 24 ธ.ค. 2026)
+===========================================
 
-แอปดูกราฟ XAU/USD ใช้บนมือถือ (Termux, Xiaomi 11T Pro)
-Backend เป็น Python stdlib ล้วน, frontend เป็น HTML/CSS/JS, กราฟใช้ klinecharts 9.8.10
-รัน: python gold.py แล้วเปิด http://127.0.0.1:8000
+แอปดูกราฟ XAU/USD บนมือถือ (Termux, Xiaomi 11T Pro)
+Python stdlib + HTML/CSS/JS, กราฟใช้ klinecharts 9.8.10
+รัน: gold (หรือ python gold.py) แล้วเปิด http://127.0.0.1:8000
 
 ไฟล์
 ----
-- gold.py: HTTP server, ดึงราคาและแท่งเทียน, cache เป็น JSON
-- static/index.html: โครงหน้าจอ
-- static/app.css: dark theme
-- static/app.js: กราฟ, indicator, เครื่องมือวาด, แนวรับ/ต้าน, คิด lot
+- gold.py: server, API, cache JSON, ตรวจเส้นที่บันทึก (SHAPES)
+- static/index.html, app.css, app.js
 - config.json: API key และค่าส่วนตัว (ห้าม commit)
 
 หน้าจอ
 ------
-- บน: ราคา XAU/USD, จุดสถานะ online/offline, ปุ่มเมนูรูปเฟือง
+- บน: ราคา, จุดสถานะ (เริ่มออฟไลน์ แตะเพื่อออนไลน์), เมนูเฟือง
 - กลาง: กราฟ, เครื่องมือวาดลอยด้านซ้าย
-- ล่าง: timeframe (1m ถึง 1M, กดค้างเพื่อปักดาว), วาด, เต็มจอ
+- ล่าง: timeframe, วาด, เต็มจอ
 - เมนูเฟือง: กราฟ, Indicator, แสดงบนกราฟ, วางแผน, ย้อนหลัง, ตั้งค่า
-
-API
----
-/api/price, /api/history, /api/bars?tf=, /api/drawings, /api/config
-ต้องส่ง header X-Gold: 1 และเรียกจาก localhost
 
 มีแล้ว
 ------
-กราฟแท่ง/เส้น, MA 20/50, EMA 9/21, RSI 14, MACD
-เส้นแนวนอน, trendline, Fibonacci, ไม้บรรทัด, undo/redo
-แนวรับ/ต้าน พร้อมแผน Entry/SL/TP/lot
-ยังไม่ได้ยืนยันว่าทดสอบ: กราฟเส้น, MACD, จอแนวนอน
+- กราฟแท่ง/เส้น, MA 20/50, EMA 9/21, RSI 14, MACD
+- Market structure: swing 3 แท่งต่อข้าง, BOS/CHoCH นับจากราคาปิด
+- SMC: FVG ที่ยังไม่ถูกเติม (ล่าสุด 5), Order Block ฝั่งละ 1
+- วาด: เส้นแนวนอน, trendline, Fib, กรอบ, channel, ray, ไม้บรรทัด
+- แนวรับ/ต้าน, แผน Entry/SL/TP/lot
+- กรองแท่งแบนช่วงวันหยุด, intraday ใช้ cache เมื่อดึงไม่ได้
 
-แผนต่อ
-------
-1. Market structure แล้วตามด้วย SMC (ต้องนิยาม swing high/low ก่อน)
-2. เครื่องมือวาดขั้นสูง
-3. แจ้งเตือน, เทรดจำลอง, แอปบนหน้าจอโฮม
+ยังไม่ได้ยืนยันว่าทดสอบ
+-----------------------
+กรอบ, channel, ray, MACD, กราฟเส้น, ป้าย "ในแนว", cache fallback
+
+ค้างอยู่
+--------
+- กราฟ 1D ยังไม่มีแท่งของวันนี้
+- ราคาบนหัวจอกับแท่งล่าสุดอัปเดตคนละจังหวะ
+- แจ้งเตือนราคา (termux-notification), เทรดจำลอง, แอปบนหน้าจอโฮม
 
 กติกาการทำงาน
 -------------
 - ตอบภาษาไทย ใช้ tech terms ภาษาอังกฤษ
-- ให้ทีละคำสั่ง รอดูผลก่อนไปต่อ
-- ใน code block ห้ามมีเครื่องหมายสี่เหลี่ยม (hash), เขียนไฟล์ด้วย heredoc
+- ให้ทีละคำสั่ง รอดูผลก่อนไปต่อ เริ่มด้วย cd ~/projects/gold
+- ใน code block ห้ามมีเครื่องหมาย hash, เขียนไฟล์ด้วย heredoc
 - เก็บงานใน ~/projects/ ห้ามใช้ /tmp
-- เครื่องนี้ find เป็น alias ของ fd ให้ใช้ command find
+- find เป็น alias ของ fd ให้ใช้ command find
 - id ใน HTML ผูกกับ app.js ก่อนเปลี่ยนต้องเช็ก
-
-สิ่งที่อยากให้ช่วย
-------------------
-เสนอไอเดียใหม่ด้าน UI และ feature ที่เหมาะกับจอมือถือ
-พร้อมบอกว่าควรทำอะไรก่อนและเพราะอะไร

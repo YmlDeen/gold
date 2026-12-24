@@ -74,7 +74,10 @@ async function loadBars(){
   let raw;
   if(isNaN(v))raw=(await api("/api/bars?tf="+v)).bars;else{if(!hist)return;raw=hist.bars}
   if(v!==view)return;
-  const d=raw.map(b=>({timestamp:ts(b.datetime),open:+b.open+offset,high:+b.high+offset,low:+b.low+offset,close:+b.close+offset}));
+  const d=raw.map(b=>({timestamp:ts(b.datetime),open:+b.open+offset,high:+b.high+offset,low:+b.low+offset,close:+b.close+offset})).filter(x=>{
+   if(!/min$|h$/.test(v)||x.high-x.low>=3)return true;
+   const t=new Date(x.timestamp),day=t.getUTCDay(),h=t.getUTCHours();
+   return !(day===6||(day===0&&h<22)||(day===5&&h>=22))});
   const key=v+"|"+offset+"|"+off;
   if(shown!==key){kc.applyNewData(d);shown=key;redraw()}else d.filter(x=>x.timestamp>=lastTs).forEach(x=>kc.updateData(x));
   lastTs=d[d.length-1].timestamp;say("")
@@ -94,10 +97,10 @@ function registerRuler(){
 }
 async function initChart(){
  if(!window.klinecharts){say("โหลดกราฟไม่ได้ เช็กอินเทอร์เน็ตแล้วรีเฟรช");return}
- registerRuler();
+ registerRuler();registerExtra();
  kc=klinecharts.init("chart");kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
- const keys=["ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on"];
- let S={line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1},prev=null,pane=null,pane2=null;
+ const keys=["struct","smc","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on"];
+ let S={struct:0,smc:0,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1},prev=null,pane=null,pane2=null;
  try{S=Object.assign(S,JSON.parse(localStorage.gold_show))}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  const line=c=>({color:c,size:1,style:"solid",smooth:false,dashedValue:[2,2]});
@@ -143,7 +146,7 @@ async function initChart(){
   pending=kc.createOverlay(Object.assign(options(type),{onDrawEnd:e=>{
    const made={type,pts:pts(e.overlay)},id=e.overlay.id;pending=null;hint="";pick();say("บันทึกแล้ว ✓");
    setTimeout(()=>{kc.removeOverlay({id});change([...items,made])},0);return false}}));
-  hint=type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
+  hint=type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const apply=()=>{
   kc.removeIndicator("candle_pane","MA");
@@ -154,6 +157,7 @@ async function initChart(){
   if(S.rsi&&!pane)pane=kc.createIndicator({name:"RSI",calcParams:[14]},false,{height:90});
   if(!S.rsi&&pane){kc.removeIndicator(pane,"RSI");pane=null}
   kc.removeIndicator("candle_pane","EMA");
+  [["struct","STRUCT"],["smc","SMC"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
   if(S.ema)kc.createIndicator({name:"EMA",calcParams:[9,21],styles:{lines:[line("deepskyblue"),line("gold")]}},true,{id:"candle_pane"});
   if(S.macd&&!pane2)pane2=kc.createIndicator({name:"MACD",calcParams:[12,26,9]},false,{height:90});
   if(!S.macd&&pane2){kc.removeIndicator(pane2,"MACD");pane2=null}
@@ -174,7 +178,7 @@ async function initChart(){
    try{localStorage.gold_prev=JSON.stringify(prev)}catch(e){}
    if(showZone)$("zone").click();
   }else{
-   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(k==="ema"||k==="macd"?0:1));
+   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["ema","macd","struct","smc"].includes(k)?0:1));
    if(!prev||prev.zone)$("zone").click();
   }
   apply();
@@ -295,3 +299,57 @@ const panel=open=>{if(open)closeSheet();$("panel").hidden=!open;$("menu").classL
 $("menu").onclick=()=>panel($("panel").hidden);
 $("close").onclick=()=>panel(false);
 $("levelsbtn").addEventListener("click",()=>panel(false));
+
+function analyze(d){
+ const N=3,n=d.length-1,marks=[],breaks=[],obs=[],fvgs=[];
+ let hi=null,lo=null,trend=0;
+ const swing=(i,key,dir)=>{for(let k=1;k<=N;k++)if(!(dir*(d[i][key]-d[i-k][key])>0&&dir*(d[i][key]-d[i+k][key])>=0))return false;return true};
+ const broke=(s,j,side)=>{
+  breaks.push({from:s.i,to:j,p:s.p,side,name:trend===-side?"CHoCH":"BOS"});trend=side;s.done=true;
+  let m=s.i;for(let k=s.i;k<j;k++)if(side>0?d[k].low<d[m].low:d[k].high>d[m].high)m=k;
+  for(let k=m;k>=s.i;k--)if(side*(d[k].close-d[k].open)<0){obs.push({i:k,at:j,top:d[k].high,bottom:d[k].low,side});break}
+ };
+ for(let j=0;j<n;j++){
+  const i=j-N;
+  if(i>=N){
+   if(swing(i,"high",1)){const p=d[i].high;if(hi)marks.push({i,p,text:p>hi.p?"HH":"LH",up:true});hi={i,p}}
+   if(swing(i,"low",-1)){const p=d[i].low;if(lo)marks.push({i,p,text:p>lo.p?"HL":"LL",up:false});lo={i,p}}
+  }
+  if(hi&&!hi.done&&d[j].close>hi.p)broke(hi,j,1);
+  if(lo&&!lo.done&&d[j].close<lo.p)broke(lo,j,-1);
+  if(j>=2){
+   if(d[j].low>d[j-2].high)fvgs.push({i:j-2,at:j,top:d[j].low,bottom:d[j-2].high,side:1});
+   if(d[j].high<d[j-2].low)fvgs.push({i:j-2,at:j,top:d[j-2].low,bottom:d[j].high,side:-1});
+  }
+ }
+ const after=(z,test)=>d.slice(z.at+1,n).some(test);
+ return {marks,breaks,
+  obs:[1,-1].flatMap(s=>obs.filter(z=>z.side===s&&!after(z,b=>s>0?b.close<z.bottom:b.close>z.top)).slice(-1)),
+  fvgs:fvgs.filter(z=>!after(z,b=>z.side>0?b.low<=z.bottom:b.high>=z.top)).slice(-5)}
+}
+function registerExtra(){
+ const UP="rgb(45,192,142)",DOWN="rgb(249,40,85)";
+ const painter=paint=>({ctx,kLineDataList:d,xAxis,yAxis,bounding})=>{
+  if(d.length<10)return true;
+  ctx.save();ctx.font="11px sans-serif";ctx.textAlign="center";ctx.lineWidth=1;
+  paint(ctx,analyze(d),i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width);
+  ctx.restore();return true
+ };
+ const add=(name,paint)=>klinecharts.registerIndicator({name,shortName:name,figures:[],calc:d=>d.map(()=>({})),draw:painter(paint)});
+ add("STRUCT",(ctx,r,x,y)=>{
+  r.marks.forEach(m=>{ctx.fillStyle=m.up?DOWN:UP;ctx.fillText(m.text,x(m.i),y(m.p)+(m.up?-6:14))});
+  ctx.setLineDash([4,3]);
+  r.breaks.slice(-6).forEach(b=>{const c=b.side>0?UP:DOWN;ctx.strokeStyle=ctx.fillStyle=c;
+   ctx.beginPath();ctx.moveTo(x(b.from),y(b.p));ctx.lineTo(x(b.to),y(b.p));ctx.stroke();
+   ctx.fillText(b.name,(x(b.from)+x(b.to))/2,y(b.p)+(b.side>0?-4:12))});
+ });
+ add("SMC",(ctx,r,x,y,width)=>{
+  const box=(z,fill,label)=>{const left=x(z.i),top=y(z.top),h=Math.max(1,y(z.bottom)-top);
+   ctx.fillStyle=fill;ctx.fillRect(left,top,width-left,h);ctx.fillStyle="white";ctx.textAlign="right";ctx.fillText(label,width-4,top+11)};
+  r.fvgs.forEach(z=>box(z,z.side>0?"rgba(45,192,142,.14)":"rgba(249,40,85,.14)","FVG"));
+  r.obs.forEach(z=>box(z,z.side>0?"rgba(0,160,255,.14)":"rgba(255,160,0,.14)","OB"));
+ });
+ klinecharts.registerOverlay({name:"rect",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
+  createPointFigures:({coordinates:c})=>c.length<2?[]:[{type:"rect",attrs:{x:Math.min(c[0].x,c[1].x),y:Math.min(c[0].y,c[1].y),width:Math.abs(c[1].x-c[0].x),height:Math.abs(c[1].y-c[0].y)},
+   styles:{style:"stroke_fill",color:"rgba(201,167,255,.15)",borderColor:"rgb(201,167,255)"}}]});
+}
