@@ -72,7 +72,7 @@ async function loadBars(){
  const v=view;if(!kc||document.hidden)return;
  try{
   let raw;
-  if(isNaN(v))raw=(await api("/api/bars?tf="+v)).bars;else{if(!hist)return;raw=hist.bars}
+  if(isNaN(v)){const r=await api("/api/bars?tf="+v);if(r.warning)say(r.warning);raw=r.bars}else{if(!hist)return;raw=hist.bars}
   if(v!==view)return;
   const d=raw.map(b=>({timestamp:ts(b.datetime),open:+b.open+offset,high:+b.high+offset,low:+b.low+offset,close:+b.close+offset})).filter(x=>{
    if(!/min$|h$/.test(v)||x.high-x.low>=3)return true;

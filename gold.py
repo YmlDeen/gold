@@ -120,17 +120,23 @@ def intraday(tf, offline=False):
         raise ValueError("TF นี้ยังไม่มีข้อมูลเก็บไว้ กดออนไลน์แล้วเปิดดู 1 ครั้ง")
     if tf in BARS and time.time() - BARS[tf][0] < TTL[tf]:
         return {"bars": BARS[tf][1]}
-    key = config()["key"]
-    if not key:
-        raise ValueError("ยังไม่มี key ไปที่ ตั้งค่า")
-    j = get_json(f"https://api.twelvedata.com/time_series?symbol=XAU/USD&interval={tf}&outputsize=200&timezone=Asia/Bangkok",
-                 {"Authorization": "apikey " + key})
-    if j.get("status") == "error":
-        raise ValueError("Twelve Data: " + j.get("message", "error"))
-    bars = sorted(j["values"], key=lambda b: b["datetime"])
-    BARS[tf] = (time.time(), bars)
-    write_json(saved, bars)
-    return {"bars": bars}
+    try:
+        key = config()["key"]
+        if not key:
+            raise ValueError("ยังไม่มี key ไปที่ ตั้งค่า")
+        j = get_json(f"https://api.twelvedata.com/time_series?symbol=XAU/USD&interval={tf}&outputsize=200&timezone=Asia/Bangkok",
+                     {"Authorization": "apikey " + key})
+        if j.get("status") == "error":
+            raise ValueError("Twelve Data: " + j.get("message", "error"))
+        bars = sorted(j["values"], key=lambda b: b["datetime"])
+        BARS[tf] = (time.time(), bars)
+        write_json(saved, bars)
+        return {"bars": bars}
+    except Exception as e:
+        old = read_json(saved, None)
+        if old:
+            return {"bars": old, "warning": f"ใช้ข้อมูลเก่าถึง {old[-1]['datetime']} ({e})"}
+        raise
 
 
 class Handler(BaseHTTPRequestHandler):
