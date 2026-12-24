@@ -67,16 +67,17 @@ def get_json(url, headers=None):
 
 def summarize(values):
     today = datetime.now(timezone.utc).date().isoformat()
-    bars = [b for b in values if b["datetime"][:10] < today and date.fromisoformat(b["datetime"][:10]).weekday() < 5]
+    bars = [b for b in values if b["datetime"][:10] <= today and date.fromisoformat(b["datetime"][:10]).weekday() < 5]
     bars.sort(key=lambda b: b["datetime"])
-    if not bars:
+    closed = [b for b in bars if b["datetime"][:10] < today]
+    if not closed:
         raise ValueError("ไม่มีข้อมูลย้อนหลัง")
     periods = []
     for name, n in PERIODS:
-        part = bars[-n:]
+        part = closed[-n:]
         periods.append({"name": name, "open": float(part[0]["open"]), "close": float(part[-1]["close"]),
                         "high": max(float(b["high"]) for b in part), "low": min(float(b["low"]) for b in part)})
-    return {"periods": periods, "last": bars[-1]["datetime"][:10], "fetched": time.time(), "bars": bars}
+    return {"periods": periods, "last": closed[-1]["datetime"][:10], "fetched": time.time(), "bars": bars}
 
 
 def history(force, offline=False):
@@ -85,7 +86,7 @@ def history(force, offline=False):
         if cache:
             return cache
         raise ValueError("ยังไม่มีข้อมูลเก็บไว้ กดออนไลน์ก่อน 1 ครั้ง")
-    if cache and not force and time.time() - cache["fetched"] < 6 * 3600:
+    if cache and not force and time.time() - cache["fetched"] < 900:
         return cache
     key = config()["key"]
     try:
