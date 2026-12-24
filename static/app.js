@@ -325,7 +325,7 @@ function analyze(d){
  const after=(z,test)=>d.slice(z.at+1,n).some(test);
  return {marks,breaks,
   obs:[1,-1].flatMap(s=>obs.filter(z=>z.side===s&&!after(z,b=>s>0?b.close<z.bottom:b.close>z.top)).slice(-1)),
-  fvgs:fvgs.filter(z=>!after(z,b=>z.side>0?b.low<=z.bottom:b.high>=z.top)).slice(-5)}
+  fvgs:fvgs.filter(z=>!d.slice(z.at+1).some(b=>z.side>0?b.low<=z.bottom:b.high>=z.top)).slice(-5)}
 }
 function registerExtra(){
  const UP="rgb(45,192,142)",DOWN="rgb(249,40,85)";
