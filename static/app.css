@@ -44,7 +44,9 @@ label{display:block;margin-top:10px;font-size:14px}
 [id=sheet] small{display:block;opacity:.7;margin-top:4px}
 [id=msg]{position:fixed;left:0;right:0;top:40px;text-align:center;font-size:13px;z-index:25;pointer-events:none;text-shadow:0 0 4px black}
 @media (orientation:landscape){
-.head{display:none}
+.head{position:fixed;top:10px;left:96px;z-index:12;padding:2px 6px;border-radius:12px;background:rgba(27,31,41,.85)}
+.price b{font-size:16px}
+[id=mode]{margin-left:0}
 [id=tools] .box{display:grid;grid-template-columns:38px 38px}
 [id=panel],[id=sheet]{left:auto;width:340px;max-height:100vh}
 }

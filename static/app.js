@@ -16,9 +16,10 @@ function zones(){
  groups=g;
  found=[...g.filter(z=>z.lo>now).slice(0,2).map(z=>({side:"sell",price:z.lo,z})).reverse(),
         ...g.filter(z=>z.hi<now).slice(-2).map(z=>({side:"buy",price:z.hi,z})).reverse()];
+ g.filter(z=>z.lo<=now&&now<=z.hi).forEach(z=>found.unshift({side:"buy",price:now,z,inside:true},{side:"sell",price:now,z,inside:true}));
  kc.removeOverlay({groupId:"zone"});
  if(!showZone)return;
- found.forEach(l=>tag("zone",l.price,(l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(0),l.side==="buy"?"#1f8a55":"#d6456a",()=>{openPlan(l);return true}))
+ found.filter(l=>!l.inside||l.side==="buy").forEach(l=>tag("zone",l.price,(l.inside?"ในแนว ":l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(0),l.side==="buy"?"#1f8a55":"#d6456a",()=>{openPlan(l);return true}))
 }
 function tag(group,value,text,color,onClick){
  const o={name:"simpleTag",groupId:group,lock:true,points:[{value}],extendData:text,styles:{line:{color,style:"dashed"},text:{backgroundColor:color}}};
@@ -64,7 +65,7 @@ function openLevels(){
  closeSheet();
  if(!found.length){sheet("แนวรับ/ต้าน",[],["ยังไม่มีข้อมูล ต้องมีราคาและข้อมูลย้อนหลังก่อน"],[["ปิด",closeSheet]]);return}
  sheet("แนวรับ/ต้าน (ราคา "+now.toFixed(2)+")",[],[off?"ออฟไลน์: ใช้ราคาล่าสุดที่เก็บไว้":"แตะแนวเพื่อคิด Entry/SL/TP/lot"],
-  [...found.map(l=>[(l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(2)+" · "+l.z.n[0]+(l.z.n.length>1?" +"+(l.z.n.length-1):""),()=>openPlan(l)]),["ปิด",closeSheet]])
+  [...found.map(l=>[(l.inside?"ในแนว "+(l.side==="buy"?"BUY ":"SELL "):l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(2)+" · "+l.z.n[0]+(l.z.n.length>1?" +"+(l.z.n.length-1):""),()=>openPlan(l)]),["ปิด",closeSheet]])
 }
 const ts=d=>Date.parse((d.length>10?d.replace(" ","T"):d+"T00:00:00")+"+07:00");
 async function loadBars(){
@@ -132,7 +133,7 @@ async function initChart(){
   })
  }
  redraw=render;
- const cancel=()=>{if(pending){kc.removeOverlay({id:pending});pending=null;say("")}};
+ const cancel=()=>{if(pending){kc.removeOverlay({id:pending});pending=null;hint="";pick();say("")}};
  const change=next=>{undo.push(items);if(undo.length>50)undo.shift();redo=[];items=next;sel=-1;render();save();buttons()};
  const travel=(from,to)=>{cancel();if(!from.length)return;to.push(items);items=from.pop();sel=-1;render();save();buttons()};
  const startTool=type=>{
@@ -140,9 +141,9 @@ async function initChart(){
   if(!kc.getDataList().length){say("รอกราฟโหลดก่อน");return}
   if(!S.lines){S.lines=1;apply()}
   pending=kc.createOverlay(Object.assign(options(type),{onDrawEnd:e=>{
-   const made={type,pts:pts(e.overlay)},id=e.overlay.id;pending=null;say("บันทึกแล้ว ✓");
+   const made={type,pts:pts(e.overlay)},id=e.overlay.id;pending=null;hint="";pick();say("บันทึกแล้ว ✓");
    setTimeout(()=>{kc.removeOverlay({id});change([...items,made])},0);return false}}));
-  say(type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง")
+  hint=type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const apply=()=>{
   kc.removeIndicator("candle_pane","MA");
@@ -206,7 +207,9 @@ async function initChart(){
  },100);
  zones();loadBars()
 }
-const say=t=>$("msg").textContent=t;
+let hint="";
+const say=t=>$("msg").textContent=t||hint;
+const pick=type=>document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("on",b.dataset.tool===type));
 async function api(path,body){
  if(off&&!body)path+=(path.includes("?")?"&":"?")+"offline=1";
  const o={headers:{"X-Gold":"1"}};
