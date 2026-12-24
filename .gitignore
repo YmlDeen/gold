@@ -1,0 +1,6 @@
+*.json
+klinecharts.js
+gold.py.*
+static.pre-*/
+__pycache__/
+*.tmp

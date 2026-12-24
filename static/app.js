@@ -1,0 +1,294 @@
+
+const $=i=>document.getElementById(i),F=["bal","risk","buf","offset","levels"];
+const COL=["#ffdde4","#dcecff","#dff5e3","#efe2fb","#ffe8d4"];
+let offset=0,now=0,hist=null,mine="",view="15min",intra={},kc=null,shown="",lastTs=0,off=true,showZone=true,found=[],groups=[],cfg={},redraw=()=>{},picked=null;
+function zones(){
+ if(!hist||!now||!kc)return;
+ const a=[],add=(p,n)=>a.push({p,n});
+ hist.periods.forEach(x=>{add(x.high+offset,"สูงสุด "+x.name);add(x.low+offset,"ต่ำสุด "+x.name)});
+ const y=hist.periods[0],P=(y.high+y.low+y.close)/3;
+ [[P,"Pivot"],[2*P-y.low,"R1"],[2*P-y.high,"S1"],[P+y.high-y.low,"R2"],[P-y.high+y.low,"S2"]].forEach(x=>add(x[0]+offset,x[1]));
+ const r=Math.floor(now/50)*50;[r-50,r,r+50,r+100].forEach(p=>add(p,"เลขกลม"));
+ mine.split("\n").forEach(l=>{const m=l.trim().match(/^([\d.]+)\s*(.*)$/);if(m&&+m[1])add(+m[1],m[2]||"แนวของคุณ")});
+ a.sort((x,z)=>x.p-z.p);
+ const g=[];a.forEach(l=>{const z=g[g.length-1];
+  if(z&&l.p-z.lo<=4){z.hi=l.p;if(!z.n.includes(l.n))z.n.push(l.n)}else g.push({lo:l.p,hi:l.p,n:[l.n]})});
+ groups=g;
+ found=[...g.filter(z=>z.lo>now).slice(0,2).map(z=>({side:"sell",price:z.lo,z})).reverse(),
+        ...g.filter(z=>z.hi<now).slice(-2).map(z=>({side:"buy",price:z.hi,z})).reverse()];
+ kc.removeOverlay({groupId:"zone"});
+ if(!showZone)return;
+ found.forEach(l=>tag("zone",l.price,(l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(0),l.side==="buy"?"#1f8a55":"#d6456a",()=>{openPlan(l);return true}))
+}
+function tag(group,value,text,color,onClick){
+ const o={name:"simpleTag",groupId:group,lock:true,points:[{value}],extendData:text,styles:{line:{color,style:"dashed"},text:{backgroundColor:color}}};
+ if(onClick)o.onClick=onClick;
+ kc.createOverlay(o)
+}
+function plan(l){
+ const buy=l.side==="buy",dir=buy?1:-1,entry=l.price,buf=parseFloat(cfg.buf)||0;
+ const sl=buy?l.z.lo-buf:l.z.hi+buf,dist=Math.abs(entry-sl);
+ const next=buy?groups.find(g=>g.lo>l.z.hi):[...groups].reverse().find(g=>g.hi<l.z.lo);
+ const tp=next?(buy?next.lo:next.hi):entry+dir*2*dist;
+ const money=(parseFloat(cfg.bal)||0)*(parseFloat(cfg.risk)||0)/100;
+ const lot=dist>0?Math.floor(money/(dist*100)*100+1e-9)/100:0;
+ return {buy,entry,sl,tp,dist,money,lot,rr:dist>0?Math.abs(tp-entry)/dist:0,from:next?"แนวถัดไป":"2 เท่าของ SL"}
+}
+function sheet(title,rows,notes,buttons){
+ const box=$("sheet");box.textContent="";box.hidden=false;
+ const add=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;(parent||box).append(e);return e};
+ add("h2",title);
+ rows.forEach(([k,v])=>{const r=add("div","");r.className="row";add("span",k,r);add("span",v,r)});
+ notes.forEach(n=>add("small",n));
+ buttons.forEach(([text,fn])=>{add("button",text).onclick=fn})
+}
+function closeSheet(){$("sheet").hidden=true;picked=null;if(kc)kc.removeOverlay({groupId:"plan"})}
+function openPlan(l){
+ const p=plan(l);picked=l;
+ kc.removeOverlay({groupId:"plan"});
+ tag("plan",p.entry,"Entry "+p.entry.toFixed(2),"#6d4fc2");
+ tag("plan",p.sl,"SL "+p.sl.toFixed(2),"#b3261e");
+ tag("plan",p.tp,"TP "+p.tp.toFixed(2),"#0b7a75");
+ const risk=p.lot>=.01?p.lot*p.dist*100:.01*p.dist*100,bal=parseFloat(cfg.bal)||0;
+ const notes=["ที่มาของแนว: "+l.z.n.join(", ")];
+ if(!(p.dist>0))notes.push("ระยะ SL เป็น 0 ใส่ค่า SL เลยแนว ในหน้าตั้งค่า");
+ else if(p.lot<.01)notes.push("ทุนและ % เสี่ยงไม่พอแม้แต่ 0.01 lot (ถ้าเปิด 0.01 จะเสี่ยง $"+risk.toFixed(2)+(bal?" = "+(risk/bal*100).toFixed(1)+"% ของพอร์ต":"")+")");
+ if(p.rr<1)notes.push("R:R ต่ำกว่า 1 : 1 คือระยะกำไรสั้นกว่าระยะขาดทุน");
+ notes.push("คิดที่ 1 lot = 100 oz เช็กกับโบรกก่อน ไม่รวม spread/ค่าคอม","เป็นตัวช่วยคำนวณ ไม่ใช่สัญญาณเข้าเทรด");
+ sheet((p.buy?"รับ (แผน BUY) ":"ต้าน (แผน SELL) ")+l.price.toFixed(2),
+  [["Entry",p.entry.toFixed(2)],["SL",p.sl.toFixed(2)+"  (ห่าง "+p.dist.toFixed(2)+")"],["TP",p.tp.toFixed(2)+"  ("+p.from+")"],["R:R","1 : "+p.rr.toFixed(2)],
+   ["Lot",p.lot>=.01?p.lot.toFixed(2):"-"],["เสี่ยงจริง",p.lot>=.01?"$"+risk.toFixed(2)+" (ตั้งไว้ $"+p.money.toFixed(2)+")":"-"]],
+  notes,[["← ดูแนวทั้งหมด",openLevels],["ปิด",closeSheet]])
+}
+function openLevels(){
+ closeSheet();
+ if(!found.length){sheet("แนวรับ/ต้าน",[],["ยังไม่มีข้อมูล ต้องมีราคาและข้อมูลย้อนหลังก่อน"],[["ปิด",closeSheet]]);return}
+ sheet("แนวรับ/ต้าน (ราคา "+now.toFixed(2)+")",[],[off?"ออฟไลน์: ใช้ราคาล่าสุดที่เก็บไว้":"แตะแนวเพื่อคิด Entry/SL/TP/lot"],
+  [...found.map(l=>[(l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(2)+" · "+l.z.n[0]+(l.z.n.length>1?" +"+(l.z.n.length-1):""),()=>openPlan(l)]),["ปิด",closeSheet]])
+}
+const ts=d=>Date.parse((d.length>10?d.replace(" ","T"):d+"T00:00:00")+"+07:00");
+async function loadBars(){
+ const v=view;if(!kc||document.hidden)return;
+ try{
+  let raw;
+  if(isNaN(v))raw=(await api("/api/bars?tf="+v)).bars;else{if(!hist)return;raw=hist.bars}
+  if(v!==view)return;
+  const d=raw.map(b=>({timestamp:ts(b.datetime),open:+b.open+offset,high:+b.high+offset,low:+b.low+offset,close:+b.close+offset}));
+  const key=v+"|"+offset+"|"+off;
+  if(shown!==key){kc.applyNewData(d);shown=key;redraw()}else d.filter(x=>x.timestamp>=lastTs).forEach(x=>kc.updateData(x));
+  lastTs=d[d.length-1].timestamp;say("")
+ }catch(e){say(e.message)}
+}
+function registerRuler(){
+ klinecharts.registerOverlay({name:"ruler",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
+  createPointFigures:({coordinates:c,overlay:o})=>{
+   if(c.length<2)return [];
+   const [a,b]=o.points,d=b.value-a.value,color=d>=0?"#2dc08e":"#f92855";
+   const bars=Math.round((b.dataIndex??0)-(a.dataIndex??0));
+   return [
+    {type:"rect",attrs:{x:Math.min(c[0].x,c[1].x),y:Math.min(c[0].y,c[1].y),width:Math.abs(c[1].x-c[0].x),height:Math.abs(c[1].y-c[0].y)},styles:{style:"fill",color:d>=0?"rgba(45,192,142,.16)":"rgba(249,40,85,.16)"}},
+    {type:"line",attrs:{coordinates:c},styles:{color}},
+    {type:"text",attrs:{x:c[1].x,y:c[1].y+(d>=0?-6:6),text:(d>=0?"+":"")+d.toFixed(2)+" ("+(d/a.value*100).toFixed(2)+"%) "+bars+" แท่ง",align:"center",baseline:d>=0?"bottom":"top"},styles:{color:"#fff",backgroundColor:color},ignoreEvent:true}]
+  }})
+}
+async function initChart(){
+ if(!window.klinecharts){say("โหลดกราฟไม่ได้ เช็กอินเทอร์เน็ตแล้วรีเฟรช");return}
+ registerRuler();
+ kc=klinecharts.init("chart");kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
+ const keys=["ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on"];
+ let S={line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1},prev=null,pane=null,pane2=null;
+ try{S=Object.assign(S,JSON.parse(localStorage.gold_show))}catch(e){}
+ try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
+ const line=c=>({color:c,size:1,style:"solid",smooth:false,dashedValue:[2,2]});
+ let items=[],ids=[],undo=[],redo=[],sel=-1,pending=null;
+ const step=()=>{const d=kc.getDataList(),n=d.length;let m=Infinity;for(let i=Math.max(1,n-20);i<n;i++)m=Math.min(m,d[i].timestamp-d[i-1].timestamp);return m<Infinity?m:60000};
+ const toIndex=t=>{const d=kc.getDataList(),n=d.length;
+  if(t>d[n-1].timestamp)return n-1+Math.round((t-d[n-1].timestamp)/step());
+  if(t<d[0].timestamp)return Math.round((t-d[0].timestamp)/step());
+  let lo=0,hi=n-1;while(lo<hi){const m=(lo+hi+1)>>1;if(d[m].timestamp<=t)lo=m;else hi=m-1}return lo};
+ const toTime=p=>{const d=kc.getDataList(),n=d.length,i=p.dataIndex;
+  if(p.timestamp!==undefined)return p.timestamp;
+  if(i===undefined||!n)return null;
+  if(i>=n)return d[n-1].timestamp+(i-n+1)*step();
+  return i<0?d[0].timestamp+i*step():d[i].timestamp};
+ const pts=o=>o.points.map(p=>({t:o.name==="horizontalStraightLine"?null:toTime(p),v:p.value}));
+ const buttons=()=>{$("undo").disabled=!undo.length;$("redo").disabled=!redo.length};
+ const save=()=>api("/api/drawings",items).catch(e=>say(e.message));
+ const options=type=>({name:type,styles:{line:{color:"#c9a7ff",size:2}},onRightClick:()=>true});
+ function render(){
+  ids.forEach(id=>kc.removeOverlay({id}));ids=[];
+  const ready=kc.getDataList().length;
+  items.forEach((it,i)=>{
+   if(!ready&&it.type!=="horizontalStraightLine")return;
+   const before=JSON.stringify(it);
+   ids.push(kc.createOverlay(Object.assign(options(it.type),{visible:!!S.lines,
+    points:it.pts.map(p=>p.t===null?{value:p.v}:{dataIndex:toIndex(p.t),value:p.v}),
+    onSelected:()=>{sel=i;return false},onDeselected:()=>false,
+    onPressedMoveEnd:e=>{
+     const now=pts(e.overlay);
+     it.pts.forEach((p,k)=>{const moved=e.overlay.points[k];if(p.t!==null&&moved.dataIndex===toIndex(p.t))now[k].t=p.t});
+     undo.push(JSON.parse(JSON.stringify(items)));undo[undo.length-1][i]=JSON.parse(before);redo=[];
+     it.pts=now;save();buttons();return false}})))
+  })
+ }
+ redraw=render;
+ const cancel=()=>{if(pending){kc.removeOverlay({id:pending});pending=null;say("")}};
+ const change=next=>{undo.push(items);if(undo.length>50)undo.shift();redo=[];items=next;sel=-1;render();save();buttons()};
+ const travel=(from,to)=>{cancel();if(!from.length)return;to.push(items);items=from.pop();sel=-1;render();save();buttons()};
+ const startTool=type=>{
+  cancel();
+  if(!kc.getDataList().length){say("รอกราฟโหลดก่อน");return}
+  if(!S.lines){S.lines=1;apply()}
+  pending=kc.createOverlay(Object.assign(options(type),{onDrawEnd:e=>{
+   const made={type,pts:pts(e.overlay)},id=e.overlay.id;pending=null;say("บันทึกแล้ว ✓");
+   setTimeout(()=>{kc.removeOverlay({id});change([...items,made])},0);return false}}));
+  say(type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง")
+ };
+ const apply=()=>{
+  kc.removeIndicator("candle_pane","MA");
+  const n=[],c=[];
+  if(S.ma20){n.push(20);c.push(line("orange"))}
+  if(S.ma50){n.push(50);c.push(line("mediumpurple"))}
+  if(n.length)kc.createIndicator({name:"MA",calcParams:n,styles:{lines:c}},true,{id:"candle_pane"});
+  if(S.rsi&&!pane)pane=kc.createIndicator({name:"RSI",calcParams:[14]},false,{height:90});
+  if(!S.rsi&&pane){kc.removeIndicator(pane,"RSI");pane=null}
+  kc.removeIndicator("candle_pane","EMA");
+  if(S.ema)kc.createIndicator({name:"EMA",calcParams:[9,21],styles:{lines:[line("deepskyblue"),line("gold")]}},true,{id:"candle_pane"});
+  if(S.macd&&!pane2)pane2=kc.createIndicator({name:"MACD",calcParams:[12,26,9]},false,{height:90});
+  if(!S.macd&&pane2){kc.removeIndicator(pane2,"MACD");pane2=null}
+  const tip=S.ohlc?"always":"none";
+  kc.setStyles({grid:{show:!!S.grid},candle:{type:S.line?"area":"candle_solid",tooltip:{showRule:tip},priceMark:{show:!!S.mark}},indicator:{tooltip:{showRule:tip}}});
+  render();
+  $("tmain").hidden=$("tools").hidden=!S.tools_on;
+  document.querySelector(".price").hidden=!S.card;
+  Object.keys(S).forEach(k=>$(k).classList.toggle("on",!!S[k]));
+  try{localStorage.gold_show=JSON.stringify(S)}catch(e){}
+ };
+ Object.keys(S).forEach(k=>$(k).onclick=()=>{S[k]=S[k]?0:1;apply()});
+ $("menu").onclick=()=>{$("panel").hidden=!$("menu").classList.toggle("on")};
+ $("bare").onclick=()=>{
+  closeSheet();
+  if(showZone||keys.some(k=>S[k])){
+   prev={zone:showZone};keys.forEach(k=>{prev[k]=S[k];S[k]=0});
+   try{localStorage.gold_prev=JSON.stringify(prev)}catch(e){}
+   if(showZone)$("zone").click();
+  }else{
+   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(k==="ema"||k==="macd"?0:1));
+   if(!prev||prev.zone)$("zone").click();
+  }
+  apply();
+ };
+ $("tmain").onclick=()=>{$("tbox").hidden=!$("tbox").hidden;$("tmain").classList.toggle("on",!$("tbox").hidden);if($("tbox").hidden)cancel()};
+ document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>startTool(b.dataset.tool));
+ $("undo").onclick=()=>travel(undo,redo);
+ $("redo").onclick=()=>travel(redo,undo);
+ $("del").onclick=()=>{cancel();if(!items.length)return;const i=sel>=0?sel:items.length-1;change(items.filter((_,k)=>k!==i))};
+ $("clear").onclick=()=>{cancel();if(items.length&&confirm("ลบเส้นที่วาดทั้งหมด?"))change([])};
+ $("levelsbtn").onclick=openLevels;
+ buttons();apply();
+ try{items=(await api("/api/drawings")).items;render()}catch(e){say(e.message)}
+
+ setInterval(()=>{
+  let e=$("cdbox");
+  if(!e){e=document.createElement("div");e.id="cdbox";e.style.cssText="position:absolute;z-index:5;pointer-events:none;color:white;font:13px sans-serif;text-align:center;border-radius:0 0 4px 4px";$("chart").append(e)}
+  const t={"1min":60,"5min":300,"15min":900,"30min":1800,"1h":3600}[view];
+  const d=kc.getDataList(),k=d[d.length-1];
+  e.hidden=off||!t||!S.timer||!k;
+  if(e.hidden)return;
+  const y=kc.convertToPixel({value:k.close},{paneId:"candle_pane",absolute:true}).y;
+  const a=kc.getSize("candle_pane","yAxis");
+  e.hidden=!a||!(y>=0&&y<=a.height);
+  if(e.hidden)return;
+  e.style.left=a.left+"px";e.style.width=a.width+"px";e.style.top=(y+10)+"px";
+  e.style.background=k.close>=k.open?"rgb(45,192,142)":"rgb(249,40,85)";
+  const r=t-Math.floor(Date.now()/1000)%t;
+  e.textContent=String(Math.floor(r/60)).padStart(2,"0")+":"+String(r%60).padStart(2,"0");
+ },100);
+ zones();loadBars()
+}
+const say=t=>$("msg").textContent=t;
+async function api(path,body){
+ if(off&&!body)path+=(path.includes("?")?"&":"?")+"offline=1";
+ const o={headers:{"X-Gold":"1"}};
+ if(body){o.method="POST";o.headers["Content-Type"]="application/json";o.body=JSON.stringify(body)}
+ const r=await fetch(path,o),j=await r.json();
+ if(j.error)throw new Error(j.error);return j
+}
+function show(h){
+ hist=h;
+ $("cards").textContent="";
+ h.periods.forEach((p,i)=>{
+  const c=document.createElement("div");c.className="card";c.style.background=COL[i];
+  const t=document.createElement("h2");t.textContent=p.name;c.append(t);
+  [["สูงสุด",p.high],["ต่ำสุด",p.low],["เปิด",p.open],["ปิด",p.close]].forEach(([k,v])=>{
+   const r=document.createElement("div");r.className="row";
+   [k,(v+offset).toFixed(2)].forEach(x=>{const s=document.createElement("span");s.textContent=x;r.append(s)});c.append(r)});
+  $("cards").append(c)});
+ $("info").textContent="ข้อมูลถึง "+h.last+" | ดึงเมื่อ "+new Date(h.fetched*1000).toLocaleString("th-TH");
+ say("");zones();if(!isNaN(view))loadBars()
+}
+async function history(force){
+ say("กำลังดึงข้อมูล...");
+ try{const h=await api("/api/history"+(force?"?force=1":""));show(h);if(h.warning)say(h.warning)}
+ catch(e){say(e.message)}
+}
+async function price(){
+ try{const j=await api("/api/price");now=j.price+offset;$("px").textContent=now.toFixed(2);zones()}
+ catch(e){now=0;$("px").textContent="----";zones()}
+}
+async function config(){
+ const c=await api("/api/config");cfg=c;F.forEach(k=>$(k).value=c[k]);
+ offset=parseFloat(c.offset)||0;mine=c.levels;
+ $("key").placeholder=c.has_key?"บันทึกแล้ว (เว้นว่าง = ใช้ค่าเดิม)":"<ใส่ API key>"
+}
+$("save").onclick=async()=>{
+ const b={key:$("key").value.trim()};F.forEach(k=>b[k]=$(k).value);
+ try{await api("/api/config",b);$("key").value="";await config();await history();price();say("บันทึกแล้ว ✓")}
+ catch(e){say(e.message)}
+};
+$("upd").onclick=()=>history(true);
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("[data-t]").forEach(x=>{x.classList.toggle("on",x===b);$(x.dataset.t).hidden=x!==b});closeSheet();scrollTo(0,0);if(kc)kc.resize()});
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x===b));loadBars()});
+try{showZone=localStorage.gold_zone!=="0"}catch(e){}
+$("zone").classList.toggle("on",showZone);
+$("zone").onclick=()=>{showZone=$("zone").classList.toggle("on");try{localStorage.gold_zone=showZone?"1":"0"}catch(e){}zones()};
+initChart();setInterval(loadBars,60000);new ResizeObserver(()=>{if(kc)kc.resize()}).observe($("chart"));
+addEventListener("resize",()=>setTimeout(()=>{if(kc)kc.resize()},200));
+$("full").onclick=async()=>{try{
+ if(document.fullscreenElement){await document.exitFullscreen();return}
+ await document.documentElement.requestFullscreen();await screen.orientation.lock("landscape")
+}catch(e){say("หมุนจอเองได้เลย")}};
+const label=()=>{$("mode").textContent="●";$("mode").title=off?"ออฟไลน์":"ออนไลน์";$("mode").style.color=off?"gray":"rgb(45,192,142)"};
+$("mode").onclick=()=>{off=!off;label();say("");shown="";price();history();loadBars()};label();
+let fav=["1min","5min","15min","1h"];
+try{fav=JSON.parse(localStorage.gold_fav)||fav}catch(e){}
+const tfs=[...document.querySelectorAll("[data-v]")];
+const tfdraw=()=>{const open=$("tfbar").classList.contains("open");$("plus").textContent=tfs.find(b=>b.dataset.v===view).textContent+" ▾";tfs.forEach(b=>{const v=b.dataset.v;b.classList.toggle("fav",fav.includes(v));b.hidden=!(open||fav.includes(v)||v===view)})};
+$("plus").onclick=()=>{$("tfbar").classList.toggle("open");tfdraw()};
+tfs.forEach(b=>{
+ b.addEventListener("click",()=>setTimeout(()=>{$("tfbar").classList.remove("open");tfdraw()},0));
+ b.addEventListener("contextmenu",e=>{e.preventDefault();const v=b.dataset.v;fav=fav.includes(v)?fav.filter(x=>x!==v):[...fav,v];try{localStorage.gold_fav=JSON.stringify(fav)}catch(x){}tfdraw()});
+});
+tfdraw();
+config().then(()=>{price();history()}).catch(e=>say(e.message));
+setInterval(price,30000);
+
+if(location.search.includes("debug")){
+ const box=document.createElement("div");
+ box.style.cssText="position:fixed;top:0;left:0;z-index:99;background:#000;color:#0f0;font:14px monospace;padding:6px;white-space:pre;pointer-events:none";
+ document.body.append(box);
+ let n=0,t0=performance.now(),last=t0,worst=0,down=false,idle="-",drag="-";
+ addEventListener("touchstart",()=>down=true,{capture:true,passive:true});
+ addEventListener("touchend",()=>down=false,{capture:true,passive:true});
+ const tick=t=>{n++;worst=Math.max(worst,t-last);last=t;
+  if(t-t0>=1000){const v=Math.round(n*1000/(t-t0))+" fps, ช้าสุด "+Math.round(worst)+" ms";if(down)drag=v;else idle=v;n=0;worst=0;t0=t;
+   box.textContent="กว้าง "+innerWidth+" | DPR "+devicePixelRatio.toFixed(2)+"\nนิ่ง: "+idle+"\nลาก: "+drag}
+  requestAnimationFrame(tick)};
+ requestAnimationFrame(tick)
+}
+
+const panel=open=>{if(open)closeSheet();$("panel").hidden=!open;$("menu").classList.toggle("on",open)};
+$("menu").onclick=()=>panel($("panel").hidden);
+$("close").onclick=()=>panel(false);
+$("levelsbtn").addEventListener("click",()=>panel(false));

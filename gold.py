@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+import json, os, shutil, sys, time, urllib.request, webbrowser
+from datetime import date, datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT = 8000
+URL = f"http://127.0.0.1:{PORT}"
+HOME_DIR = os.path.expanduser("~/projects/gold")
+CONFIG = os.path.join(HOME_DIR, "config.json")
+LIB = os.path.join(HOME_DIR, "klinecharts.js")
+LIB_URL = "https://cdn.jsdelivr.net/npm/klinecharts@9.8.10/dist/umd/klinecharts.min.js"
+PRICE = os.path.join(HOME_DIR, "price.json")
+HISTORY = os.path.join(HOME_DIR, "history.json")
+DRAWINGS = os.path.join(HOME_DIR, "drawings.json")
+DRAWINGS2 = os.path.join(HOME_DIR, "drawings2.json")
+SHAPES = {"horizontalStraightLine": 1, "segment": 2, "fibonacciLine": 2, "ruler": 2}
+DEFAULTS = {"key": "", "bal": "500", "risk": "1", "buf": "4", "offset": "0", "levels": ""}
+PERIODS = [("เมื่อวาน", 1), ("1 สัปดาห์", 5), ("1 เดือน", 22), ("3 เดือน", 66), ("6 เดือน", 132)]
+
+STATIC = os.path.join(HOME_DIR, "static")
+FILES = {"/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "application/javascript")}
+
+
+def read_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def write_json(path, data):
+    os.makedirs(HOME_DIR, exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+
+
+def clean_drawings(items):
+    out = []
+    for d in items:
+        kind, pts = d["type"], d["pts"]
+        if len(pts) != SHAPES[kind]:
+            raise ValueError("ข้อมูลเส้นไม่ถูกต้อง")
+        out.append({"type": kind, "pts": [{"t": None if p.get("t") is None else int(p["t"]), "v": float(p["v"])} for p in pts]})
+    return out
+
+
+def drawings():
+    saved = read_json(DRAWINGS2, None)
+    if saved is not None:
+        return saved
+    return [{"type": "horizontalStraightLine", "pts": [{"t": None, "v": v}]} for v in read_json(DRAWINGS, [])]
+
+
+def config():
+    return {**DEFAULTS, **read_json(CONFIG, {})}
+
+
+def get_json(url, headers=None):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", **(headers or {})})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.load(r)
+
+
+def summarize(values):
+    today = datetime.now(timezone.utc).date().isoformat()
+    bars = [b for b in values if b["datetime"][:10] < today and date.fromisoformat(b["datetime"][:10]).weekday() < 5]
+    bars.sort(key=lambda b: b["datetime"])
+    if not bars:
+        raise ValueError("ไม่มีข้อมูลย้อนหลัง")
+    periods = []
+    for name, n in PERIODS:
+        part = bars[-n:]
+        periods.append({"name": name, "open": float(part[0]["open"]), "close": float(part[-1]["close"]),
+                        "high": max(float(b["high"]) for b in part), "low": min(float(b["low"]) for b in part)})
+    return {"periods": periods, "last": bars[-1]["datetime"][:10], "fetched": time.time(), "bars": bars}
+
+
+def history(force, offline=False):
+    cache = read_json(HISTORY, None)
+    if offline:
+        if cache:
+            return cache
+        raise ValueError("ยังไม่มีข้อมูลเก็บไว้ กดออนไลน์ก่อน 1 ครั้ง")
+    if cache and not force and time.time() - cache["fetched"] < 6 * 3600:
+        return cache
+    key = config()["key"]
+    try:
+        if not key:
+            raise ValueError("ยังไม่มี key ไปที่ ตั้งค่า แล้วใส่ Twelve Data key")
+        j = get_json("https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=1day&outputsize=200",
+                     {"Authorization": "apikey " + key})
+        if j.get("status") == "error":
+            raise ValueError("Twelve Data: " + j.get("message", "error"))
+        data = summarize(j["values"])
+        write_json(HISTORY, data)
+        return data
+    except Exception as e:
+        if cache:
+            return {**cache, "warning": f"ใช้ข้อมูลเก่าถึง {cache['last']} ({e})"}
+        raise
+
+
+BARS = {}
+TTL = {"1min": 55, "5min": 180, "15min": 180, "30min": 180, "1h": 180, "4h": 900, "1week": 21600, "1month": 21600}
+
+
+def intraday(tf, offline=False):
+    if tf not in TTL:
+        raise ValueError("timeframe ไม่ถูกต้อง")
+    saved = os.path.join(HOME_DIR, f"bars_{tf}.json")
+    if offline:
+        bars = read_json(saved, None)
+        if bars:
+            return {"bars": bars}
+        raise ValueError("TF นี้ยังไม่มีข้อมูลเก็บไว้ กดออนไลน์แล้วเปิดดู 1 ครั้ง")
+    if tf in BARS and time.time() - BARS[tf][0] < TTL[tf]:
+        return {"bars": BARS[tf][1]}
+    key = config()["key"]
+    if not key:
+        raise ValueError("ยังไม่มี key ไปที่ ตั้งค่า")
+    j = get_json(f"https://api.twelvedata.com/time_series?symbol=XAU/USD&interval={tf}&outputsize=200&timezone=Asia/Bangkok",
+                 {"Authorization": "apikey " + key})
+    if j.get("status") == "error":
+        raise ValueError("Twelve Data: " + j.get("message", "error"))
+    bars = sorted(j["values"], key=lambda b: b["datetime"])
+    BARS[tf] = (time.time(), bars)
+    write_json(saved, bars)
+    return {"bars": bars}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send(self, body, kind="application/json", code=200):
+        if not isinstance(body, str):
+            body = json.dumps(body, ensure_ascii=False)
+        self.send_response(code)
+        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body.encode())
+
+    def allowed(self):
+        host_ok = self.headers.get("Host") in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
+        return host_ok and self.headers.get("X-Gold") == "1"
+
+    def do_GET(self):
+        path, _, query = self.path.partition("?")
+        if path == "/klinecharts.js":
+            try:
+                if not os.path.exists(LIB):
+                    with urllib.request.urlopen(urllib.request.Request(LIB_URL, headers={"User-Agent": "Mozilla/5.0"}), timeout=30) as r:
+                        code = r.read()
+                    os.makedirs(HOME_DIR, exist_ok=True)
+                    with open(LIB + ".tmp", "wb") as f:
+                        f.write(code)
+                    os.replace(LIB + ".tmp", LIB)
+                with open(LIB, encoding="utf-8") as f:
+                    return self.send(f.read(), "application/javascript")
+            except Exception as e:
+                return self.send(f"console.error({json.dumps(str(e))})", "application/javascript")
+        if not path.startswith("/api/"):
+            name, kind = FILES.get(path, ("index.html", "text/html"))
+            with open(os.path.join(STATIC, name), encoding="utf-8") as f:
+                return self.send(f.read(), kind)
+        if not self.allowed():
+            return self.send({"error": "forbidden"}, code=403)
+        try:
+            offline = "offline=1" in query
+            if path == "/api/price":
+                if offline:
+                    saved = read_json(PRICE, None)
+                    if not saved:
+                        raise ValueError("ยังไม่มีราคาเก็บไว้")
+                    self.send(saved)
+                else:
+                    data = {"price": float(get_json("https://api.gold-api.com/price/XAU")["price"]), "time": time.time()}
+                    write_json(PRICE, data)
+                    self.send(data)
+            elif path == "/api/history":
+                data = history("force=1" in query, offline)
+                self.send({**data, "bars": data["bars"][-132:]})
+            elif path == "/api/drawings":
+                self.send({"items": drawings()})
+            elif path == "/api/bars":
+                self.send(intraday(query.split("&")[0].partition("=")[2], offline))
+            elif path == "/api/config":
+                c = config()
+                c["has_key"] = bool(c.pop("key"))
+                self.send(c)
+            else:
+                self.send({"error": "not found"}, code=404)
+        except Exception as e:
+            self.send({"error": str(e)})
+
+    def do_POST(self):
+        if self.path not in ("/api/config", "/api/drawings") or not self.allowed():
+            return self.send({"error": "forbidden"}, code=403)
+        try:
+            new = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if self.path == "/api/drawings":
+                write_json(DRAWINGS2, clean_drawings(new))
+                return self.send({"ok": True})
+            c = config()
+            for k in DEFAULTS:
+                if k in new and (k != "key" or new[k]):
+                    c[k] = str(new[k])
+            write_json(CONFIG, c)
+            self.send({"ok": True})
+        except Exception as e:
+            self.send({"error": str(e)})
+
+    def log_message(self, *args):
+        pass
+
+
+def install():
+    os.makedirs(HOME_DIR, exist_ok=True)
+    target = os.path.join(HOME_DIR, "gold.py")
+    if os.path.abspath(__file__) != target:
+        if os.path.exists(target):
+            shutil.copy(target, target + ".bak")
+        shutil.copy(__file__, target)
+    rc = os.path.expanduser("~/.zshrc")
+    old = open(rc).read() if os.path.exists(rc) else ""
+    if "alias gold=" not in old:
+        with open(rc, "a") as f:
+            f.write("\nalias gold='python ~/projects/gold/gold.py'\n")
+    print("✓ ติดตั้งแล้ว")
+
+
+def main():
+    if "--install" in sys.argv:
+        return install()
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    except OSError:
+        print(f"port {PORT} ถูกใช้อยู่ ปิด gold ตัวเก่าด้วย Ctrl+C ก่อน")
+        return
+    print(f"gold ✓ {URL}  (หยุด: Ctrl+C)")
+    if shutil.which("termux-open-url"):
+        os.system(f"termux-open-url {URL}")
+    else:
+        webbrowser.open(URL)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nปิดแล้ว")
+
+
+if __name__ == "__main__":
+    main()
