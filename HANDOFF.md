@@ -9,6 +9,7 @@ Python stdlib + HTML/CSS/JS, กราฟใช้ klinecharts 9.8.10
 ----
 - gold.py: server, API, cache JSON, ตรวจเส้นที่บันทึก (SHAPES)
 - static/index.html, app.css, app.js
+- check.py: ตรวจก่อน commit
 - config.json: API key และค่าส่วนตัว
 
 มีแล้ว
@@ -54,3 +55,4 @@ Fib extension, log scale, กรอบ, channel, ray, MACD, กราฟเส�
 - เก็บงานใน ~/projects/ ห้ามใช้ /tmp
 - find เป็น alias ของ fd ให้ใช้ command find
 - id ใน HTML ผูกกับ app.js ก่อนเปลี่ยนต้องเช็ก
+- รัน python check.py ก่อน commit
