@@ -84,6 +84,18 @@ async function loadBars(){
   lastTs=d[d.length-1].timestamp;say("")
  }catch(e){say(e.message)}
 }
+async function older({type,data,callback}){
+ const v=view;
+ if(type!=="forward"||!data||/^(3|6|12)month$/.test(v))return callback([],false);
+ try{
+  const before=new Date(data.timestamp+25200000).toISOString().slice(0,19).replace("T"," ");
+  const r=await api("/api/old?tf="+(v==="132"?"1day":v)+"&before="+encodeURIComponent(before));
+  if(v!==view)return callback([],true);
+  const d=r.bars.map(b=>({timestamp:ts(b.datetime),open:+b.open+offset,high:+b.high+offset,low:+b.low+offset,close:+b.close+offset}))
+   .filter(x=>x.timestamp<data.timestamp);
+  callback(d,d.length>0);
+ }catch(e){say(e.message);callback([],true)}
+}
 function registerRuler(){
  klinecharts.registerOverlay({name:"ruler",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c,overlay:o})=>{
@@ -353,7 +365,7 @@ try{off=localStorage.gold_online!=="1"}catch(e){}
 try{showZone=localStorage.gold_zone!=="0"}catch(e){}
 $("zone").classList.toggle("on",showZone);
 $("zone").onclick=()=>{showZone=$("zone").classList.toggle("on");try{localStorage.gold_zone=showZone?"1":"0"}catch(e){}zones()};
-initChart();setInterval(loadBars,60000);new ResizeObserver(()=>{if(kc)kc.resize()}).observe($("chart"));
+initChart();if(kc)kc.setLoadDataCallback(older);setInterval(loadBars,60000);new ResizeObserver(()=>{if(kc)kc.resize()}).observe($("chart"));
 addEventListener("resize",()=>setTimeout(()=>{if(kc)kc.resize()},200));
 $("full").onclick=async()=>{try{
  if(document.fullscreenElement){await document.exitFullscreen();return}

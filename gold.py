@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-import json, os, shutil, sys, time, urllib.request, webbrowser
-from datetime import date, datetime, timezone
+import bisect, csv, json, os, shutil, sys, time, urllib.parse, urllib.request, webbrowser
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = 8000
@@ -111,6 +111,45 @@ BARS = {}
 TTL = {"1min": 55, "5min": 180, "15min": 180, "30min": 180, "1h": 180, "4h": 900, "1week": 21600, "1month": 21600}
 
 
+OLD = {}
+
+
+def old_rows(tf):
+    path = os.path.join(HOME_DIR, "history_utc", f"XAUUSD_{tf}.csv")
+    if not os.path.exists(path):
+        return []
+    mtime = os.path.getmtime(path)
+    if tf not in OLD or OLD[tf][0] != mtime:
+        with open(path, encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        for r in rows:
+            if len(r["datetime"]) > 10:
+                r["datetime"] = str(datetime.fromisoformat(r["datetime"]) + timedelta(hours=7))
+        OLD[tf] = (mtime, rows)
+    return OLD[tf][1]
+
+
+def months(n, offline):
+    rows = {r["datetime"][:7]: r for r in old_rows("1month")}
+    try:
+        rows.update({r["datetime"][:7]: r for r in intraday("1month", offline)["bars"]})
+    except Exception:
+        if not rows:
+            raise
+    out = {}
+    for key in sorted(rows):
+        r = rows[key]
+        k = f"{key[:4]}-{(int(key[5:7]) - 1) // n * n + 1:02d}-01"
+        if k not in out:
+            out[k] = {**r, "datetime": k}
+        else:
+            b = out[k]
+            b["high"] = max(b["high"], r["high"], key=float)
+            b["low"] = min(b["low"], r["low"], key=float)
+            b["close"] = r["close"]
+    return list(out.values())
+
+
 def intraday(tf, offline=False):
     if tf not in TTL:
         raise ValueError("timeframe ไม่ถูกต้อง")
@@ -126,7 +165,7 @@ def intraday(tf, offline=False):
         key = config()["key"]
         if not key:
             raise ValueError("ยังไม่มี key ไปที่ ตั้งค่า")
-        j = get_json(f"https://api.twelvedata.com/time_series?symbol=XAU/USD&interval={tf}&outputsize=200&timezone=Asia/Bangkok",
+        j = get_json(f"https://api.twelvedata.com/time_series?symbol=XAU/USD&interval={tf}&outputsize=5000&timezone=Asia/Bangkok",
                      {"Authorization": "apikey " + key})
         if j.get("status") == "error":
             raise ValueError("Twelve Data: " + j.get("message", "error"))
@@ -194,7 +233,16 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/drawings":
                 self.send({"items": drawings()})
             elif path == "/api/bars":
-                self.send(intraday(query.split("&")[0].partition("=")[2], offline))
+                tf = query.split("&")[0].partition("=")[2]
+                if tf in ("3month", "6month", "12month"):
+                    self.send({"bars": months(int(tf[:-5]), offline)})
+                else:
+                    self.send(intraday(tf, offline))
+            elif path == "/api/old":
+                q = dict(urllib.parse.parse_qsl(query))
+                rows = old_rows(q["tf"]) if q["tf"] in (*TTL, "1day") else []
+                i = bisect.bisect_left(rows, q["before"], key=lambda r: r["datetime"].ljust(19) if len(r["datetime"]) > 10 else r["datetime"] + " 00:00:00")
+                self.send({"bars": rows[max(0, i - 2000):i]})
             elif path == "/api/config":
                 c = config()
                 c["has_key"] = bool(c.pop("key"))
