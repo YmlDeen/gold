@@ -230,7 +230,13 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("ยังไม่มีราคาเก็บไว้")
                     self.send(saved)
                 else:
-                    data = {"price": float(get_json("https://api.gold-api.com/price/XAU")["price"]), "time": time.time()}
+                    got = get_json("https://api.gold-api.com/price/XAU")
+                    price = float(got["price"])
+                    at = datetime.fromisoformat(got["updatedAt"].replace("Z", "+00:00")).timestamp()
+                    last = read_json(PRICE, None)
+                    if last and last["price"] == price:
+                        at = min(at, last["time"])
+                    data = {"price": price, "time": at}
                     write_json(PRICE, data)
                     self.send(data)
             elif path == "/api/history":
