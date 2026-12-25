@@ -70,3 +70,5 @@ button[data-role=zone]::before{background:white}
 [id=panel]{gap:8px;padding:14px}
 [id=panel] h3{margin:8px 0 0}
 [id=panel] .seg{display:grid;grid-template-columns:repeat(3,1fr)}
+
+.head [id=mode]{font-size:12px;min-height:44px}

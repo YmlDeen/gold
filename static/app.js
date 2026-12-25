@@ -67,6 +67,9 @@ function openLevels(){
  sheet("แนวรับ/ต้าน (ราคา "+now.toFixed(2)+")",[],[off?"ออฟไลน์: ใช้ราคาล่าสุดที่เก็บไว้":"แตะแนวเพื่อคิด Entry/SL/TP/lot"],
   [...found.map(l=>[(l.inside?"ในแนว "+(l.side==="buy"?"BUY ":"SELL "):l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(2)+" · "+l.z.n[0]+(l.z.n.length>1?" +"+(l.z.n.length-1):""),()=>openPlan(l)]),["ปิด",closeSheet]])
 }
+let priceAt=0,priceFail=false;
+const closed=t=>{const day=t.getUTCDay(),h=t.getUTCHours(),md=t.toISOString().slice(5,10);
+ return day===6||(day===0&&h<22)||(day===5&&h>=22)||md==="12-25"||md==="01-01"||(md==="12-24"&&h>=19)};
 const ts=d=>Date.parse((d.length>10?d.replace(" ","T"):d+"T00:00:00")+"+07:00");
 async function loadBars(){
  const v=view;if(!kc||document.hidden)return;
@@ -75,9 +78,7 @@ async function loadBars(){
   if(isNaN(v)){const r=await api("/api/bars?tf="+v);if(r.warning)say(r.warning);raw=r.bars}else{if(!hist)return;raw=hist.bars}
   if(v!==view)return;
   const d=raw.map(b=>({timestamp:ts(b.datetime),open:+b.open+offset,high:+b.high+offset,low:+b.low+offset,close:+b.close+offset})).filter(x=>{
-   if(!/min$|h$/.test(v)||x.high-x.low>=3)return true;
-   const t=new Date(x.timestamp),day=t.getUTCDay(),h=t.getUTCHours();
-   return !(day===6||(day===0&&h<22)||(day===5&&h>=22))});
+   return !/min$|h$/.test(v)||x.high-x.low>=3||!closed(new Date(x.timestamp))});
   const key=v+"|"+offset+"|"+off;
   if(shown!==key){kc.applyNewData(d);shown=key;redraw()}else d.filter(x=>x.timestamp>=lastTs).forEach(x=>kc.updateData(x));
   lastTs=d[d.length-1].timestamp;say("")
@@ -136,7 +137,7 @@ async function initChart(){
    const before=JSON.stringify(it);
    ids.push(kc.createOverlay(Object.assign(options(it.type,it.role),{visible:!!S.lines,
     points:it.pts.map(p=>p.t===null?{value:p.v}:{dataIndex:toIndex(p.t),value:p.v}),
-    onSelected:()=>{sel=i;return false},onDeselected:()=>false,
+    onSelected:()=>{sel=i;return false},onDeselected:()=>{if(sel===i)sel=-1;return false},
     onPressedMoveEnd:e=>{
      const now=pts(e.overlay);
      it.pts.forEach((p,k)=>{const moved=e.overlay.points[k];if(p.t!==null&&moved.dataIndex===toIndex(p.t))now[k].t=p.t});
@@ -250,8 +251,8 @@ async function history(force){
  catch(e){say(e.message)}
 }
 async function price(){
- try{const j=await api("/api/price");now=j.price+offset;$("px").textContent=now.toFixed(2);zones()}
- catch(e){now=0;$("px").textContent="----";zones()}
+ try{const j=await api("/api/price");now=j.price+offset;priceAt=j.time;priceFail=false;label();$("px").textContent=now.toFixed(2);zones()}
+ catch(e){now=0;priceFail=true;label();$("px").textContent="----";zones()}
 }
 async function config(){
  const c=await api("/api/config");cfg=c;F.forEach(k=>$(k).value=c[k]);
@@ -267,6 +268,7 @@ $("upd").onclick=()=>history(true);
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
  document.querySelectorAll("[data-t]").forEach(x=>{x.classList.toggle("on",x===b);$(x.dataset.t).hidden=x!==b});closeSheet();scrollTo(0,0);if(kc)kc.resize()});
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x===b));loadBars()});
+try{off=localStorage.gold_online!=="1"}catch(e){}
 try{showZone=localStorage.gold_zone!=="0"}catch(e){}
 $("zone").classList.toggle("on",showZone);
 $("zone").onclick=()=>{showZone=$("zone").classList.toggle("on");try{localStorage.gold_zone=showZone?"1":"0"}catch(e){}zones()};
@@ -276,8 +278,12 @@ $("full").onclick=async()=>{try{
  if(document.fullscreenElement){await document.exitFullscreen();return}
  await document.documentElement.requestFullscreen();await screen.orientation.lock("landscape")
 }catch(e){say("หมุนจอเองได้เลย")}};
-const label=()=>{$("mode").textContent="●";$("mode").title=off?"ออฟไลน์":"ออนไลน์";$("mode").style.color=off?"gray":"rgb(45,192,142)"};
-$("mode").onclick=()=>{off=!off;label();say("");shown="";price();history();loadBars()};label();
+const label=()=>{
+ const f={hour:"2-digit",minute:"2-digit"};if(off){f.day="numeric";f.month="numeric"}
+ const at=priceAt?" · "+new Date(priceAt*1000).toLocaleString("th-TH",f):"",shut=closed(new Date());
+ $("mode").textContent="● "+(priceFail?"ดึงราคาไม่ได้":(off?"ออฟไลน์":shut?"ตลาดปิด":"ออนไลน์")+at);
+ $("mode").style.color=priceFail?"rgb(255,120,140)":off||shut?"rgb(170,174,184)":"rgb(45,192,142)"};
+$("mode").onclick=()=>{off=!off;try{localStorage.gold_online=off?"0":"1"}catch(e){}label();say("");shown="";price();history();loadBars()};label();
 let fav=["1min","5min","15min","1h"];
 try{fav=JSON.parse(localStorage.gold_fav)||fav}catch(e){}
 const tfs=[...document.querySelectorAll("[data-v]")];
