@@ -113,8 +113,8 @@ async function initChart(){
  if(!window.klinecharts){say("โหลดกราฟไม่ได้ เช็กอินเทอร์เน็ตแล้วรีเฟรช");return}
  registerRuler();registerExtra();registerZone();
  kc=klinecharts.init("chart");kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
- const keys=["struct","smc","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on"];
- let S={log:0,struct:0,smc:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1},prev=null,pane=null,pane2=null;
+ const keys=["struct","smc","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess"];
+ let S={log:0,struct:0,smc:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null;
  try{S=Object.assign(S,JSON.parse(localStorage.gold_show))}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  const line=c=>({color:c,size:1,style:"solid",smooth:false,dashedValue:[2,2]});
@@ -162,6 +162,36 @@ async function initChart(){
    setTimeout(()=>{kc.removeOverlay({id});change([...items,made])},0);return false}}));
   hint=type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
+ const memo={},zf={};
+ const off=(t,tz)=>{const h=Math.floor(t/36e5),k=tz+h;
+  if(!(k in memo)){const p={};
+   (zf[tz]||(zf[tz]=new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric"}))).formatToParts(h*36e5).forEach(x=>p[x.type]=+x.value);
+   memo[k]=Date.UTC(p.year,p.month-1,p.day,p.hour)-h*36e5}
+  return memo[k]};
+ const gap=d=>{let m=Infinity;for(let i=Math.max(1,d.length-20);i<d.length;i++)m=Math.min(m,d[i].timestamp-d[i-1].timestamp);return m};
+ klinecharts.registerIndicator({name:"PDHL",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,bounding,xAxis,yAxis})=>{
+  if(d.length<2||gap(d)>=864e5)return true;
+  const day=t=>Math.floor((t+off(t,"America/New_York")+252e5)/864e5),week=t=>Math.floor((day(t)+3)/7);
+  ctx.save();ctx.font="10px sans-serif";ctx.textAlign="right";ctx.lineWidth=1;ctx.setLineDash([4,3]);
+  [[day,"PDH","PDL","deepskyblue"],[week,"PWH","PWL","orange"]].forEach(([id,hn,ln,color])=>{
+   const cur=id(d[d.length-1].timestamp);let i=d.length-1;
+   while(i>=0&&id(d[i].timestamp)===cur)i--;
+   if(i<0)return;
+   const start=i+1,prev=id(d[i].timestamp);let hi=-Infinity,lo=Infinity;
+   while(i>=0&&id(d[i].timestamp)===prev){hi=Math.max(hi,d[i].high);lo=Math.min(lo,d[i].low);i--}
+   if(i<0)return;
+   const x=Math.max(0,xAxis.convertToPixel(start));
+   [[hn,hi],[ln,lo]].forEach(([n,v])=>{const y=yAxis.convertToPixel(v);ctx.strokeStyle=ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bounding.width,y);ctx.stroke();ctx.fillText(n+" "+v.toFixed(2),bounding.width-4,y-3)})});
+  ctx.restore();return true}});
+ klinecharts.registerIndicator({name:"SESS",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,visibleRange,bounding,barSpace,xAxis})=>{
+  if(d.length<2||gap(d)>36e5)return true;
+  ctx.save();ctx.globalAlpha=.7;
+  [["Asia/Tokyo",9,18,"gold"],["Europe/London",8,17,"deepskyblue"],["America/New_York",8,17,"tomato"]].forEach(([tz,a,b,color],k)=>{
+   ctx.fillStyle=color;
+   for(let i=Math.max(0,visibleRange.from);i<Math.min(d.length,visibleRange.to);i++){
+    const t=d[i].timestamp,hr=Math.floor((t+off(t,tz))/36e5)%24;
+    if(hr>=a&&hr<b)ctx.fillRect(xAxis.convertToPixel(i)-barSpace.bar/2,bounding.height-16+k*5,barSpace.bar+1,4)}});
+  ctx.restore();return true}});
  const apply=()=>{
   kc.removeIndicator("candle_pane","MA");
   const n=[],c=[];
@@ -175,6 +205,7 @@ async function initChart(){
   if(S.ema)kc.createIndicator({name:"EMA",calcParams:[9,21],styles:{lines:[line("deepskyblue"),line("gold")]}},true,{id:"candle_pane"});
   if(S.macd&&!pane2)pane2=kc.createIndicator({name:"MACD",calcParams:[12,26,9]},false,{height:90});
   if(!S.macd&&pane2){kc.removeIndicator(pane2,"MACD");pane2=null}
+  [["pdhl","PDHL"],["sess","SESS"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
   const tip=S.ohlc?"always":"none";
   kc.setStyles({yAxis:{type:S.log?"log":"normal"},grid:{show:!!S.grid},candle:{type:S.line?"area":"candle_solid",tooltip:{showRule:tip},priceMark:{show:!!S.mark}},indicator:{tooltip:{showRule:tip}}});
   render();
@@ -184,6 +215,45 @@ async function initChart(){
   try{localStorage.gold_show=JSON.stringify(S)}catch(e){}
  };
  Object.keys(S).forEach(k=>$(k).onclick=()=>{S[k]=S[k]?0:1;apply()});
+ const space=kc.getBarSpace?kc.getBarSpace():6;
+ const onAxis=p=>{
+  const el=$("chart"),r=el.getBoundingClientRect(),main=kc.getDom("candle_pane","main"),xa=kc.getDom("x_axis_pane","main");
+  if(!main||!xa||p.clientX<r.left||p.clientX>r.right||p.clientY<r.top||p.clientY>r.bottom)return "";
+  if(p.clientY>=xa.getBoundingClientRect().top)return "x";
+  return p.clientX>main.getBoundingClientRect().right?"y":""};
+ let axis="",sx=0,sy=0,last=0;
+ const ev=p=>{const r=$("chart").getBoundingClientRect();return{x:p.clientX-r.left,y:p.clientY-r.top,pageX:p.pageX,pageY:p.pageY}};
+ const down=e=>{const p=e.touches?e.touches[0]:e;axis=$("chart").contains(e.target)?onAxis(p):"";sx=p.clientX;sy=p.clientY;
+  if(axis&&e.touches&&S.axdrag)kc._chartEvent.mouseDownEvent(ev(p))};
+ const move=e=>{
+  if(!axis||!(e.touches||e.buttons))return;
+  if(!S.axdrag){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();return}
+  if(e.touches&&e.touches.length===1){kc._chartEvent.pressedMouseMoveEvent(ev(e.touches[0]));if(e.cancelable)e.preventDefault()}};
+ const resetX=()=>{kc.setBarSpace(space);kc.scrollToRealTime()};
+ ["touchstart","mousedown"].forEach(n=>window.addEventListener(n,down,{capture:true,passive:true}));
+ ["touchmove","mousemove"].forEach(n=>window.addEventListener(n,move,{capture:true,passive:false}));
+ window.addEventListener("touchend",e=>{
+  const p=e.changedTouches[0];
+  if(axis!=="x"||Math.hypot(p.clientX-sx,p.clientY-sy)>10){last=0;return}
+  if(Date.now()-last<350){resetX();last=0}else last=Date.now()},{capture:true,passive:true});
+ $("chart").addEventListener("dblclick",e=>{if(onAxis(e)==="x")resetX()});
+ let free=false,pan=null;
+ const yc=()=>kc.getDrawPaneById("candle_pane").getAxisComponent();
+ $("free").onclick=()=>{free=!free;$("free").classList.toggle("on",free);if(!free){yc().setAutoCalcTickFlag(true);kc.setStyles({});kc.scrollToRealTime()}};
+ window.addEventListener("touchstart",e=>{pan=null;
+  if(!free||pending||e.touches.length!==1||!$("chart").contains(e.target)||e.target.closest("#tools")||onAxis(e.touches[0]))return;
+  pan={p:ev(e.touches[0]),t:Date.now(),go:false}},{capture:true,passive:true});
+ window.addEventListener("touchmove",e=>{
+  if(!pan)return;
+  if(e.touches.length!==1){pan=null;return}
+  const q=ev(e.touches[0]);
+  if(!pan.go){
+   if(Math.hypot(q.x-pan.p.x,q.y-pan.p.y)<8)return;
+   if(Date.now()-pan.t>400){pan=null;return}
+   pan.go=true;yc().setAutoCalcTickFlag(false);kc._chartEvent.mouseDownEvent(pan.p)}
+  e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();
+  kc._chartEvent.pressedMouseMoveEvent(q)},{capture:true,passive:false});
+ window.addEventListener("touchend",e=>{if(pan&&pan.go&&kc._chartEvent.mouseUpEvent)kc._chartEvent.mouseUpEvent(ev(e.changedTouches[0]));pan=null},{capture:true,passive:true});
  $("menu").onclick=()=>{$("panel").hidden=!$("menu").classList.toggle("on")};
  $("bare").onclick=()=>{
   closeSheet();
@@ -291,7 +361,8 @@ $("mode").onclick=()=>{off=!off;try{localStorage.gold_online=off?"0":"1"}catch(e
 let fav=["1min","5min","15min","1h"];
 try{fav=JSON.parse(localStorage.gold_fav)||fav}catch(e){}
 const tfs=[...document.querySelectorAll("[data-v]")];
-const tfdraw=()=>{const open=$("tfbar").classList.contains("open");$("plus").textContent=tfs.find(b=>b.dataset.v===view).textContent+" ▾";tfs.forEach(b=>{const v=b.dataset.v;b.classList.toggle("fav",fav.includes(v));b.hidden=!(open||fav.includes(v)||v===view)})};
+const tfdraw=()=>{const open=$("tfbar").classList.contains("open"),now=tfs.find(b=>b.dataset.v==view);$("tfbtn").textContent=(now?now.textContent:"TF")+(open?" ▴":" ▾");$("tfbtn").classList.toggle("on",open);tfs.forEach(b=>{b.classList.toggle("fav",fav.includes(b.dataset.v));b.classList.toggle("on",b.dataset.v==view);b.hidden=false})};
+$("tfbtn").onclick=()=>{$("tfbar").classList.toggle("open");tfdraw()};
 $("plus").onclick=()=>{$("tfbar").classList.toggle("open");tfdraw()};
 tfs.forEach(b=>{
  b.addEventListener("click",()=>setTimeout(()=>{$("tfbar").classList.remove("open");tfdraw()},0));
@@ -492,8 +563,10 @@ function dragPlan(){
  card()
 }
 $("planbtn").onclick=()=>{$("tbox").hidden=true;$("tmain").classList.remove("on");dragPlan()};
-const tabs=(attr,page)=>{
- const bs=[...document.querySelectorAll("["+attr+"]")];
- const go=v=>{bs.forEach(b=>b.classList.toggle("on",b.getAttribute(attr)===v));document.querySelectorAll("["+page+"]").forEach(p=>p.hidden=p.getAttribute(page)!==v)};
- bs.forEach(b=>b.onclick=()=>go(b.getAttribute(attr)));go(bs[0].getAttribute(attr))};
-tabs("data-tab","data-g");tabs("data-pg","data-page");
+function openPage(name,title){
+ panel(true);document.querySelector(".top b").textContent=title;
+ document.querySelectorAll("[data-page]").forEach(p=>p.hidden=p.dataset.page!==name);$("panel").scrollTop=0}
+$("menu").onclick=()=>$("panel").hidden?openPage("set","ตั้งค่า"):panel(false);
+$("scanbtn").onclick=()=>openPage("scan","วิเคราะห์");
+$("tradebtn").onclick=()=>openPage("trade","แผนเทรด");
+$("planbtn").addEventListener("click",()=>panel(false));

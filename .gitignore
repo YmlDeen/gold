@@ -4,3 +4,9 @@ gold.py.*
 static.pre-*/
 __pycache__/
 *.tmp
+*.json
+*.bak*
+*.good-*
+*.pre-*
+static.pre-*/
+__pycache__/

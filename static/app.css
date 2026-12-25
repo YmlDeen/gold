@@ -81,3 +81,61 @@ button[data-role=zone]::before{background:white}
 [id=tools] [id=planbtn]{grid-column:1/-1}
 .page{display:flex;flex-direction:column;gap:8px}
 [id=sheet].mini{max-height:34vh;padding:8px 12px}
+
+[id=tools] h4{opacity:.7}
+[id=tools] [id=clear]{grid-column:1/-1;margin-top:10px;background:transparent;box-shadow:inset 0 0 0 1px rgb(255,82,114);color:rgb(255,142,163)}
+
+[id=tfbar]:not(.open){display:none!important}
+[id=plus]{display:none!important}
+[id=tfbar] button.fav{order:-1}
+
+/* ===== หน้าตั้งค่า: ปุ่มสวยขึ้น ===== */
+[data-page="set"] .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 14px}
+[data-page="set"] .seg button,
+[data-page="set"] #free{
+  background:#1f2535;color:#e6e8ee;border:1px solid #2c3345;border-radius:14px;
+  padding:12px 10px;font-size:15px;line-height:1.3;text-align:center;
+  box-shadow:0 2px 8px rgba(0,0,0,.28);transition:transform .12s,background .2s,border-color .2s;
+  white-space:normal;word-break:keep-all
+}
+[data-page="set"] .seg button.on,
+[data-page="set"] #free.on{
+  background:linear-gradient(135deg,#4b3a7a,#2f2653);border-color:#8b6fe0;
+  box-shadow:0 0 0 1px #8b6fe0 inset,0 4px 14px rgba(139,111,224,.35);color:#fff
+}
+[data-page="set"] button:active{transform:scale(.97)}
+[data-page="set"] #free{
+  display:block!important;width:100%!important;margin:4px 0 14px!important;padding:12px!important;
+  font-size:16px;font-weight:600
+}
+[data-page="set"] h3{margin:18px 0 8px;font-size:14px;font-weight:500;color:#9aa3b8;letter-spacing:.2px}
+[data-page="set"] label{display:block;margin:10px 0;font-size:14px;color:#c9cfdd}
+[data-page="set"] input,[data-page="set"] textarea{
+  width:100%;box-sizing:border-box;margin-top:6px;padding:12px 14px;border-radius:12px;
+  background:#121622;color:#e6e8ee;border:1px solid #2c3345;font-size:16px;outline:none
+}
+[data-page="set"] input:focus,[data-page="set"] textarea:focus{border-color:#8b6fe0;box-shadow:0 0 0 3px rgba(139,111,224,.2)}
+[data-page="set"] #save{
+  width:100%;padding:14px;margin-top:14px;border:0;border-radius:14px;color:#fff;font-size:16px;font-weight:600;
+  background:linear-gradient(135deg,#8b6fe0,#6a4fc4);box-shadow:0 6px 18px rgba(106,79,196,.4)
+}
+
+[data-page="set"] .seg button{min-height:48px;margin:0}
+[data-page="set"] .seg #free{margin:0!important;padding:12px 10px!important;font-size:15px;font-weight:400}
+[data-page="set"] h3{margin:14px 0 6px}
+
+/* หน้าตั้งค่า: กระชับ */
+[data-page="set"]{gap:0}
+[data-page="set"] h3{margin:8px 0 4px!important;padding:0!important;font-size:13px;line-height:1.3}
+[data-page="set"] .seg{gap:6px;margin:0!important;padding:0!important}
+[data-page="set"] .seg button,[data-page="set"] .seg #free{min-height:40px;padding:7px 8px!important;font-size:14px;border-radius:11px;box-shadow:none}
+
+/* แถบล่างหน้ากราฟ */
+#bar{gap:6px;grid-template-columns:.9fr 1fr 1.35fr 1.4fr .65fr}
+#bar button{min-width:0;min-height:44px;padding:6px 2px;font-size:13px;white-space:nowrap;border-radius:12px;background:#1f2535;color:#e6e8ee;border:1px solid #2c3345}
+#bar button.on{background:linear-gradient(135deg,#4b3a7a,#2f2653);border-color:#8b6fe0;color:#fff}
+#bar #tfbtn{flex:.9 1 0}
+#bar #tmain{flex:1 1 0}
+#bar #scanbtn{flex:1.35 1 0}
+#bar #tradebtn{flex:1.4 1 0}
+#bar #full{flex:.65 1 0}
