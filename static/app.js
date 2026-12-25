@@ -632,21 +632,42 @@ function drawPaper(){
  const done=paper.filter(x=>x.pl!==undefined),win=done.filter(x=>x.pl>0).length,sum=done.reduce((a,x)=>a+x.pl,0);
  $("paper").textContent=done.length?"ชนะ "+win+"/"+done.length+" ("+Math.round(win/done.length*100)+"%) · รวม $"+sum.toFixed(2):paper.length?"":"ยังไม่มีไม้ เปิดได้จากคิด lot";
  paper.slice().reverse().forEach(x=>{const b=document.createElement("button");
-  b.textContent=(x.buy?"BUY ":"SELL ")+x.lot.toFixed(2)+" @ "+x.e.toFixed(2)+" · "+(x.pl!==undefined?"$"+x.pl.toFixed(2):(x.open?"ถืออยู่":"รอราคา ✕"));
+  b.textContent=(x.buy?"BUY ":"SELL ")+x.lot.toFixed(2)+" @ "+x.e.toFixed(2)+" · "+(x.pl!==undefined?"$"+x.pl.toFixed(2):(x.open?"ถืออยู่":"รอราคา ✕"))+(x.gap?" · ตรวจไม่ครบ":"");
   b.onclick=()=>{if(x.pl!==undefined)return;if(x.open){say("ไม้ที่ถืออยู่ลบไม่ได้");return}if(confirm("ยกเลิกไม้ที่รอราคา?")){paper=paper.filter(y=>y!==x);savePaper()}};$("paper").append(b)})}
 function openPaper(p){
  askNotify();
  const live=now&&!off&&!priceFail&&!closed(new Date());
- paper.push({...p,open:!!live&&Math.abs(p.e-now)<.5,up:live?p.e>now:null});savePaper();say("เปิดไม้ทดลองแล้ว ✓")}
+ paper.push({...p,open:!!live&&Math.abs(p.e-now)<.5,up:live?p.e>now:null,at:Date.now(),chk:Date.now()});savePaper();say("เปิดไม้ทดลองแล้ว ✓")}
 function paperTick(){
  let changed=false;
  paper.forEach(x=>{
   if(x.pl!==undefined)return;
-  if(!x.open){if(x.up===null)x.up=x.e>now;if(x.up?now>=x.e:now<=x.e){x.open=true;changed=true}return}
+  if(!x.open){if(x.up===null)x.up=x.e>now;if(x.up?now>=x.e:now<=x.e){x.open=true;x.at=x.chk=Date.now();changed=true}return}
+  if(!(Date.now()-x.chk<300000))return;
   const dir=x.buy?1:-1,exit=(now-x.s)*dir<=0?x.s:(now-x.t)*dir>=0?x.t:null;
   if(exit!==null){x.pl=(exit-x.e)*dir*x.lot*100;changed=true;notify("ไม้ทดลองปิดแล้ว $"+x.pl.toFixed(2))}});
  if(changed)savePaper()}
 drawPaper();
+async function paperBack(){
+ if(off||!paper.some(x=>x.open&&x.pl===undefined))return;
+ try{const r=await api("/api/bars?tf=1min");
+  if(r.warning||!r.bars||!r.bars.length)return;
+  const first=ts(r.bars[0].datetime),last=ts(r.bars[r.bars.length-1].datetime);
+  paper.forEach(x=>{
+   if(!x.open||x.pl!==undefined)return;
+   if(!x.at){x.at=x.chk=Date.now();x.gap=true;return}
+   if(first>x.chk)x.gap=true;
+   for(const b of r.bars){
+    const t=ts(b.datetime);
+    if(t<=x.at||t<x.chk-60000)continue;
+    const hi=+b.high+offset,lo=+b.low+offset;
+    const exit=(x.buy?lo<=x.s:hi>=x.s)?x.s:(x.buy?hi>=x.t:lo<=x.t)?x.t:null;
+    if(exit!==null){x.pl=(exit-x.e)*(x.buy?1:-1)*x.lot*100;notify("ไม้ทดลองปิดแล้ว $"+x.pl.toFixed(2));break}
+   }
+   x.chk=Math.max(x.chk,last)});
+  savePaper()}catch(e){say(e.message)}
+}
+setTimeout(paperBack,5000);setInterval(paperBack,120000);
 function checkAlerts(){
  if(off||priceFail||!now||closed(new Date())||Date.now()/1000-priceAt>180)return;
  paperTick();
