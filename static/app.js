@@ -95,12 +95,21 @@ function registerRuler(){
     {type:"text",attrs:{x:c[1].x,y:c[1].y+(d>=0?-6:6),text:(d>=0?"+":"")+d.toFixed(2)+" ("+(d/a.value*100).toFixed(2)+"%) "+bars+" แท่ง",align:"center",baseline:d>=0?"bottom":"top"},styles:{color:"#fff",backgroundColor:color},ignoreEvent:true}]
   }})
 }
+const ROLE={stop:"rgb(249,40,85)",tp:"rgb(45,192,142)",sr:"rgb(66,165,245)",zone:"rgb(255,255,255)"};
+function registerZone(){
+ klinecharts.registerOverlay({name:"zoneBand",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:true,
+  createPointFigures:({coordinates:c,bounding:b})=>{
+   if(c.length<2)return [];
+   const y=Math.min(c[0].y,c[1].y),h=Math.abs(c[1].y-c[0].y);
+   return [{type:"rect",attrs:{x:0,y,width:b.width,height:h},styles:{style:"stroke_fill",color:"rgba(255,255,255,.12)",borderColor:ROLE.zone}}]
+  }})
+}
 async function initChart(){
  if(!window.klinecharts){say("โหลดกราฟไม่ได้ เช็กอินเทอร์เน็ตแล้วรีเฟรช");return}
- registerRuler();registerExtra();
+ registerRuler();registerExtra();registerZone();
  kc=klinecharts.init("chart");kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
- const keys=["struct","smc","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on"];
- let S={log:0,struct:0,smc:0,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1},prev=null,pane=null,pane2=null;
+ const keys=["struct","smc","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on"];
+ let S={log:0,struct:0,smc:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1},prev=null,pane=null,pane2=null;
  try{S=Object.assign(S,JSON.parse(localStorage.gold_show))}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  const line=c=>({color:c,size:1,style:"solid",smooth:false,dashedValue:[2,2]});
@@ -115,17 +124,17 @@ async function initChart(){
   if(i===undefined||!n)return null;
   if(i>=n)return d[n-1].timestamp+(i-n+1)*step();
   return i<0?d[0].timestamp+i*step():d[i].timestamp};
- const pts=o=>o.points.map(p=>({t:o.name==="horizontalStraightLine"?null:toTime(p),v:p.value}));
+ const pts=o=>o.points.map(p=>({t:o.name==="horizontalStraightLine"||o.name==="zoneBand"?null:toTime(p),v:p.value}));
  const buttons=()=>{$("undo").disabled=!undo.length;$("redo").disabled=!redo.length};
  const save=()=>api("/api/drawings",items).catch(e=>say(e.message));
- const options=type=>({name:type,styles:{line:{color:"#c9a7ff",size:2}},onRightClick:()=>true});
+ const options=(type,role)=>({name:type,mode:magMode(),styles:{line:{color:ROLE[role]||"#c9a7ff",size:2}},onRightClick:()=>true});
  function render(){
   ids.forEach(id=>kc.removeOverlay({id}));ids=[];
   const ready=kc.getDataList().length;
   items.forEach((it,i)=>{
    if(!ready&&it.type!=="horizontalStraightLine")return;
    const before=JSON.stringify(it);
-   ids.push(kc.createOverlay(Object.assign(options(it.type),{visible:!!S.lines,
+   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role),{visible:!!S.lines,
     points:it.pts.map(p=>p.t===null?{value:p.v}:{dataIndex:toIndex(p.t),value:p.v}),
     onSelected:()=>{sel=i;return false},onDeselected:()=>false,
     onPressedMoveEnd:e=>{
@@ -139,14 +148,14 @@ async function initChart(){
  const cancel=()=>{if(pending){kc.removeOverlay({id:pending});pending=null;hint="";pick();say("")}};
  const change=next=>{undo.push(items);if(undo.length>50)undo.shift();redo=[];items=next;sel=-1;render();save();buttons()};
  const travel=(from,to)=>{cancel();if(!from.length)return;to.push(items);items=from.pop();sel=-1;render();save();buttons()};
- const startTool=type=>{
+ const startTool=(type,role)=>{
   cancel();
   if(!kc.getDataList().length){say("รอกราฟโหลดก่อน");return}
   if(!S.lines){S.lines=1;apply()}
-  pending=kc.createOverlay(Object.assign(options(type),{onDrawEnd:e=>{
-   const made={type,pts:pts(e.overlay)},id=e.overlay.id;pending=null;hint="";pick();say("บันทึกแล้ว ✓");
+  pending=kc.createOverlay(Object.assign(options(type,role),{onDrawEnd:e=>{
+   const made={type,role,pts:pts(e.overlay)},id=e.overlay.id;pending=null;hint="";pick();say("บันทึกแล้ว ✓");
    setTimeout(()=>{kc.removeOverlay({id});change([...items,made])},0);return false}}));
-  hint=type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
+  hint=type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const apply=()=>{
   kc.removeIndicator("candle_pane","MA");
@@ -157,7 +166,7 @@ async function initChart(){
   if(S.rsi&&!pane)pane=kc.createIndicator({name:"RSI",calcParams:[14]},false,{height:90});
   if(!S.rsi&&pane){kc.removeIndicator(pane,"RSI");pane=null}
   kc.removeIndicator("candle_pane","EMA");
-  [["struct","STRUCT"],["smc","SMC"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
+  [["struct","STRUCT"],["smc","SMC"],["sd","SD"],["pat","PAT"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
   if(S.ema)kc.createIndicator({name:"EMA",calcParams:[9,21],styles:{lines:[line("deepskyblue"),line("gold")]}},true,{id:"candle_pane"});
   if(S.macd&&!pane2)pane2=kc.createIndicator({name:"MACD",calcParams:[12,26,9]},false,{height:90});
   if(!S.macd&&pane2){kc.removeIndicator(pane2,"MACD");pane2=null}
@@ -185,6 +194,7 @@ async function initChart(){
  };
  $("tmain").onclick=()=>{$("tbox").hidden=!$("tbox").hidden;$("tmain").classList.toggle("on",!$("tbox").hidden);if($("tbox").hidden)cancel()};
  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>startTool(b.dataset.tool));
+ document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>startTool(b.dataset.role==="zone"?"zoneBand":"horizontalStraightLine",b.dataset.role));
  $("undo").onclick=()=>travel(undo,redo);
  $("redo").onclick=()=>travel(redo,undo);
  $("del").onclick=()=>{cancel();if(!items.length)return;const i=sel>=0?sel:items.length-1;change(items.filter((_,k)=>k!==i))};
@@ -327,12 +337,47 @@ function analyze(d){
   obs:[1,-1].flatMap(s=>obs.filter(z=>z.side===s&&!after(z,b=>s>0?b.close<z.bottom:b.close>z.top)).slice(-1)),
   fvgs:fvgs.filter(z=>!d.slice(z.at+1).some(b=>z.side>0?b.low<=z.bottom:b.high>=z.top)).slice(-5)}
 }
+function atrOf(d,i){let s=0,c=0;for(let k=Math.max(1,i-13);k<=i;k++){s+=Math.max(d[k].high-d[k].low,Math.abs(d[k].high-d[k-1].close),Math.abs(d[k].low-d[k-1].close));c++}return c?s/c:0}
+function sdZones(d){
+ const n=d.length-1,out=[];
+ for(let i=3;i<n-3;i++){
+  const a=atrOf(d,i),b=d[i],near=d.slice(i-3,i+4),next=d.slice(i+1,Math.min(i+7,n));
+  if(near.every(q=>q.low>=b.low)&&Math.max(...next.map(q=>q.close))-b.low>=2*a)
+   out.push({i,side:1,bottom:b.low,top:Math.max(Math.min(b.open,b.close),b.low+.5*a)});
+  if(near.every(q=>q.high<=b.high)&&b.high-Math.min(...next.map(q=>q.close))>=2*a)
+   out.push({i,side:-1,top:b.high,bottom:Math.min(Math.max(b.open,b.close),b.high-.5*a)});
+ }
+ return [1,-1].flatMap(s=>out.filter(z=>z.side===s&&!d.slice(z.i+1,n).some(q=>s>0?q.close<z.bottom:q.close>z.top)).slice(-2));
+}
+function patterns(d,zones){
+ const n=d.length-1,out=[],last={"1":-9,"-1":-9};
+ for(let i=8;i<n;i++){
+  const c=d[i],p=d[i-1],q=d[i-2],a=atrOf(d,i),r=c.high-c.low,b=Math.abs(c.close-c.open);
+  if(r<.6*a)continue;
+  const up=c.high-Math.max(c.open,c.close),dn=Math.min(c.open,c.close)-c.low,prior=d.slice(i-8,i);
+  for(const side of [1,-1]){
+   const ext=side>0?Math.min(c.low,p.low)<=Math.min(...prior.map(k=>k.low)):Math.max(c.high,p.high)>=Math.max(...prior.map(k=>k.high));
+   const inZone=zones.some(z=>z.side===side&&z.i+3<i&&c.low<=z.top&&c.high>=z.bottom);
+   if(!ext&&!inZone)continue;
+   const green=side*(c.close-c.open)>0,pb=Math.abs(p.close-p.open),qb=Math.abs(q.close-q.open);
+   let name="";
+   if(side*(q.close-q.open)<0&&qb>.5*a&&pb<.4*qb&&green&&side*(c.close-(q.open+q.close)/2)>0)name=side>0?"Morning Star":"Evening Star";
+   else if(green&&side*(p.close-p.open)<0&&b>pb&&side*(c.close-p.open)>=0&&side*(p.close-c.open)>=-.1*a)name=side>0?"Bull Engulfing":"Bear Engulfing";
+   else if((side>0?dn:up)>=.55*r&&(side>0?up:dn)<=.25*r)name=side>0?"Hammer":"Shooting Star";
+   else if(b<=.1*r)name="Doji";
+   if(!name||i-last[side]<4)continue;
+   if(i<n-1){if(!(side>0?d[i+1].close>c.high:d[i+1].close<c.low))continue}else name+=" ?";
+   last[side]=i;out.push({i,side,name,p:side>0?c.low:c.high});
+  }
+ }
+ return out;
+}
 function registerExtra(){
  const UP="rgb(45,192,142)",DOWN="rgb(249,40,85)";
  const painter=paint=>({ctx,kLineDataList:d,xAxis,yAxis,bounding})=>{
   if(d.length<10)return true;
   ctx.save();ctx.font="11px sans-serif";ctx.textAlign="center";ctx.lineWidth=1;
-  paint(ctx,analyze(d),i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width);
+  paint(ctx,analyze(d),i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width,d);
   ctx.restore();return true
  };
  const add=(name,paint)=>klinecharts.registerIndicator({name,shortName:name,figures:[],calc:d=>d.map(()=>({})),draw:painter(paint)});
@@ -349,6 +394,16 @@ function registerExtra(){
    ctx.fillStyle=fill;ctx.fillRect(left,top,width-left,h);ctx.fillStyle="white";ctx.textAlign="right";let lx=width-4;const ty=top+11;while(used.some(u=>u[0]===lx&&Math.abs(u[1]-ty)<12))lx-=32;used.push([lx,ty]);ctx.fillText(label,lx,ty)};
   r.fvgs.forEach(z=>box(z,z.side>0?"rgba(45,192,142,.14)":"rgba(249,40,85,.14)","FVG"));
   r.obs.forEach(z=>box(z,z.side>0?"rgba(0,160,255,.14)":"rgba(255,160,0,.14)","OB"));
+ });
+ add("SD",(ctx,r,x,y,width,d)=>{
+  sdZones(d).forEach(z=>{const c=z.side>0?"45,192,142":"249,40,85",left=x(z.i),top=y(z.top),h=Math.max(1,y(z.bottom)-top);
+   ctx.fillStyle="rgba("+c+",.12)";ctx.fillRect(left,top,width-left,h);
+   ctx.strokeStyle="rgba("+c+",.7)";ctx.strokeRect(left,top,width-left,h);
+   ctx.fillStyle="rgb("+c+")";ctx.textAlign="left";ctx.fillText(z.side>0?"Demand":"Supply",Math.max(left,4)+3,top+12)});
+ });
+ add("PAT",(ctx,r,x,y,width,d)=>{
+  patterns(d,sdZones(d)).forEach(m=>{ctx.fillStyle=m.side>0?"rgb(45,192,142)":"rgb(249,40,85)";
+   ctx.fillText(m.name,x(m.i),y(m.p)+(m.side>0?27:-19))});
  });
  const fibDraw=(x,width,yAxis,base,range,levels,tag)=>levels.flatMap(r=>{
   const v=base+range*r,y=yAxis.convertToPixel(v);
@@ -367,3 +422,40 @@ function registerExtra(){
   createPointFigures:({coordinates:c})=>c.length<2?[]:[{type:"rect",attrs:{x:Math.min(c[0].x,c[1].x),y:Math.min(c[0].y,c[1].y),width:Math.abs(c[1].x-c[0].x),height:Math.abs(c[1].y-c[0].y)},
    styles:{style:"stroke_fill",color:"rgba(201,167,255,.15)",borderColor:"rgb(201,167,255)"}}]});
 }
+
+document.querySelectorAll("[data-tool],[data-role]").forEach(b=>b.addEventListener("click",()=>{$("tbox").hidden=true;$("tmain").classList.remove("on")}));
+
+function magMode(){try{return localStorage.gold_mag||"normal"}catch(e){return "normal"}}
+(()=>{
+ const names={normal:"แม่เหล็ก: ปิด",weak_magnet:"แม่เหล็ก: อ่อน",strong_magnet:"แม่เหล็ก: แข็ง"},order=Object.keys(names);
+ const mag=$("magnet"),btn=$("loupe"),box=$("chart");
+ const paintMag=()=>{const m=magMode();mag.textContent=names[m];mag.classList.toggle("on",m!=="normal")};
+ mag.onclick=()=>{try{localStorage.gold_mag=order[(order.indexOf(magMode())+1)%3]}catch(e){}kc.overrideOverlay({mode:magMode()});paintMag()};
+ paintMag();
+ let on=false;try{on=localStorage.gold_loupe==="1"}catch(e){}
+ const S=130,Z=2.5,lens=document.createElement("canvas");
+ lens.width=lens.height=S*2;lens.hidden=true;
+ lens.style.cssText="position:absolute;top:8px;width:"+S+"px;height:"+S+"px;border-radius:50%;border:2px solid rgb(139,116,214);z-index:8;pointer-events:none";
+ box.appendChild(lens);
+ const g=lens.getContext("2d");
+ btn.classList.toggle("on",on);
+ btn.onclick=()=>{on=!on;btn.classList.toggle("on",on);try{localStorage.gold_loupe=on?"1":"0"}catch(e){}};
+ const show=e=>{
+  if(!on||e.target.closest("#tools"))return;
+  const p=e.touches[0],b=box.getBoundingClientRect(),px=p.clientX-b.left,py=p.clientY-b.top;
+  requestAnimationFrame(()=>{
+   lens.hidden=false;
+   lens.style.left=px<b.width/2?"auto":"8px";lens.style.right=px<b.width/2?"60px":"auto";
+   g.fillStyle="rgb(19,23,34)";g.fillRect(0,0,S*2,S*2);
+   box.querySelectorAll("canvas").forEach(c=>{
+    const r=c.getBoundingClientRect();if(c===lens||!c.width||!r.width)return;
+    const k=c.width/r.width,w=S/Z;
+    g.drawImage(c,(px-(r.left-b.left)-w/2)*k,(py-(r.top-b.top)-w/2)*k,w*k,w*k,0,0,S*2,S*2);
+   });
+   g.strokeStyle="white";g.lineWidth=1;g.beginPath();g.moveTo(S-14,S);g.lineTo(S+14,S);g.moveTo(S,S-14);g.lineTo(S,S+14);g.stroke();
+  });
+ };
+ const hide=()=>requestAnimationFrame(()=>lens.hidden=true);
+ ["touchstart","touchmove"].forEach(n=>box.addEventListener(n,show,{capture:true,passive:true}));
+ ["touchend","touchcancel"].forEach(n=>box.addEventListener(n,hide,{capture:true,passive:true}));
+})();

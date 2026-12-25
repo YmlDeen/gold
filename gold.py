@@ -13,7 +13,7 @@ PRICE = os.path.join(HOME_DIR, "price.json")
 HISTORY = os.path.join(HOME_DIR, "history.json")
 DRAWINGS = os.path.join(HOME_DIR, "drawings.json")
 DRAWINGS2 = os.path.join(HOME_DIR, "drawings2.json")
-SHAPES = {"horizontalStraightLine": 1, "segment": 2, "fibonacciLine": 2, "ruler": 2, "rect": 2, "priceChannelLine": 3, "rayLine": 2, "fibExt": 3}
+SHAPES = {"horizontalStraightLine": 1, "segment": 2, "fibonacciLine": 2, "ruler": 2, "rect": 2, "priceChannelLine": 3, "rayLine": 2, "fibExt": 3, "zoneBand": 2}
 DEFAULTS = {"key": "", "bal": "500", "risk": "1", "buf": "4", "offset": "0", "levels": ""}
 PERIODS = [("เมื่อวาน", 1), ("1 สัปดาห์", 5), ("1 เดือน", 22), ("3 เดือน", 66), ("6 เดือน", 132)]
 
@@ -45,6 +45,8 @@ def clean_drawings(items):
         if len(pts) != SHAPES[kind]:
             raise ValueError("ข้อมูลเส้นไม่ถูกต้อง")
         out.append({"type": kind, "pts": [{"t": None if p.get("t") is None else int(p["t"]), "v": float(p["v"])} for p in pts]})
+        if d.get("role") in ("stop", "tp", "sr", "zone"):
+            out[-1]["role"] = d["role"]
     return out
 
 

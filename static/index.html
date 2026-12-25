@@ -4,17 +4,26 @@
 <div class="head"><div class="price">XAU/USD<b id="px">----</b></div><button id="mode"></button><button id="menu">⚙</button></div>
 <div id="msg"></div>
 <div id="home">
-<div id="chart"><div id="tools"><div class="box" id="tbox" hidden><button data-tool="horizontalStraightLine">―</button><button data-tool="segment">╱</button><button data-tool="fibonacciLine">Fib</button><button data-tool="fibExt">Ext</button><button data-tool="rect">▭</button><button data-tool="priceChannelLine">⫽</button><button data-tool="rayLine">↗</button><button data-tool="ruler">📏</button><button id="undo">↶</button><button id="redo">↷</button><button id="del">⌫</button><button id="clear">🗑</button></div></div></div>
+<div id="chart"><div id="tools"><div class="box" id="tbox" hidden>
+<h4>แผนเทรด</h4>
+<button data-role="stop">ยอม</button><button data-role="tp">TP</button><button data-role="sr">แนว</button><button data-role="zone">โซน</button>
+<h4>เครื่องมือ</h4>
+<button data-tool="horizontalStraightLine">แนวนอน</button><button data-tool="segment">เส้นเฉียง</button><button data-tool="rayLine">รังสี</button><button data-tool="priceChannelLine">ช่องราคา</button>
+<button data-tool="fibonacciLine">Fib</button><button data-tool="fibExt">Fib Ext</button><button data-tool="rect">กรอบ</button><button data-tool="ruler">ไม้บรรทัด</button>
+<h4>ตัวช่วย</h4>
+<button id="magnet" style="grid-column:span 2"></button><button id="loupe" style="grid-column:span 2">แว่นขยาย</button>
+<h4>แก้ไข</h4>
+<button id="undo">↶ ย้อน</button><button id="redo">↷ ทำซ้ำ</button><button id="del">⌫ ลบ</button><button id="clear">ล้างหมด</button>
+</div></div></div>
 <div class="seg" id="tfbar"><button data-v="1min">1m</button><button data-v="5min">5m</button><button data-v="15min" class=on>15m</button><button data-v="30min">30m</button><button data-v="1h">1h</button><button data-v="4h">4h</button><button data-v="132">1D</button><button data-v="1week">1W</button><button data-v="1month">1M</button></div>
 <div class="seg" id="bar"><button id="plus">15m ▾</button><button id="tmain">✎ วาด</button><button id="full">⛶</button></div>
 </div>
 <div id="panel" hidden>
 <div class="top"><b>เมนู</b><button id="close">✕</button></div>
 <h3>กราฟ</h3><div class="seg"><button id="line">กราฟเส้น</button><button id="log">Log scale</button></div>
-<h3>Indicator</h3><div class="seg"><button id="ma20">MA 20</button><button id="ma50">MA 50</button><button id="ema">EMA 9/21</button></div><div class="seg"><button id="rsi">RSI 14</button><button id="macd">MACD</button></div>
-<div class="seg"><button id="struct">Market structure</button><button id="smc">SMC (FVG, OB)</button></div>
-<h3>แสดงบนกราฟ</h3><div class="seg"><button id="zone">แนวรับ/ต้าน</button><button id="lines">เส้นที่ตี</button><button id="mark">เส้นราคา</button></div><div class="seg"><button id="grid">ตาราง</button><button id="ohlc">OHLC</button><button id="card">การ์ดราคา</button></div><div class="seg"><button id="timer">นับถอยหลัง</button><button id="tools_on">แถบเครื่องมือ</button></div>
-<h3>วางแผน</h3><div class="seg"><button id="levelsbtn">แนว + lot</button><button id="bare">ซ่อนทั้งหมด</button></div>
+<h3>อินดิเคเตอร์</h3><div class="seg"><button id="ma20">MA 20</button><button id="ma50">MA 50</button><button id="ema">EMA 9/21</button><button id="rsi">RSI 14</button><button id="macd">MACD</button></div>
+<h3>วิเคราะห์</h3><div class="seg"><button id="sd">Supply/Demand</button><button id="pat">ชื่อแท่งเทียน</button><button id="zone">แนวรับ/ต้าน</button><button id="struct">โครงสร้าง</button><button id="smc">FVG / OB</button><button id="levelsbtn">แนว + lot</button></div>
+<h3>แสดงบนกราฟ</h3><div class="seg"><button id="lines">เส้นที่ตี</button><button id="mark">เส้นราคา</button><button id="grid">ตาราง</button><button id="ohlc">OHLC</button><button id="card">การ์ดราคา</button><button id="timer">นับถอยหลัง</button><button id="tools_on">ปุ่มวาด</button><button id="bare">ซ่อนทั้งหมด</button></div>
 <details><summary>ย้อนหลัง</summary><div id="data"><div id="info"></div><div id="cards"></div><button id="upd">อัปเดตข้อมูลย้อนหลัง</button></div></details>
 <details><summary>ตั้งค่า</summary><div id="set"><label>Twelve Data key<input id="key" type="password" autocomplete="off"></label><label>พอร์ต USD<input id="bal" inputmode="decimal"></label><label>เสี่ยงต่อไม้ %<input id="risk" inputmode="decimal"></label><label>SL เลยแนว (USD)<input id="buf" inputmode="decimal"></label><label>ส่วนต่างโบรก +/-<input id="offset"></label><label>แนวของคุณ (บรรทัดละ: ราคา ชื่อ)<textarea id="levels" rows="4"></textarea></label><button id="save">บันทึกลงเครื่อง</button></div></details>
 </div>
