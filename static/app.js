@@ -70,6 +70,7 @@ function openLevels(){
 let priceAt=0,priceFail=false;
 const closed=t=>{const day=t.getUTCDay(),h=t.getUTCHours(),md=t.toISOString().slice(5,10);
  return day===6||(day===0&&h<22)||(day===5&&h>=22)||md==="12-25"||md==="01-01"||(md==="12-24"&&h>=19)};
+const holiday=t=>{const md=t.toISOString().slice(5,10);return t.getUTCDay()===6||md==="12-25"||md==="01-01"||(md==="12-24"&&t.getUTCHours()>=19)};
 const ts=d=>Date.parse((d.length>10?d.replace(" ","T"):d+"T00:00:00")+"+07:00");
 async function loadBars(){
  const v=view;if(!kc||document.hidden)return;
@@ -78,10 +79,10 @@ async function loadBars(){
   if(isNaN(v)){const r=await api("/api/bars?tf="+v);if(r.warning)say(r.warning);raw=r.bars}else{if(!hist)return;raw=hist.bars}
   if(v!==view)return;
   const d=raw.map(b=>({timestamp:ts(b.datetime),open:+b.open+offset,high:+b.high+offset,low:+b.low+offset,close:+b.close+offset})).filter(x=>{
-   return !/min$|h$/.test(v)||x.high-x.low>=3||!closed(new Date(x.timestamp))});
+   return !/min$|h$/.test(v)||!closed(new Date(x.timestamp))||(x.high-x.low>=3&&!holiday(new Date(x.timestamp)))});
   const key=v+"|"+offset+"|"+off;
   if(shown!==key){kc.applyNewData(d);shown=key;redraw()}else d.filter(x=>x.timestamp>=lastTs).forEach(x=>kc.updateData(x));
-  lastTs=d[d.length-1].timestamp;say("")
+  lastTs=d[d.length-1].timestamp;tick();say("")
  }catch(e){say(e.message)}
 }
 async function older({type,data,callback}){
@@ -342,8 +343,16 @@ async function history(force){
  try{const h=await api("/api/history"+(force?"?force=1":""));show(h);if(h.warning)say(h.warning)}
  catch(e){say(e.message)}
 }
+function tick(){
+ if(!kc||!now||off||closed(new Date()))return;
+ const l=kc.getDataList(),b=l[l.length-1];if(!b)return;
+ const step=isNaN(view)?{"1min":60,"5min":300,"15min":900,"30min":1800,"1h":3600,"4h":14400,"1day":86400,"1week":604800}[view]:86400;
+ const age=priceAt*1000-b.timestamp;
+ if(!step||age<0||age>=step*1000)return;
+ kc.updateData({...b,close:now,high:Math.max(b.high,now),low:Math.min(b.low,now)});
+}
 async function price(){
- try{const j=await api("/api/price");now=j.price+offset;priceAt=j.time;priceFail=false;label();$("px").textContent=now.toFixed(2);zones();checkAlerts()}
+ try{const j=await api("/api/price");now=j.price+offset;priceAt=j.time;priceFail=false;label();$("px").textContent=now.toFixed(2);tick();zones();checkAlerts()}
  catch(e){now=0;priceFail=true;label();$("px").textContent="----";zones()}
 }
 async function config(){
