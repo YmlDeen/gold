@@ -69,3 +69,12 @@ Elliott, ชุด indicator, ไม้ทดลอง, notification, แอป�
 - ปล่อยเวอร์ชัน: `./release.sh "ข้อความ"` (เวอร์ชัน = 1.<เลข run>)
 - กุญแจเซ็น: `~/.gold-signing` ห้าม commit
 - ไฟล์ใหม่ที่อยู่นอก static/ android/ .github/ ต้อง `git add` เอง
+
+## บันทึก 2026-12-26
+- แก้ view 1M หายบางเดือน: regex กรองวันหยุด `h$` ไปจับ `1month` เปลี่ยนเป็น `(min|[0-9]h)$`
+- เพิ่ม `1month` ใน step map ของ `tick()` ให้แท่งเดือนขยับตามราคา
+- `HOME_DIR` ใน gold.py อ่านจาก env `GOLD_HOME` (แอพ Android ใช้)
+- ก๊อปข้อมูลเข้าแอพผ่าน wireless ADB: `tar ... | adb exec-in run-as com.ymldeen.gold tar -xf - -C files`
+- ยังไม่ทดสอบ: ราคา live บนแท่งเดือน, แจ้งเตือนราคาในแอพ
+- ยังไม่ได้ทำ: แจ้งเตือนตอนปิดแอพ (ต้องมี background service)
+- ปรับภายหลัง: GitHub Actions เตือน Node 20 / setup-java v4 deprecated
