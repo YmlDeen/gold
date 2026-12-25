@@ -134,7 +134,7 @@ async function initChart(){
  try{const v=JSON.parse(localStorage.gold_show);Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]})}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  const line=c=>({color:c,size:1,style:"solid",smooth:false,dashedValue:[2,2]});
- let items=[],ids=[],undo=[],redo=[],sel=-1,pending=null;
+ let items=[],ids=[],undo=[],redo=[],sel=-1,pending=null,loaded=false;
  const step=()=>{const d=kc.getDataList(),n=d.length;let m=Infinity;for(let i=Math.max(1,n-20);i<n;i++)m=Math.min(m,d[i].timestamp-d[i-1].timestamp);return m<Infinity?m:60000};
  const toIndex=t=>{const d=kc.getDataList(),n=d.length;
   if(t>d[n-1].timestamp)return n-1+Math.round((t-d[n-1].timestamp)/step());
@@ -147,7 +147,7 @@ async function initChart(){
   return i<0?d[0].timestamp+i*step():d[i].timestamp};
  const pts=o=>o.points.map(p=>({t:o.name==="horizontalStraightLine"||o.name==="zoneBand"?null:toTime(p),v:p.value}));
  const buttons=()=>{$("undo").disabled=!undo.length;$("redo").disabled=!redo.length};
- const save=()=>api("/api/drawings",items).catch(e=>say(e.message));
+ const save=()=>loaded?api("/api/drawings",items).catch(e=>say(e.message)):say("ยังโหลดเส้นเดิมไม่สำเร็จ จึงไม่เซฟ");
  const options=(type,role)=>({name:type,mode:magMode(),styles:{line:{color:ROLE[role]||"#c9a7ff",size:2}},onRightClick:()=>true});
  function paintLock(){
   const b=$("lock"),picked=sel>=0&&!!items[sel],it=picked?items[sel]:items[items.length-1];
@@ -308,7 +308,7 @@ async function initChart(){
  $("clear").onclick=()=>{cancel();if(items.length&&confirm("ลบเส้นที่วาดทั้งหมด?"))change([])};
  $("levelsbtn").onclick=openLevels;
  buttons();apply();
- try{items=(await api("/api/drawings")).items;render()}catch(e){say(e.message)}
+ try{const got=(await api("/api/drawings")).items;if(!Array.isArray(got))throw new Error("โหลดเส้นไม่สำเร็จ");items=got;loaded=true;render()}catch(e){say(e.message)}
 
  setInterval(()=>{
   let e=$("cdbox");

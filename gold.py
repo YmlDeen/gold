@@ -54,9 +54,12 @@ def clean_drawings(items):
 
 
 def drawings():
-    saved = read_json(DRAWINGS2, None)
-    if saved is not None:
-        return saved
+    if os.path.exists(DRAWINGS2):
+        try:
+            with open(DRAWINGS2, encoding="utf-8") as f:
+                return clean_drawings(json.load(f))
+        except Exception:
+            raise ValueError("อ่านไฟล์เส้นวาดไม่ได้ ยังไม่เซฟทับ")
     return [{"type": "horizontalStraightLine", "pts": [{"t": None, "v": v}]} for v in read_json(DRAWINGS, [])]
 
 
@@ -261,7 +264,14 @@ class Handler(BaseHTTPRequestHandler):
         try:
             new = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             if self.path == "/api/drawings":
-                write_json(DRAWINGS2, clean_drawings(new))
+                items = clean_drawings(new)
+                drawings()
+                if os.path.exists(DRAWINGS2):
+                    shutil.copy(DRAWINGS2, DRAWINGS2 + ".bak")
+                    day = f"{DRAWINGS2}.{date.today():%Y%m%d}.bak"
+                    if not os.path.exists(day):
+                        shutil.copy(DRAWINGS2, day)
+                write_json(DRAWINGS2, items)
                 return self.send({"ok": True})
             c = config()
             for k in DEFAULTS:
