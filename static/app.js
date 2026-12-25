@@ -183,14 +183,21 @@ async function initChart(){
    const x=Math.max(0,xAxis.convertToPixel(start));
    [[hn,hi],[ln,lo]].forEach(([n,v])=>{const y=yAxis.convertToPixel(v);ctx.strokeStyle=ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bounding.width,y);ctx.stroke();ctx.fillText(n+" "+v.toFixed(2),bounding.width-4,y-3)})});
   ctx.restore();return true}});
- klinecharts.registerIndicator({name:"SESS",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,visibleRange,bounding,barSpace,xAxis})=>{
+ klinecharts.registerIndicator({name:"SESS",shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,visibleRange,bounding,barSpace,xAxis})=>{
   if(d.length<2||gap(d)>36e5)return true;
   ctx.save();ctx.globalAlpha=.7;
-  [["Asia/Tokyo",9,18,"gold"],["Europe/London",8,17,"deepskyblue"],["America/New_York",8,17,"tomato"]].forEach(([tz,a,b,color],k)=>{
-   ctx.fillStyle=color;
-   for(let i=Math.max(0,visibleRange.from);i<Math.min(d.length,visibleRange.to);i++){
+  ctx.globalAlpha=1;ctx.font="500 10px 'IBM Plex Sans Thai',sans-serif";ctx.textBaseline="middle";ctx.textAlign="left";
+  const from=Math.max(0,visibleRange.from),to=Math.min(d.length,visibleRange.to),half=barSpace.bar/2;
+  [["Asia/Tokyo",9,18,"242,193,78","โตเกียว"],["Europe/London",8,17,"66,165,245","ลอนดอน"],["America/New_York",8,17,"255,112,88","นิวยอร์ก"]].forEach(([tz,a,b,rgb,name],k)=>{
+   const y=bounding.height-46+k*15;let s=null,e=0;
+   const flush=()=>{if(s===null)return;const x=xAxis.convertToPixel(s)-half,w=xAxis.convertToPixel(e)+half-x;
+    ctx.fillStyle="rgba("+rgb+",.18)";ctx.fillRect(x,y,w,13);
+    ctx.fillStyle="rgb("+rgb+")";ctx.fillRect(x,y,2,13);
+    const tx=Math.max(x,0)+6;if(x+w-tx>ctx.measureText(name).width+2)ctx.fillText(name,tx,y+7);s=null};
+   for(let i=from;i<to;i++){
     const t=d[i].timestamp,hr=Math.floor((t+off(t,tz))/36e5)%24;
-    if(hr>=a&&hr<b)ctx.fillRect(xAxis.convertToPixel(i)-barSpace.bar/2,bounding.height-16+k*5,barSpace.bar+1,4)}});
+    if(hr>=a&&hr<b){if(s===null)s=i;e=i}else flush()}
+   flush()});
   ctx.restore();return true}});
  const apply=()=>{
   kc.removeIndicator("candle_pane","MA");
@@ -597,3 +604,38 @@ $("aladd").onclick=()=>{
 addEventListener("pointerdown",wake,{once:true});
 $("alhit").onclick=()=>$("alhit").hidden=true;
 drawAlerts();
+
+;(()=>{
+const el=document.createElement("span");el.id="chg";document.querySelector(".price").append(el);
+const day=t=>new Date(t+7*36e5).toISOString().slice(0,10);
+const paint=()=>{
+  el.textContent="";
+  if(!kc)return;
+  const d=kc.getDataList();if(!d.length)return;
+  const last=d[d.length-1],today=day(last.timestamp);
+  let i=d.length-1;while(i>=0&&day(d[i].timestamp)===today)i--;
+  if(i<0)return;
+  const base=d[i].close,q=parseFloat($("px").textContent),diff=(q||last.close)-base,sign=diff>=0?"+":"";
+  el.textContent=sign+diff.toFixed(2)+"  ("+sign+(diff/base*100).toFixed(2)+"%)";
+  el.style.color=diff>=0?"rgb(45,192,142)":"rgb(249,70,110)";
+};
+setInterval(paint,2000);
+const font=()=>{
+  if(!kc)return;
+  const t={family:"IBM Plex Sans Thai"};
+  kc.setStyles({xAxis:{tickText:t},yAxis:{tickText:t},candle:{priceMark:{last:{text:t}}},crosshair:{horizontal:{text:t},vertical:{text:t}}});
+};
+document.fonts.load("12px 'IBM Plex Sans Thai'").then(()=>setTimeout(font,800));
+})();
+
+/* ui-v4 */
+;(()=>{
+const F="IBM Plex Sans Thai",run=()=>{
+  if(!kc){setTimeout(run,500);return}
+  const text={family:F,size:11,marginLeft:8,marginRight:0,marginTop:6,marginBottom:0};
+  kc.setStyles({candle:{tooltip:{text,custom:[{title:"O ",value:"{open}"},{title:"H ",value:"{high}"},{title:"L ",value:"{low}"},{title:"C ",value:"{close}"}]},
+    priceMark:{high:{textFamily:F},low:{textFamily:F}}},indicator:{tooltip:{text}}});
+  try{kc.setPaneOptions({id:"candle_pane",gap:{bottom:.14}})}catch(e){}
+};
+run();
+})();

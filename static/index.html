@@ -1,6 +1,6 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>gold</title>
-<script src="/klinecharts.js"></script><link rel="stylesheet" href="/app.css"></head><body><main>
+<script src="/klinecharts.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap"><link rel="stylesheet" href="/app.css"></head><body><main>
 <div class="head"><div class="price">XAU/USD<b id="px">----</b></div><button id="mode"></button><button id="menu">⚙</button></div>
 <div id="msg"></div>
 <div id="home">
@@ -17,7 +17,7 @@
 <button id="clear">ล้างทั้งหมด</button>
 </div></div></div>
 <div class="seg" id="tfbar"><button data-v="1min">1m</button><button data-v="5min">5m</button><button data-v="15min" class=on>15m</button><button data-v="30min">30m</button><button data-v="1h">1h</button><button data-v="4h">4h</button><button data-v="132">1D</button><button data-v="1week">1W</button><button data-v="1month">1M</button><button id="plus">อื่นๆ ▾</button></div>
-<div class="seg" id="bar"><button id="tfbtn"></button><button id="tmain">✎ วาด</button><button id="scanbtn">🔍 วิเคราะห์</button><button id="tradebtn">📋 แผนเทรด</button><button id="full">⛶</button></div>
+<div class="seg" id="bar"><button id="tfbtn"></button><button id="tmain">วาด</button><button id="scanbtn">วิเคราะห์</button><button id="tradebtn">แผนเทรด</button><button id="full">⛶</button></div>
 </div>
 <div id="panel" hidden>
 <div class="top"><b>เมนู</b><button id="close">✕</button></div>
@@ -32,12 +32,12 @@
 <details><summary>ย้อนหลัง</summary><div id="data"><div id="info"></div><div id="cards"></div><button id="upd">อัปเดตข้อมูลย้อนหลัง</button></div></details>
 </div>
 <div class="page" data-page="set">
-<h3>เส้นและระดับราคา</h3><div class="seg"><button id="lines">📏 เส้นที่ตี</button><button id="mark">📈 เส้นราคา</button><button id="pdhl">⇅ High/Low ก่อนหน้า</button><button id="sess">🕒 ช่วงตลาด</button></div>
-<h3>ข้อมูลบนกราฟ</h3><div class="seg"><button id="ohlc">🕯 OHLC</button><button id="card">🏷 การ์ดราคา</button><button id="timer">⏱ นับถอยหลัง</button><button id="grid">▦ ตาราง</button></div>
-<h3>ควบคุมกราฟ</h3><div class="seg"><button id="free">✥ เลื่อนกราฟ</button><button id="axdrag">↕ ลากแกนปรับสเกล</button></div>
-<h3>หน้าจอ</h3><div class="seg"><button id="tools_on">✎ ปุ่มวาด</button><button id="bare">🙈 ซ่อนทั้งหมด</button></div>
-<h3>🔔 แจ้งเตือนราคา</h3><div class="alrow"><input id="alprice" inputmode="decimal" placeholder="ราคาที่ต้องการ"><button id="aladd">ตั้งเตือน</button></div><div id="allist"></div>
-<h3>🔑 ค่าของคุณ</h3><div id="set"><label>🔑 Twelve Data key<input id="key" type="password" autocomplete="off"></label><label>💵 พอร์ต USD<input id="bal" inputmode="decimal"></label><label>⚠ เสี่ยงต่อไม้ %<input id="risk" inputmode="decimal"></label><label>🛑 SL เลยแนว (USD)<input id="buf" inputmode="decimal"></label><label>⚖ ส่วนต่างโบรก +/-<input id="offset"></label><label>📍 แนวของคุณ (บรรทัดละ: ราคา ชื่อ)<textarea id="levels" rows="4"></textarea></label><button id="save">💾 บันทึกลงเครื่อง</button></div>
+<h3>เส้นและระดับราคา</h3><div class="seg"><button id="lines">เส้นที่ตี</button><button id="mark">เส้นราคา</button><button id="pdhl">High/Low ก่อนหน้า</button><button id="sess">ช่วงตลาด</button></div>
+<h3>ข้อมูลบนกราฟ</h3><div class="seg"><button id="ohlc">OHLC</button><button id="card">การ์ดราคา</button><button id="timer">นับถอยหลัง</button><button id="grid">ตาราง</button></div>
+<h3>ควบคุมกราฟ</h3><div class="seg"><button id="free">เลื่อนกราฟ</button><button id="axdrag">ลากแกนปรับสเกล</button></div>
+<h3>หน้าจอ</h3><div class="seg"><button id="tools_on">ปุ่มวาด</button><button id="bare">ซ่อนทั้งหมด</button></div>
+<h3>แจ้งเตือนราคา</h3><div class="alrow"><input id="alprice" inputmode="decimal" placeholder="ราคาที่ต้องการ"><button id="aladd">ตั้งเตือน</button></div><div id="allist"></div>
+<h3>ค่าของคุณ</h3><div id="set"><label>Twelve Data key<input id="key" type="password" autocomplete="off"></label><label>พอร์ต USD<input id="bal" inputmode="decimal"></label><label>เสี่ยงต่อไม้ %<input id="risk" inputmode="decimal"></label><label>SL เลยแนว (USD)<input id="buf" inputmode="decimal"></label><label>ส่วนต่างโบรก +/-<input id="offset"></label><label>แนวของคุณ (บรรทัดละ: ราคา ชื่อ)<textarea id="levels" rows="4"></textarea></label><button id="save">บันทึกลงเครื่อง</button></div>
 </div>
 </div>
 <div id="sheet" hidden></div>
