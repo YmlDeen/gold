@@ -1,4 +1,4 @@
-gold: เอกสารส่งต่องาน (อัปเดต 25 ธ.ค. 2026)
+gold: เอกสารส่งต่องาน (อัปเดต 26 ธ.ค. 2026)
 ===========================================
 
 แอปดูกราฟ XAU/USD บนมือถือ (Termux, Xiaomi 11T Pro)
@@ -9,6 +9,7 @@ Python stdlib + HTML/CSS/JS, กราฟใช้ klinecharts 9.8.10
 ----
 - gold.py: server, API, cache JSON, ตรวจเส้นที่บันทึก (SHAPES)
 - static/index.html, app.css, app.js
+- static/sw.js, manifest.json, icon.svg: แอปบนหน้าจอโฮม, notification
 - check.py: ตรวจก่อน commit
 - config.json: API key และค่าส่วนตัว
 
@@ -17,29 +18,24 @@ Python stdlib + HTML/CSS/JS, กราฟใช้ klinecharts 9.8.10
 - กราฟแท่ง/เส้น, log scale, MA, EMA, RSI, MACD
 - กราฟ 1D มีแท่งวันนี้ ส่วนแนวรับ/ต้านคิดจากแท่งที่ปิดแล้ว
 - Market structure, FVG, Order Block, Supply/Demand, ชื่อแท่งเทียน
-- วาด: เส้นแนวนอน, trendline, Fib ระดับแบบ MT5, Fib extension, กรอบ, channel, ray, ไม้บรรทัด
+- วาด: เส้นแนวนอน, trendline, Fib ระดับแบบ MT5, Fib extension, กรอบ, channel, ray, ไม้บรรทัด, Elliott 0-5
 - เส้นตามบทบาท (ยอม, TP, แนว, โซน), magnet, แว่นขยาย
-- แนวรับ/ต้าน, แผน Entry/SL/TP/lot
-- สถานะราคา, กรองวันหยุด, แก้การลบเส้น
-
-ยังไม่ commit (static/)
-----------------------
-- แถบวาดแบ่ง tab: แผนเทรด, เส้น, Fib/วัด, ตัวช่วย
-- เมนูแบ่ง tab: กราฟ, วิเคราะห์, แผนเทรด, ตั้งค่า
-- คิด lot โดยลากเส้น Entry/SL/TP
+- แนวรับ/ต้าน, แผน Entry/SL/TP/lot, คิด lot โดยลากเส้น
+- สถานะราคา, กรองวันหยุด
+- แถบวาดและเมนูแบ่ง tab, ปุ่มสูงอย่างน้อย 44px
 - memoize analyze, supply/demand, patterns
-- ปุ่มและ tab สูงอย่างน้อย 44px
+- บันทึก/ใช้ชุด indicator
+- แจ้งเตือนราคา, ไม้ทดลอง, notification, แอปบนหน้าจอโฮม
 
 ยังไม่ยืนยันว่าทดสอบ
 -------------------
-งานที่ยังไม่ commit, Fib extension, log scale, กรอบ, channel, ray, MACD, กราฟเส้น, intraday cache fallback
+ตรวจ SL/TP ย้อนหลัง, เตือนราคาค้างตอนตลาดเปิด,
+Elliott, ชุด indicator, ไม้ทดลอง, notification, แอปบนหน้าจอโฮม, คิด lot แบบลาก, Fib extension, log scale, กรอบ, channel, ray, MACD, กราฟเส้น, intraday cache fallback
 
 ค้างอยู่ (เรียงตามลำดับ)
 ----------------------
-- ป้ายนับคลื่น, ข้อความ, ลูกศร
-- backup เส้นวาด
-- ราคาหัวจอกับแท่งล่าสุดอัปเดตคนละจังหวะ (เช็กซ้ำหลังงานสถานะราคา)
-- แจ้งเตือนราคา, เทรดจำลอง, แอปบนหน้าจอโฮม
+- ข้อความ, ลูกศร
+- ราคาหัวจอกับแท่งล่าสุดอัปเดตคนละจังหวะ
 - ปรับ UX/UI
 
 ห้ามเกิด
