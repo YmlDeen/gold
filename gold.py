@@ -13,12 +13,13 @@ PRICE = os.path.join(HOME_DIR, "price.json")
 HISTORY = os.path.join(HOME_DIR, "history.json")
 DRAWINGS = os.path.join(HOME_DIR, "drawings.json")
 DRAWINGS2 = os.path.join(HOME_DIR, "drawings2.json")
-SHAPES = {"horizontalStraightLine": 1, "segment": 2, "fibonacciLine": 2, "ruler": 2, "rect": 2, "priceChannelLine": 3, "rayLine": 2, "fibExt": 3, "zoneBand": 2}
+SHAPES = {"horizontalStraightLine": 1, "segment": 2, "fibonacciLine": 2, "ruler": 2, "rect": 2, "priceChannelLine": 3, "rayLine": 2, "fibExt": 3, "zoneBand": 2, "elliott": 6}
 DEFAULTS = {"key": "", "bal": "500", "risk": "1", "buf": "4", "offset": "0", "levels": ""}
 PERIODS = [("เมื่อวาน", 1), ("1 สัปดาห์", 5), ("1 เดือน", 22), ("3 เดือน", 66), ("6 เดือน", 132)]
 
 STATIC = os.path.join(HOME_DIR, "static")
-FILES = {"/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "application/javascript")}
+FILES = {"/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "application/javascript"), "/sw.js": ("sw.js", "application/javascript"),
+         "/manifest.json": ("manifest.json", "application/manifest+json"), "/icon.svg": ("icon.svg", "image/svg+xml")}
 
 
 def read_json(path, default):
@@ -47,6 +48,8 @@ def clean_drawings(items):
         out.append({"type": kind, "pts": [{"t": None if p.get("t") is None else int(p["t"]), "v": float(p["v"])} for p in pts]})
         if d.get("role") in ("stop", "tp", "sr", "zone"):
             out[-1]["role"] = d["role"]
+        if d.get("lock"):
+            out[-1]["lock"] = True
     return out
 
 

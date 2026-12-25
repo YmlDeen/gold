@@ -98,6 +98,9 @@ async function older({type,data,callback}){
  }catch(e){say(e.message);callback([],true)}
 }
 function registerRuler(){
+ klinecharts.registerOverlay({name:"elliott",totalStep:7,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
+  createPointFigures:({coordinates:c})=>[...(c.length>1?[{type:"line",attrs:{coordinates:c}}]:[]),
+   ...c.map((p,i)=>({type:"text",ignoreEvent:true,attrs:{x:p.x,y:i&&p.y<c[i-1].y?p.y-10:p.y+10,text:String(i),align:"center",baseline:"middle"}}))]});
  klinecharts.registerOverlay({name:"ruler",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c,overlay:o})=>{
    if(c.length<2)return [];
@@ -146,15 +149,22 @@ async function initChart(){
  const buttons=()=>{$("undo").disabled=!undo.length;$("redo").disabled=!redo.length};
  const save=()=>api("/api/drawings",items).catch(e=>say(e.message));
  const options=(type,role)=>({name:type,mode:magMode(),styles:{line:{color:ROLE[role]||"#c9a7ff",size:2}},onRightClick:()=>true});
+ function paintLock(){
+  const b=$("lock"),picked=sel>=0&&!!items[sel],it=picked?items[sel]:items[items.length-1];
+  b.disabled=!it;
+  b.textContent=!it?"ไม่มีเส้น":(it.lock?"🔒 ล็อกอยู่":"🔓 ไม่ล็อก")+(picked?" · ที่เลือก":" · ล่าสุด");
+  b.style.borderColor=it&&it.lock?"#a78bfa":"";
+ }
  function render(){
+  paintLock();
   ids.forEach(id=>kc.removeOverlay({id}));ids=[];
   const ready=kc.getDataList().length;
   items.forEach((it,i)=>{
    if(!ready&&it.type!=="horizontalStraightLine")return;
    const before=JSON.stringify(it);
-   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role),{visible:!!S.lines,
+   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role),{lock:!!it.lock,visible:!!S.lines,
     points:it.pts.map(p=>p.t===null?{value:p.v}:{dataIndex:toIndex(p.t),value:p.v}),
-    onSelected:()=>{sel=i;return false},onDeselected:()=>{if(sel===i)sel=-1;return false},
+    onSelected:()=>{sel=i;paintLock();return false},onDeselected:()=>{if(sel===i)sel=-1;paintLock();return false},
     onPressedMoveEnd:e=>{
      const now=pts(e.overlay);
      it.pts.forEach((p,k)=>{const moved=e.overlay.points[k];if(p.t!==null&&moved.dataIndex===toIndex(p.t))now[k].t=p.t});
@@ -173,7 +183,7 @@ async function initChart(){
   pending=kc.createOverlay(Object.assign(options(type,role),{onDrawEnd:e=>{
    const made={type,role,pts:pts(e.overlay)},id=e.overlay.id;pending=null;hint="";pick();say("บันทึกแล้ว ✓");
    setTimeout(()=>{kc.removeOverlay({id});change([...items,made])},0);return false}}));
-  hint=type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
+  hint=type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const memo={},zf={};
  const off=(t,tz)=>{const h=Math.floor(t/36e5),k=tz+h;
@@ -234,6 +244,8 @@ async function initChart(){
   Object.keys(S).forEach(k=>$(k).classList.toggle("on",!!S[k]));
   try{localStorage.gold_show=JSON.stringify(S)}catch(e){}
  };
+ $("tplsave").onclick=()=>{try{localStorage.gold_tpl=JSON.stringify(S);say("บันทึกชุดแล้ว ✓")}catch(e){say("บันทึกไม่ได้")}};
+ $("tpluse").onclick=()=>{try{const v=JSON.parse(localStorage.gold_tpl);Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]});apply();say("ใช้ชุดแล้ว ✓")}catch(e){say("ยังไม่มีชุดที่บันทึก")}};
  Object.keys(S).forEach(k=>$(k).onclick=()=>{S[k]=S[k]?0:1;apply()});
  const space=kc.getBarSpace?kc.getBarSpace():6;
  const onAxis=p=>{
@@ -291,7 +303,8 @@ async function initChart(){
  document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>startTool(b.dataset.role==="zone"?"zoneBand":"horizontalStraightLine",b.dataset.role));
  $("undo").onclick=()=>travel(undo,redo);
  $("redo").onclick=()=>travel(redo,undo);
- $("del").onclick=()=>{cancel();if(!items.length)return;const i=sel>=0?sel:items.length-1;change(items.filter((_,k)=>k!==i))};
+ $("del").onclick=()=>{cancel();if(!items.length)return;const i=sel>=0?sel:items.length-1;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}change(items.filter((_,k)=>k!==i))};
+ $("lock").onclick=()=>{cancel();if(!items.length)return;const i=sel>=0?sel:items.length-1,on=!items[i].lock;change(items.map((x,k)=>k===i?{...x,lock:on}:x));sel=i;paintLock();say(on?"ล็อกแล้ว 🔒":"ปลดล็อกแล้ว")};
  $("clear").onclick=()=>{cancel();if(items.length&&confirm("ลบเส้นที่วาดทั้งหมด?"))change([])};
  $("levelsbtn").onclick=openLevels;
  buttons();apply();
@@ -582,7 +595,7 @@ function dragPlan(){
   const lot=ok&&dist>0?Math.floor(money/(dist*100)*100+1e-9)/100:0;
   sheet(ok?(buy?"BUY":"SELL")+" · lot "+(lot>=.01?lot.toFixed(2):"-"):"SL กับ TP อยู่ฝั่งเดียวกัน",
    [["R:R",ok&&dist>0?"1 : "+(gain/dist).toFixed(2):"-"],["ขาดทุน / กำไร",lot>=.01?"$"+(lot*dist*100).toFixed(2)+" / $"+(lot*gain*100).toFixed(2):"-"]],
-   [ok&&lot<.01?"ทุนและ % เสี่ยงไม่พอสำหรับ 0.01 lot":"ลากเส้นเพื่อปรับ · 1 lot = 100 oz · ไม่รวม spread"],[["ปิด",closeSheet]]);
+   [ok&&lot<.01?"ทุนและ % เสี่ยงไม่พอสำหรับ 0.01 lot":"ลากเส้นเพื่อปรับ · 1 lot = 100 oz · ไม่รวม spread"],(ok&&lot>=.01?[["เปิดไม้ทดลอง",()=>{openPaper({...v,lot,buy});closeSheet()}]]:[]).concat([["ปิด",closeSheet]]));
   $("sheet").className="mini"};
  [["e","Entry","rgb(109,79,194)"],["s","SL","rgb(179,38,30)"],["t","TP","rgb(11,122,117)"]].forEach(([k,name,color])=>{
   const read=o=>setTimeout(()=>{if($("sheet").hidden)return;v[k]=o.points[0].value;card()},0);
@@ -610,18 +623,43 @@ function wake(){try{audio=audio||new AudioContext();audio.resume()}catch(e){}}
 function beep(){try{[0,.35,.7].forEach(t=>{const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);
  o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.2)})}catch(e){}
  try{navigator.vibrate([300,150,300])}catch(e){}}
+let paper=[];
+try{paper=JSON.parse(localStorage.gold_paper)||[]}catch(e){}
+function notify(body){try{if(Notification.permission==="granted")navigator.serviceWorker.ready.then(r=>r.showNotification("gold",{body}))}catch(e){}}
+function askNotify(){try{if(Notification.permission==="default")Notification.requestPermission()}catch(e){}}
+function savePaper(){try{localStorage.gold_paper=JSON.stringify(paper)}catch(e){}drawPaper()}
+function drawPaper(){
+ const done=paper.filter(x=>x.pl!==undefined),win=done.filter(x=>x.pl>0).length,sum=done.reduce((a,x)=>a+x.pl,0);
+ $("paper").textContent=done.length?"ชนะ "+win+"/"+done.length+" ("+Math.round(win/done.length*100)+"%) · รวม $"+sum.toFixed(2):paper.length?"":"ยังไม่มีไม้ เปิดได้จากคิด lot";
+ paper.slice().reverse().forEach(x=>{const b=document.createElement("button");
+  b.textContent=(x.buy?"BUY ":"SELL ")+x.lot.toFixed(2)+" @ "+x.e.toFixed(2)+" · "+(x.pl!==undefined?"$"+x.pl.toFixed(2):(x.open?"ถืออยู่":"รอราคา")+" ✕");
+  b.onclick=()=>{if(x.pl===undefined){paper=paper.filter(y=>y!==x);savePaper()}};$("paper").append(b)})}
+function openPaper(p){
+ askNotify();
+ const live=now&&!off&&!priceFail&&!closed(new Date());
+ paper.push({...p,open:!!live&&Math.abs(p.e-now)<.5,up:live?p.e>now:null});savePaper();say("เปิดไม้ทดลองแล้ว ✓")}
+function paperTick(){
+ let changed=false;
+ paper.forEach(x=>{
+  if(x.pl!==undefined)return;
+  if(!x.open){if(x.up===null)x.up=x.e>now;if(x.up?now>=x.e:now<=x.e){x.open=true;changed=true}return}
+  const dir=x.buy?1:-1,exit=(now-x.s)*dir<=0?x.s:(now-x.t)*dir>=0?x.t:null;
+  if(exit!==null){x.pl=(exit-x.e)*dir*x.lot*100;changed=true;notify("ไม้ทดลองปิดแล้ว $"+x.pl.toFixed(2))}});
+ if(changed)savePaper()}
+drawPaper();
 function checkAlerts(){
  if(off||priceFail||!now||closed(new Date())||Date.now()/1000-priceAt>180)return;
+ paperTick();
  const hit=[];
  alerts=alerts.filter(a=>{if(a.up===null)a.up=a.p>now;
   if(a.up?now>=a.p:now<=a.p){hit.push(a.p.toFixed(2));return false}return true});
  saveAlerts();
- if(hit.length){$("alhit").textContent="🔔 ถึงราคา "+hit.join(", ")+" (ตอนนี้ "+now.toFixed(2)+") · แตะเพื่อปิด";$("alhit").hidden=false;beep()}
+ if(hit.length){$("alhit").textContent="🔔 ถึงราคา "+hit.join(", ")+" (ตอนนี้ "+now.toFixed(2)+") · แตะเพื่อปิด";$("alhit").hidden=false;beep();notify("ถึงราคา "+hit.join(", "))}
 }
 $("aladd").onclick=()=>{
  const p=parseFloat($("alprice").value.replace(/,/g,""));
  if(!(p>0)){$("alprice").focus();return}
- wake();alerts.push({p,up:!off&&!priceFail&&now?p>now:null});$("alprice").value="";saveAlerts();checkAlerts()};
+ wake();askNotify();alerts.push({p,up:!off&&!priceFail&&now?p>now:null});$("alprice").value="";saveAlerts();checkAlerts()};
 addEventListener("pointerdown",wake,{once:true});
 $("alhit").onclick=()=>$("alhit").hidden=true;
 drawAlerts();
@@ -661,3 +699,5 @@ const F="IBM Plex Sans Thai",run=()=>{
 };
 run();
 })();
+
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});

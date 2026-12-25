@@ -183,3 +183,7 @@ main [data-page="set"] .seg #free{display:flex!important;justify-content:space-b
 .alrow{align-items:stretch}
 .alrow input,.alrow button{height:48px;margin:0}
 #chg{display:block;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+
+[id=msg]{top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+[id=paper]{display:grid;gap:6px;font-size:14px}
+[id=paper] button{min-height:44px}

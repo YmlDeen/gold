@@ -1,5 +1,5 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>gold</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>gold</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0e1118">
 <script src="/klinecharts.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap"><link rel="stylesheet" href="/app.css"></head><body><main>
 <div class="head"><div class="price">XAU/USD<b id="px">----</b></div><button id="mode"></button><button id="menu">⚙</button></div>
 <div id="msg"></div>
@@ -10,10 +10,10 @@
 <h4>เส้นและรูปทรง</h4>
 <div class="grp"><button data-tool="horizontalStraightLine">แนวนอน</button><button data-tool="segment">เส้นเฉียง</button><button data-tool="rayLine">รังสี</button><button data-tool="priceChannelLine">ช่องราคา</button></div>
 <h4>Fib และวัด</h4>
-<div class="grp"><button data-tool="rect">กรอบ</button><button data-tool="fibonacciLine">Fib</button><button data-tool="fibExt">Fib Ext</button><button data-tool="ruler">ไม้บรรทัด</button></div>
+<div class="grp"><button data-tool="rect">กรอบ</button><button data-tool="fibonacciLine">Fib</button><button data-tool="fibExt">Fib Ext</button><button data-tool="ruler">ไม้บรรทัด</button><button data-tool="elliott" style="grid-column:span 4">Elliott 0-5</button></div>
 <h4>ตัวช่วยและแก้ไข</h4>
 <div class="grp"><button id="magnet" style="grid-column:span 2"></button><button id="loupe" style="grid-column:span 2">แว่นขยาย</button></div>
-<div class="grp"><button id="undo">↶ ย้อน</button><button id="redo">↷ ทำซ้ำ</button><button id="del" style="grid-column:span 2">⌫ ลบ</button></div>
+<div class="grp"><button id="undo">↶ ย้อน</button><button id="redo">↷ ทำซ้ำ</button><button id="del" style="grid-column:span 2">⌫ ลบ</button><button id="lock" style="grid-column:span 2">🔒 ล็อก/ปลด</button></div>
 <button id="clear">ล้างทั้งหมด</button>
 </div></div></div>
 <div class="seg" id="tfbar"><button data-v="1min">1m</button><button data-v="5min">5m</button><button data-v="15min" class=on>15m</button><button data-v="30min">30m</button><button data-v="1h">1h</button><button data-v="4h">4h</button><button data-v="132">1D</button><button data-v="1week">1W</button><button data-v="1month">1M</button><button data-v="3month">3M</button><button data-v="6month">6M</button><button data-v="12month">12M</button><button id="plus">อื่นๆ ▾</button></div>
@@ -26,9 +26,11 @@
 <h3>กราฟย่อย</h3><div class="seg"><button id="rsi">RSI 14</button><button id="macd">MACD</button></div>
 <h3>โซนและโครงสร้าง</h3><div class="seg"><button id="zone">แนวรับ/ต้าน</button><button id="sd">Supply/Demand</button><button id="smc">FVG / OB</button><button id="struct">โครงสร้าง</button><button id="pat">ชื่อแท่งเทียน</button></div>
 <h3>รูปแบบกราฟ</h3><div class="seg"><button id="line">กราฟเส้น</button><button id="log">Log scale</button></div>
+<h3>ชุด indicator ของคุณ</h3><div class="seg"><button id="tplsave">บันทึกชุดนี้</button><button id="tpluse">ใช้ชุดที่บันทึก</button></div>
 </div>
 <div class="page" data-page="trade">
 <button id="planbtn">คิด lot (ลากเส้นเอง)</button><button id="levelsbtn">คิด lot จากแนวรับ/ต้าน</button>
+<h3>ไม้ทดลอง</h3><div id="paper"></div>
 <details><summary>ย้อนหลัง</summary><div id="data"><div id="info"></div><div id="cards"></div><button id="upd">อัปเดตข้อมูลย้อนหลัง</button></div></details>
 </div>
 <div class="page" data-page="set">
