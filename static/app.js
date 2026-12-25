@@ -632,8 +632,8 @@ function drawPaper(){
  const done=paper.filter(x=>x.pl!==undefined),win=done.filter(x=>x.pl>0).length,sum=done.reduce((a,x)=>a+x.pl,0);
  $("paper").textContent=done.length?"ชนะ "+win+"/"+done.length+" ("+Math.round(win/done.length*100)+"%) · รวม $"+sum.toFixed(2):paper.length?"":"ยังไม่มีไม้ เปิดได้จากคิด lot";
  paper.slice().reverse().forEach(x=>{const b=document.createElement("button");
-  b.textContent=(x.buy?"BUY ":"SELL ")+x.lot.toFixed(2)+" @ "+x.e.toFixed(2)+" · "+(x.pl!==undefined?"$"+x.pl.toFixed(2):(x.open?"ถืออยู่":"รอราคา")+" ✕");
-  b.onclick=()=>{if(x.pl===undefined){paper=paper.filter(y=>y!==x);savePaper()}};$("paper").append(b)})}
+  b.textContent=(x.buy?"BUY ":"SELL ")+x.lot.toFixed(2)+" @ "+x.e.toFixed(2)+" · "+(x.pl!==undefined?"$"+x.pl.toFixed(2):(x.open?"ถืออยู่":"รอราคา ✕"));
+  b.onclick=()=>{if(x.pl!==undefined)return;if(x.open){say("ไม้ที่ถืออยู่ลบไม่ได้");return}if(confirm("ยกเลิกไม้ที่รอราคา?")){paper=paper.filter(y=>y!==x);savePaper()}};$("paper").append(b)})}
 function openPaper(p){
  askNotify();
  const live=now&&!off&&!priceFail&&!closed(new Date());
