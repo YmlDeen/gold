@@ -79,7 +79,7 @@ async function loadBars(){
   if(isNaN(v)){const r=await api("/api/bars?tf="+v);if(r.warning)say(r.warning);raw=r.bars}else{if(!hist)return;raw=hist.bars}
   if(v!==view)return;
   const d=raw.map(b=>({timestamp:ts(b.datetime),open:+b.open+offset,high:+b.high+offset,low:+b.low+offset,close:+b.close+offset})).filter(x=>{
-   return !/min$|h$/.test(v)||!closed(new Date(x.timestamp))||(x.high-x.low>=3&&!holiday(new Date(x.timestamp)))});
+   return !/(min|[0-9]h)$/.test(v)||!closed(new Date(x.timestamp))||(x.high-x.low>=3&&!holiday(new Date(x.timestamp)))});
   const key=v+"|"+offset+"|"+off;
   if(shown!==key){kc.applyNewData(d);shown=key;redraw()}else d.filter(x=>x.timestamp>=lastTs).forEach(x=>kc.updateData(x));
   lastTs=d[d.length-1].timestamp;tick();say("")
@@ -359,7 +359,7 @@ async function history(force){
 function tick(){
  if(!kc||!now||off||closed(new Date()))return;
  const l=kc.getDataList(),b=l[l.length-1];if(!b)return;
- const step=isNaN(view)?{"1min":60,"5min":300,"15min":900,"30min":1800,"1h":3600,"4h":14400,"1day":86400,"1week":604800}[view]:86400;
+ const step=isNaN(view)?{"1min":60,"5min":300,"15min":900,"30min":1800,"1h":3600,"4h":14400,"1day":86400,"1week":604800,"1month":2678400}[view]:86400;
  const age=priceAt*1000-b.timestamp;
  if(!step||age<0||age>=step*1000)return;
  kc.updateData({...b,close:now,high:Math.max(b.high,now),low:Math.min(b.low,now)});

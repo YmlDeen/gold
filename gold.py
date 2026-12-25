@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = 8000
 URL = f"http://127.0.0.1:{PORT}"
-HOME_DIR = os.path.expanduser("~/projects/gold")
+HOME_DIR = os.environ.get("GOLD_HOME") or os.path.expanduser("~/projects/gold")
 CONFIG = os.path.join(HOME_DIR, "config.json")
 LIB = os.path.join(HOME_DIR, "klinecharts.js")
 LIB_URL = "https://cdn.jsdelivr.net/npm/klinecharts@9.8.10/dist/umd/klinecharts.min.js"
