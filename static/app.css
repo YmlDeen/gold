@@ -139,3 +139,11 @@ button[data-role=zone]::before{background:white}
 #bar #scanbtn{flex:1.35 1 0}
 #bar #tradebtn{flex:1.4 1 0}
 #bar #full{flex:.65 1 0}
+
+.alrow{display:flex;gap:6px}
+.alrow input{flex:1;min-width:0;min-height:44px;padding:0 12px;font-size:16px;border-radius:11px;border:1px solid #2c3345;background:#121622;color:#e6e8ee}
+.alrow button,#allist button{min-height:44px;padding:0 14px;border-radius:11px;border:1px solid #8b6fe0;background:#2f2653;color:#fff}
+#allist{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;color:#9aa3b8;font-size:13px}
+#alhit{position:fixed;left:12px;right:12px;top:12px;z-index:99;padding:18px;border-radius:14px;background:#f2c14e;color:#111;font-weight:700}
+#alhit[hidden]{display:none}
+[data-page="set"] .seg button,[data-page="set"] .seg #free{min-height:44px}

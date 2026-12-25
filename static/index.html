@@ -36,8 +36,10 @@
 <h3>ข้อมูลบนกราฟ</h3><div class="seg"><button id="ohlc">🕯 OHLC</button><button id="card">🏷 การ์ดราคา</button><button id="timer">⏱ นับถอยหลัง</button><button id="grid">▦ ตาราง</button></div>
 <h3>ควบคุมกราฟ</h3><div class="seg"><button id="free">✥ เลื่อนกราฟ</button><button id="axdrag">↕ ลากแกนปรับสเกล</button></div>
 <h3>หน้าจอ</h3><div class="seg"><button id="tools_on">✎ ปุ่มวาด</button><button id="bare">🙈 ซ่อนทั้งหมด</button></div>
+<h3>🔔 แจ้งเตือนราคา</h3><div class="alrow"><input id="alprice" inputmode="decimal" placeholder="ราคาที่ต้องการ"><button id="aladd">ตั้งเตือน</button></div><div id="allist"></div>
 <h3>🔑 ค่าของคุณ</h3><div id="set"><label>🔑 Twelve Data key<input id="key" type="password" autocomplete="off"></label><label>💵 พอร์ต USD<input id="bal" inputmode="decimal"></label><label>⚠ เสี่ยงต่อไม้ %<input id="risk" inputmode="decimal"></label><label>🛑 SL เลยแนว (USD)<input id="buf" inputmode="decimal"></label><label>⚖ ส่วนต่างโบรก +/-<input id="offset"></label><label>📍 แนวของคุณ (บรรทัดละ: ราคา ชื่อ)<textarea id="levels" rows="4"></textarea></label><button id="save">💾 บันทึกลงเครื่อง</button></div>
 </div>
 </div>
 <div id="sheet" hidden></div>
+<div id="alhit" role="alert" hidden></div>
 </main><script src="/app.js"></script></body></html>

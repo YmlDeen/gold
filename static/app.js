@@ -325,7 +325,7 @@ async function history(force){
  catch(e){say(e.message)}
 }
 async function price(){
- try{const j=await api("/api/price");now=j.price+offset;priceAt=j.time;priceFail=false;label();$("px").textContent=now.toFixed(2);zones()}
+ try{const j=await api("/api/price");now=j.price+offset;priceAt=j.time;priceFail=false;label();$("px").textContent=now.toFixed(2);zones();checkAlerts()}
  catch(e){now=0;priceFail=true;label();$("px").textContent="----";zones()}
 }
 async function config(){
@@ -355,7 +355,7 @@ $("full").onclick=async()=>{try{
 const label=()=>{
  const f={hour:"2-digit",minute:"2-digit"};if(off){f.day="numeric";f.month="numeric"}
  const at=priceAt?" · "+new Date(priceAt*1000).toLocaleString("th-TH",f):"",shut=closed(new Date());
- $("mode").textContent="● "+(priceFail?"ดึงราคาไม่ได้":(off?"ออฟไลน์":shut?"ตลาดปิด":"ออนไลน์")+at);
+ $("mode").textContent="● "+(priceFail?"ดึงราคาไม่ได้":(off?"ออฟไลน์ (แตะต่อ)":shut?"ตลาดปิด":Date.now()/1000-priceAt>180?"ราคาเก่า":"ออนไลน์")+at);
  $("mode").style.color=priceFail?"rgb(255,120,140)":off||shut?"rgb(170,174,184)":"rgb(45,192,142)"};
 $("mode").onclick=()=>{off=!off;try{localStorage.gold_online=off?"0":"1"}catch(e){}label();say("");shown="";price();history();loadBars()};label();
 let fav=["1min","5min","15min","1h"];
@@ -570,3 +570,30 @@ $("menu").onclick=()=>$("panel").hidden?openPage("set","ตั้งค่า"):
 $("scanbtn").onclick=()=>openPage("scan","วิเคราะห์");
 $("tradebtn").onclick=()=>openPage("trade","แผนเทรด");
 $("planbtn").addEventListener("click",()=>panel(false));
+
+let alerts=[],audio=null;
+try{alerts=JSON.parse(localStorage.gold_alerts)||[]}catch(e){}
+function saveAlerts(){try{localStorage.gold_alerts=JSON.stringify(alerts)}catch(e){}drawAlerts()}
+function drawAlerts(){
+ $("allist").textContent=alerts.length?"":"ยังไม่มีรายการ";
+ alerts.forEach((a,i)=>{const b=document.createElement("button");b.textContent="🔔 "+a.p.toFixed(2)+"  ✕";
+  b.onclick=()=>{alerts.splice(i,1);saveAlerts()};$("allist").append(b)})}
+function wake(){try{audio=audio||new AudioContext();audio.resume()}catch(e){}}
+function beep(){try{[0,.35,.7].forEach(t=>{const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);
+ o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.2)})}catch(e){}
+ try{navigator.vibrate([300,150,300])}catch(e){}}
+function checkAlerts(){
+ if(off||priceFail||!now||closed(new Date())||Date.now()/1000-priceAt>180)return;
+ const hit=[];
+ alerts=alerts.filter(a=>{if(a.up===null)a.up=a.p>now;
+  if(a.up?now>=a.p:now<=a.p){hit.push(a.p.toFixed(2));return false}return true});
+ saveAlerts();
+ if(hit.length){$("alhit").textContent="🔔 ถึงราคา "+hit.join(", ")+" (ตอนนี้ "+now.toFixed(2)+") · แตะเพื่อปิด";$("alhit").hidden=false;beep()}
+}
+$("aladd").onclick=()=>{
+ const p=parseFloat($("alprice").value.replace(/,/g,""));
+ if(!(p>0)){$("alprice").focus();return}
+ wake();alerts.push({p,up:!off&&!priceFail&&now?p>now:null});$("alprice").value="";saveAlerts();checkAlerts()};
+addEventListener("pointerdown",wake,{once:true});
+$("alhit").onclick=()=>$("alhit").hidden=true;
+drawAlerts();
