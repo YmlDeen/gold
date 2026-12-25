@@ -21,7 +21,7 @@ missing = set(re.findall(r'data-tool="(\w+)"', html)) - set(shapes)
 if missing:
     fails.append("เครื่องมือที่ไม่มีใน SHAPES: " + ", ".join(sorted(missing)))
 
-allowed = {".gitignore", "HANDOFF.md", "gold.py", "check.py", "static/index.html", "static/app.css", "static/app.js"}
+allowed = {".gitignore", "HANDOFF.md", "gold.py", "check.py", "static/index.html", "static/app.css", "static/app.js", "gold_hist2.py"}
 tracked = set(subprocess.check_output(["git", "ls-files"], text=True).split())
 if tracked - allowed:
     fails.append("ไฟล์เกินใน git: " + ", ".join(sorted(tracked - allowed)))

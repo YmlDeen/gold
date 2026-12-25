@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import bisect, csv, json, os, shutil, sys, time, urllib.parse, urllib.request, webbrowser
+import bisect, csv, json, os, shutil, sys, threading, time, urllib.parse, urllib.request, webbrowser
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -31,7 +31,7 @@ def read_json(path, default):
 
 def write_json(path, data):
     os.makedirs(HOME_DIR, exist_ok=True)
-    tmp = path + ".tmp"
+    tmp = f"{path}.{threading.get_ident()}.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     os.chmod(tmp, 0o600)
@@ -108,7 +108,7 @@ def history(force, offline=False):
 
 
 BARS = {}
-TTL = {"1min": 55, "5min": 180, "15min": 180, "30min": 180, "1h": 180, "4h": 900, "1week": 21600, "1month": 21600}
+TTL = {"1min": 115, "5min": 180, "15min": 180, "30min": 180, "1h": 180, "4h": 900, "1week": 21600, "1month": 21600}
 
 
 OLD = {}

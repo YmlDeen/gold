@@ -127,7 +127,7 @@ async function initChart(){
  kc=klinecharts.init("chart");kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
  const keys=["struct","smc","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess"];
  let S={log:0,struct:0,smc:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null;
- try{S=Object.assign(S,JSON.parse(localStorage.gold_show))}catch(e){}
+ try{const v=JSON.parse(localStorage.gold_show);Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]})}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  const line=c=>({color:c,size:1,style:"solid",smooth:false,dashedValue:[2,2]});
  let items=[],ids=[],undo=[],redo=[],sel=-1,pending=null;
@@ -226,7 +226,7 @@ async function initChart(){
   if(!S.macd&&pane2){kc.removeIndicator(pane2,"MACD");pane2=null}
   [["pdhl","PDHL"],["sess","SESS"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
   const tip=S.ohlc?"always":"none";
-  kc.setStyles({yAxis:{type:S.log?"log":"normal"},grid:{show:!!S.grid},candle:{type:S.line?"area":"candle_solid",tooltip:{showRule:tip},priceMark:{show:!!S.mark}},indicator:{tooltip:{showRule:tip}}});
+  kc.setStyles({yAxis:{type:S.log?"log":"normal"},grid:{show:!!S.grid},candle:{type:S.line?"area":"candle_solid",tooltip:{showRule:tip},priceMark:{show:!!S.mark,high:{show:!(S.struct||S.pat)},low:{show:!(S.struct||S.pat)}}},indicator:{tooltip:{showRule:tip}}});
   render();
   $("tmain").hidden=$("tools").hidden=!S.tools_on;
   document.querySelector(".price").hidden=!S.card;
@@ -273,7 +273,6 @@ async function initChart(){
   e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();
   kc._chartEvent.pressedMouseMoveEvent(q)},{capture:true,passive:false});
  window.addEventListener("touchend",e=>{if(pan&&pan.go&&kc._chartEvent.mouseUpEvent)kc._chartEvent.mouseUpEvent(ev(e.changedTouches[0]));pan=null},{capture:true,passive:true});
- $("menu").onclick=()=>{$("panel").hidden=!$("menu").classList.toggle("on")};
  $("bare").onclick=()=>{
   closeSheet();
   if(showZone||keys.some(k=>S[k])){
@@ -358,8 +357,6 @@ $("save").onclick=async()=>{
  catch(e){say(e.message)}
 };
 $("upd").onclick=()=>history(true);
-document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
- document.querySelectorAll("[data-t]").forEach(x=>{x.classList.toggle("on",x===b);$(x.dataset.t).hidden=x!==b});closeSheet();scrollTo(0,0);if(kc)kc.resize()});
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x===b));loadBars()});
 try{off=localStorage.gold_online!=="1"}catch(e){}
 try{showZone=localStorage.gold_zone!=="0"}catch(e){}
@@ -406,7 +403,6 @@ if(location.search.includes("debug")){
 }
 
 const panel=open=>{if(open)closeSheet();$("panel").hidden=!open;$("menu").classList.toggle("on",open)};
-$("menu").onclick=()=>panel($("panel").hidden);
 $("close").onclick=()=>panel(false);
 $("levelsbtn").addEventListener("click",()=>panel(false));
 
@@ -438,17 +434,20 @@ function analyze(d){
   fvgs:fvgs.filter(z=>!d.slice(z.at+1).some(b=>z.side>0?b.low<=z.bottom:b.high>=z.top)).slice(-5)}
 }
 function atrOf(d,i){let s=0,c=0;for(let k=Math.max(1,i-13);k<=i;k++){s+=Math.max(d[k].high-d[k].low,Math.abs(d[k].high-d[k-1].close),Math.abs(d[k].low-d[k-1].close));c++}return c?s/c:0}
-function sdZones(d){
+function sdAll(d){
  const n=d.length-1,out=[];
  for(let i=3;i<n-3;i++){
   const a=atrOf(d,i),b=d[i],near=d.slice(i-3,i+4),next=d.slice(i+1,Math.min(i+7,n));
   if(near.every(q=>q.low>=b.low)&&Math.max(...next.map(q=>q.close))-b.low>=2*a)
-   out.push({i,side:1,bottom:b.low,top:Math.max(Math.min(b.open,b.close),b.low+.5*a)});
+   out.push({i,side:1,known:Math.max(i+3,i+1+next.findIndex(q=>q.close-b.low>=2*a)),bottom:b.low,top:Math.max(Math.min(b.open,b.close),b.low+.5*a)});
   if(near.every(q=>q.high<=b.high)&&b.high-Math.min(...next.map(q=>q.close))>=2*a)
-   out.push({i,side:-1,top:b.high,bottom:Math.min(Math.max(b.open,b.close),b.high-.5*a)});
+   out.push({i,side:-1,known:Math.max(i+3,i+1+next.findIndex(q=>b.high-q.close>=2*a)),top:b.high,bottom:Math.min(Math.max(b.open,b.close),b.high-.5*a)});
  }
- return [1,-1].flatMap(s=>out.filter(z=>z.side===s&&!d.slice(z.i+1,n).some(q=>s>0?q.close<z.bottom:q.close>z.top)).slice(-2));
+ out.forEach(z=>{const k=d.findIndex((q,j)=>j>z.i&&(z.side>0?q.close<z.bottom:q.close>z.top));z.dead=k<0?Infinity:k});
+ return out;
 }
+function sdPick(all,t){return [1,-1].flatMap(s=>all.filter(z=>z.side===s&&z.known<t&&z.dead>=t).slice(-2))}
+function sdZones(d){return sdPick(sdAll(d),d.length-1)}
 function patterns(d,zones){
  const n=d.length-1,out=[],last={"1":-9,"-1":-9};
  for(let i=8;i<n;i++){
@@ -457,7 +456,7 @@ function patterns(d,zones){
   const up=c.high-Math.max(c.open,c.close),dn=Math.min(c.open,c.close)-c.low,prior=d.slice(i-8,i);
   for(const side of [1,-1]){
    const ext=side>0?Math.min(c.low,p.low)<=Math.min(...prior.map(k=>k.low)):Math.max(c.high,p.high)>=Math.max(...prior.map(k=>k.high));
-   const inZone=zones.some(z=>z.side===side&&z.i+3<i&&c.low<=z.top&&c.high>=z.bottom);
+   const inZone=sdPick(zones,i+1).some(z=>z.side===side&&z.i+3<i&&c.low<=z.top&&c.high>=z.bottom);
    if(!ext&&!inZone)continue;
    const green=side*(c.close-c.open)>0,pb=Math.abs(p.close-p.open),qb=Math.abs(q.close-q.open);
    let name="";
@@ -474,26 +473,27 @@ function patterns(d,zones){
 }
 function registerExtra(){
  const memo=fn=>{let k,v;return d=>{const b=d[d.length-1],n=[d.length,d[0].timestamp,d[0].close,b.timestamp,b.high,b.low,b.close].join();if(n!==k){k=n;v=fn(d)}return v}};
- const cAnalyze=memo(analyze),cSd=memo(sdZones),cPat=memo(d=>patterns(d,cSd(d)));
+ const cAnalyze=memo(analyze),cSd=memo(sdZones),cPat=memo(d=>patterns(d,sdAll(d)));
  const UP="rgb(45,192,142)",DOWN="rgb(249,40,85)";
+ const used=[],put=(ctx,t,x,y,dir)=>{const w=ctx.measureText(t).width;for(let k=0;k<5&&used.some(u=>Math.abs(u.x-x)<(u.w+w)/2+2&&Math.abs(u.y-y)<12);k++)y+=12*dir;used.push({x,y,w});ctx.fillText(t,x,y)};
  const painter=paint=>({ctx,kLineDataList:d,xAxis,yAxis,bounding})=>{
   if(d.length<10)return true;
-  ctx.save();ctx.font="11px sans-serif";ctx.textAlign="center";ctx.lineWidth=1;
+  ctx.save();ctx.font="11px 'IBM Plex Sans Thai',sans-serif";ctx.textAlign="center";ctx.lineWidth=1;used.length=0;
   paint(ctx,cAnalyze(d),i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width,d);
   ctx.restore();return true
  };
  const add=(name,paint)=>klinecharts.registerIndicator({name,shortName:name,figures:[],calc:d=>d.map(()=>({})),draw:painter(paint)});
  add("STRUCT",(ctx,r,x,y)=>{
-  r.marks.forEach(m=>{ctx.fillStyle=m.up?DOWN:UP;ctx.fillText(m.text,x(m.i),y(m.p)+(m.up?-6:14))});
+  r.marks.forEach(m=>{ctx.fillStyle=m.up?DOWN:UP;put(ctx,m.text,x(m.i),y(m.p)+(m.up?-6:14),m.up?-1:1)});
   ctx.setLineDash([4,3]);
   r.breaks.slice(-6).forEach(b=>{const c=b.side>0?UP:DOWN;ctx.strokeStyle=ctx.fillStyle=c;
    ctx.beginPath();ctx.moveTo(x(b.from),y(b.p));ctx.lineTo(x(b.to),y(b.p));ctx.stroke();
-   ctx.fillText(b.name,(x(b.from)+x(b.to))/2,y(b.p)+(b.side>0?-4:12))});
+   put(ctx,b.name,(x(b.from)+x(b.to))/2,y(b.p)+(b.side>0?-4:12),b.side>0?-1:1)});
  });
  add("SMC",(ctx,r,x,y,width)=>{
   const used=[];
   const box=(z,fill,label)=>{const left=x(z.i),top=y(z.top),h=Math.max(1,y(z.bottom)-top);
-   ctx.fillStyle=fill;ctx.fillRect(left,top,width-left,h);ctx.fillStyle="white";ctx.textAlign="right";let lx=width-4;const ty=top+11;while(used.some(u=>u[0]===lx&&Math.abs(u[1]-ty)<12))lx-=32;used.push([lx,ty]);ctx.fillText(label,lx,ty)};
+   ctx.fillStyle=fill;ctx.fillRect(left,top,width-left,h);ctx.fillStyle="white";ctx.textAlign="right";let lx=width-4;const ty=top+h/2+4;while(used.some(u=>u[0]===lx&&Math.abs(u[1]-ty)<12))lx-=32;used.push([lx,ty]);ctx.fillText(label,lx,ty)};
   r.fvgs.forEach(z=>box(z,z.side>0?"rgba(45,192,142,.14)":"rgba(249,40,85,.14)","FVG"));
   r.obs.forEach(z=>box(z,z.side>0?"rgba(0,160,255,.14)":"rgba(255,160,0,.14)","OB"));
  });
@@ -505,7 +505,7 @@ function registerExtra(){
  });
  add("PAT",(ctx,r,x,y,width,d)=>{
   cPat(d).forEach(m=>{ctx.fillStyle=m.side>0?"rgb(45,192,142)":"rgb(249,40,85)";
-   ctx.fillText(m.name,x(m.i),y(m.p)+(m.side>0?27:-19))});
+   put(ctx,m.name,x(m.i),y(m.p)+(m.side>0?18:-10),m.side>0?1:-1)});
  });
  const fibDraw=(x,width,yAxis,base,range,levels,tag)=>levels.flatMap(r=>{
   const v=base+range*r,y=yAxis.convertToPixel(v);
@@ -627,7 +627,8 @@ const paint=()=>{
   const last=d[d.length-1],today=day(last.timestamp);
   let i=d.length-1;while(i>=0&&day(d[i].timestamp)===today)i--;
   if(i<0)return;
-  const base=d[i].close,q=parseFloat($("px").textContent),diff=(q||last.close)-base,sign=diff>=0?"+":"";
+  const day1=hist&&[...hist.bars].reverse().find(b=>b.datetime.slice(0,10)<today);
+  const base=day1?+day1.close+offset:d[i].close,q=parseFloat($("px").textContent),diff=(q||last.close)-base,sign=diff>=0?"+":"";
   el.textContent=sign+diff.toFixed(2)+"  ("+sign+(diff/base*100).toFixed(2)+"%)";
   el.style.color=diff>=0?"rgb(45,192,142)":"rgb(249,70,110)";
 };
@@ -647,7 +648,7 @@ const F="IBM Plex Sans Thai",run=()=>{
   const text={family:F,size:11,marginLeft:8,marginRight:0,marginTop:6,marginBottom:0};
   kc.setStyles({candle:{tooltip:{text,custom:[{title:"O ",value:"{open}"},{title:"H ",value:"{high}"},{title:"L ",value:"{low}"},{title:"C ",value:"{close}"}]},
     priceMark:{high:{textFamily:F},low:{textFamily:F}}},indicator:{tooltip:{text}}});
-  try{kc.setPaneOptions({id:"candle_pane",gap:{bottom:.14}})}catch(e){}
+  try{kc.setPaneOptions({id:"candle_pane",gap:{bottom:.2}})}catch(e){}
 };
 run();
 })();
