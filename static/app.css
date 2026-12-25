@@ -72,3 +72,12 @@ button[data-role=zone]::before{background:white}
 [id=panel] .seg{display:grid;grid-template-columns:repeat(3,1fr)}
 
 .head [id=mode]{font-size:12px;min-height:44px}
+
+[id=tfbar]:not(.open){display:flex}
+.seg button,.tabs button,[id=tools] button{min-height:44px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;grid-column:1/-1}
+.tabs button{font-size:13px;padding:4px}
+.grp{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+[id=tools] [id=planbtn]{grid-column:1/-1}
+.page{display:flex;flex-direction:column;gap:8px}
+[id=sheet].mini{max-height:34vh;padding:8px 12px}

@@ -36,7 +36,7 @@ function plan(l){
  return {buy,entry,sl,tp,dist,money,lot,rr:dist>0?Math.abs(tp-entry)/dist:0,from:next?"แนวถัดไป":"2 เท่าของ SL"}
 }
 function sheet(title,rows,notes,buttons){
- const box=$("sheet");box.textContent="";box.hidden=false;
+ const box=$("sheet");box.textContent="";box.hidden=false;box.className="";
  const add=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;(parent||box).append(e);return e};
  add("h2",title);
  rows.forEach(([k,v])=>{const r=add("div","");r.className="row";add("span",k,r);add("span",v,r)});
@@ -98,6 +98,10 @@ function registerRuler(){
 }
 const ROLE={stop:"rgb(249,40,85)",tp:"rgb(45,192,142)",sr:"rgb(66,165,245)",zone:"rgb(255,255,255)"};
 function registerZone(){
+ klinecharts.registerOverlay({name:"planLine",totalStep:2,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:true,
+  createPointFigures:({coordinates:c,bounding:b,overlay:o})=>!c.length?[]:[
+   {type:"line",attrs:{coordinates:[{x:0,y:c[0].y},{x:b.width,y:c[0].y}]}},
+   {type:"text",ignoreEvent:true,attrs:{x:4,y:c[0].y-2,text:o.extendData+" "+o.points[0].value.toFixed(2),baseline:"bottom"},styles:{color:"white",backgroundColor:o.styles.line.color}}]});
  klinecharts.registerOverlay({name:"zoneBand",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:true,
   createPointFigures:({coordinates:c,bounding:b})=>{
    if(c.length<2)return [];
@@ -379,11 +383,13 @@ function patterns(d,zones){
  return out;
 }
 function registerExtra(){
+ const memo=fn=>{let k,v;return d=>{const b=d[d.length-1],n=[d.length,d[0].timestamp,d[0].close,b.timestamp,b.high,b.low,b.close].join();if(n!==k){k=n;v=fn(d)}return v}};
+ const cAnalyze=memo(analyze),cSd=memo(sdZones),cPat=memo(d=>patterns(d,cSd(d)));
  const UP="rgb(45,192,142)",DOWN="rgb(249,40,85)";
  const painter=paint=>({ctx,kLineDataList:d,xAxis,yAxis,bounding})=>{
   if(d.length<10)return true;
   ctx.save();ctx.font="11px sans-serif";ctx.textAlign="center";ctx.lineWidth=1;
-  paint(ctx,analyze(d),i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width,d);
+  paint(ctx,cAnalyze(d),i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width,d);
   ctx.restore();return true
  };
  const add=(name,paint)=>klinecharts.registerIndicator({name,shortName:name,figures:[],calc:d=>d.map(()=>({})),draw:painter(paint)});
@@ -402,13 +408,13 @@ function registerExtra(){
   r.obs.forEach(z=>box(z,z.side>0?"rgba(0,160,255,.14)":"rgba(255,160,0,.14)","OB"));
  });
  add("SD",(ctx,r,x,y,width,d)=>{
-  sdZones(d).forEach(z=>{const c=z.side>0?"45,192,142":"249,40,85",left=x(z.i),top=y(z.top),h=Math.max(1,y(z.bottom)-top);
+  cSd(d).forEach(z=>{const c=z.side>0?"45,192,142":"249,40,85",left=x(z.i),top=y(z.top),h=Math.max(1,y(z.bottom)-top);
    ctx.fillStyle="rgba("+c+",.12)";ctx.fillRect(left,top,width-left,h);
    ctx.strokeStyle="rgba("+c+",.7)";ctx.strokeRect(left,top,width-left,h);
    ctx.fillStyle="rgb("+c+")";ctx.textAlign="left";ctx.fillText(z.side>0?"Demand":"Supply",Math.max(left,4)+3,top+12)});
  });
  add("PAT",(ctx,r,x,y,width,d)=>{
-  patterns(d,sdZones(d)).forEach(m=>{ctx.fillStyle=m.side>0?"rgb(45,192,142)":"rgb(249,40,85)";
+  cPat(d).forEach(m=>{ctx.fillStyle=m.side>0?"rgb(45,192,142)":"rgb(249,40,85)";
    ctx.fillText(m.name,x(m.i),y(m.p)+(m.side>0?27:-19))});
  });
  const fibDraw=(x,width,yAxis,base,range,levels,tag)=>levels.flatMap(r=>{
@@ -465,3 +471,29 @@ function magMode(){try{return localStorage.gold_mag||"normal"}catch(e){return "n
  ["touchstart","touchmove"].forEach(n=>box.addEventListener(n,show,{capture:true,passive:true}));
  ["touchend","touchcancel"].forEach(n=>box.addEventListener(n,hide,{capture:true,passive:true}));
 })();
+
+function dragPlan(){
+ const d=kc?kc.getDataList():[];
+ if(!d.length){say("รอกราฟโหลดก่อน");return}
+ closeSheet();
+ const last=d[d.length-1].close,a=atrOf(d,d.length-1)||5,v={e:last,s:last-2*a,t:last+4*a};
+ const card=()=>{
+  const dist=Math.abs(v.e-v.s),gain=Math.abs(v.t-v.e),buy=v.t>v.e,ok=buy?v.s<v.e:v.s>v.e;
+  const money=(parseFloat(cfg.bal)||0)*(parseFloat(cfg.risk)||0)/100;
+  const lot=ok&&dist>0?Math.floor(money/(dist*100)*100+1e-9)/100:0;
+  sheet(ok?(buy?"BUY":"SELL")+" · lot "+(lot>=.01?lot.toFixed(2):"-"):"SL กับ TP อยู่ฝั่งเดียวกัน",
+   [["R:R",ok&&dist>0?"1 : "+(gain/dist).toFixed(2):"-"],["ขาดทุน / กำไร",lot>=.01?"$"+(lot*dist*100).toFixed(2)+" / $"+(lot*gain*100).toFixed(2):"-"]],
+   [ok&&lot<.01?"ทุนและ % เสี่ยงไม่พอสำหรับ 0.01 lot":"ลากเส้นเพื่อปรับ · 1 lot = 100 oz · ไม่รวม spread"],[["ปิด",closeSheet]]);
+  $("sheet").className="mini"};
+ [["e","Entry","rgb(109,79,194)"],["s","SL","rgb(179,38,30)"],["t","TP","rgb(11,122,117)"]].forEach(([k,name,color])=>{
+  const read=o=>setTimeout(()=>{if($("sheet").hidden)return;v[k]=o.points[0].value;card()},0);
+  kc.createOverlay({name:"planLine",groupId:"plan",extendData:name,points:[{value:v[k]}],styles:{line:{color,size:2}},
+   onRightClick:()=>true,onPressedMoving:e=>{read(e.overlay);return false},onPressedMoveEnd:e=>{read(e.overlay);return false}})});
+ card()
+}
+$("planbtn").onclick=()=>{$("tbox").hidden=true;$("tmain").classList.remove("on");dragPlan()};
+const tabs=(attr,page)=>{
+ const bs=[...document.querySelectorAll("["+attr+"]")];
+ const go=v=>{bs.forEach(b=>b.classList.toggle("on",b.getAttribute(attr)===v));document.querySelectorAll("["+page+"]").forEach(p=>p.hidden=p.getAttribute(page)!==v)};
+ bs.forEach(b=>b.onclick=()=>go(b.getAttribute(attr)));go(bs[0].getAttribute(attr))};
+tabs("data-tab","data-g");tabs("data-pg","data-page");

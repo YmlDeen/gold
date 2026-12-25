@@ -1,4 +1,4 @@
-gold: เอกสารส่งต่องาน (อัปเดต 24 ธ.ค. 2026)
+gold: เอกสารส่งต่องาน (อัปเดต 25 ธ.ค. 2026)
 ===========================================
 
 แอปดูกราฟ XAU/USD บนมือถือ (Termux, Xiaomi 11T Pro)
@@ -16,21 +16,31 @@ Python stdlib + HTML/CSS/JS, กราฟใช้ klinecharts 9.8.10
 ------
 - กราฟแท่ง/เส้น, log scale, MA, EMA, RSI, MACD
 - กราฟ 1D มีแท่งวันนี้ ส่วนแนวรับ/ต้านคิดจากแท่งที่ปิดแล้ว
-- Market structure, FVG, Order Block
+- Market structure, FVG, Order Block, Supply/Demand, ชื่อแท่งเทียน
 - วาด: เส้นแนวนอน, trendline, Fib ระดับแบบ MT5, Fib extension, กรอบ, channel, ray, ไม้บรรทัด
+- เส้นตามบทบาท (ยอม, TP, แนว, โซน), magnet, แว่นขยาย
 - แนวรับ/ต้าน, แผน Entry/SL/TP/lot
+- สถานะราคา, กรองวันหยุด, แก้การลบเส้น
+
+ยังไม่ commit (static/)
+----------------------
+- แถบวาดแบ่ง tab: แผนเทรด, เส้น, Fib/วัด, ตัวช่วย
+- เมนูแบ่ง tab: กราฟ, วิเคราะห์, แผนเทรด, ตั้งค่า
+- คิด lot โดยลากเส้น Entry/SL/TP
+- memoize analyze, supply/demand, patterns
+- ปุ่มและ tab สูงอย่างน้อย 44px
 
 ยังไม่ยืนยันว่าทดสอบ
 -------------------
-Fib extension, log scale, กรอบ, channel, ray, MACD, กราฟเส้น, intraday cache fallback
+งานที่ยังไม่ commit, Fib extension, log scale, กรอบ, channel, ray, MACD, กราฟเส้น, intraday cache fallback
 
 ค้างอยู่ (เรียงตามลำดับ)
 ----------------------
 - ป้ายนับคลื่น, ข้อความ, ลูกศร
 - backup เส้นวาด
-- ราคาหัวจอกับแท่งล่าสุดอัปเดตคนละจังหวะ
-- memoize analyze
+- ราคาหัวจอกับแท่งล่าสุดอัปเดตคนละจังหวะ (เช็กซ้ำหลังงานสถานะราคา)
 - แจ้งเตือนราคา, เทรดจำลอง, แอปบนหน้าจอโฮม
+- ปรับ UX/UI
 
 ห้ามเกิด
 --------
