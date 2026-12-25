@@ -11,10 +11,6 @@ jobs:
         with: { python-version: '3.12' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: debug-keystore
       - name: Copy app files
         run: |
           M=android/app/src/main
@@ -22,7 +18,13 @@ jobs:
           cp gold.py $M/python/
           cp -r static $M/assets/
           curl -fL https://cdn.jsdelivr.net/npm/klinecharts@9.8.10/dist/umd/klinecharts.min.js -o $M/assets/klinecharts.js
-      - run: gradle -p android assembleDebug
+      - name: Build
+        env:
+          KS_B64: ${{ secrets.KS_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/gold.p12"
+          KS_FILE="$RUNNER_TEMP/gold.p12" gradle -p android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: gold-apk

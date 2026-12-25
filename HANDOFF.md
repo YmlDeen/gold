@@ -62,3 +62,10 @@ Elliott, ชุด indicator, ไม้ทดลอง, notification, แอป�
 - find เป็น alias ของ fd ให้ใช้ command find
 - id ใน HTML ผูกกับ app.js ก่อนเปลี่ยนต้องเช็ก
 - รัน python check.py ก่อน commit
+
+## Android APK
+- โครง: `android/` (WebView + Chaquopy) รัน `gold.py` ที่พอร์ต 8765 ข้อมูลอยู่ใน files ของแอพ แยกจาก Termux
+- ทดสอบก่อน: `python gold.py` แล้วเปิด 127.0.0.1:8000
+- ปล่อยเวอร์ชัน: `./release.sh "ข้อความ"` (เวอร์ชัน = 1.<เลข run>)
+- กุญแจเซ็น: `~/.gold-signing` ห้าม commit
+- ไฟล์ใหม่ที่อยู่นอก static/ android/ .github/ ต้อง `git add` เอง
