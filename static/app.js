@@ -203,13 +203,13 @@ async function initChart(){
  const fbtn=(text,fn,color)=>{const b=document.createElement("button");b.textContent=text;if(color)b.style.background=color;b.onclick=fn;fl.append(b);return b};
  ["","#ffffff","#f2c14e","#2dc08e","#f92855","#42a5f5"].forEach(c=>fbtn(c?"":"ปกติ",()=>patch(it=>{if(c)it.color=c;else delete it.color}),c));
  fbtn("ขนาด",()=>patch(it=>{const w=(it.width||2)%4+1;if(w===2)delete it.width;else it.width=w}));
- const fset=fbtn("ชุด Fib",()=>patch(it=>{const k=["neo","harm","abcd"];it.preset=k[(k.indexOf(it.preset)+1)%3]}));
+ const fset=fbtn("ชุด Fib",()=>patch(it=>{const k=["neo","harm","abcd"];it.preset=k[(k.indexOf(it.preset||"neo")+1)%3]}));
  const flock=fbtn("",()=>$("lock").onclick());
  fbtn("ลบ",()=>$("del").onclick());
  fbtn("✕ ปิด",()=>{sel=-1;render()});
  function paintFloat(){
   const it=items[sel];fl.hidden=!(sel>=0&&it);if(fl.hidden)return;
-  fset.hidden=it.type!=="fibonacciLine";fset.textContent={neo:"NeoWave",harm:"Harmonic",abcd:"AB=CD"}[it.preset]||"ชุด Fib";
+  fset.hidden=it.type!=="fibonacciLine";fset.textContent={neo:"NeoWave",harm:"Harmonic",abcd:"AB=CD"}[it.preset]||"NeoWave";
   flock.textContent=it.lock?"ปลดล็อก":"ล็อก";
   fl.style.top=($("chart").getBoundingClientRect().top+36)+"px";
  }
@@ -623,7 +623,7 @@ function registerExtra(){
    const price=v[1]+(v[0]-v[1])*r,py=y.convertToPixel(price),x=Math.min(c[0].x,c[1].x);
    return [{type:"line",attrs:{coordinates:[{x,y:py},{x:w,y:py}]},styles:{style:"dashed",size:1,color}},
     {type:"text",ignoreEvent:true,attrs:{x:w-4,y:py,text:r+" ("+price.toFixed(2)+")",align:"right",baseline:"bottom"},styles:{color,backgroundColor:"transparent"}}]});
-  fibAdd("fibonacciLine",3,(c,v,w,y,o)=>SETS[o.extendData]?preset(SETS[o.extendData],c,v,w,y):fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
+  fibAdd("fibonacciLine",3,(c,v,w,y,o)=>SETS[o.extendData||"neo"]?preset(SETS[o.extendData||"neo"],c,v,w,y):fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
  fibAdd("fibExt",4,(c,v,w,y)=>c.length<3?[]:fibDraw(c[0].x,w,y,v[2],v[1]-v[0],[0,0.618,1,1.618,2.618],"FE "));
  klinecharts.registerOverlay({name:"rect",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c})=>c.length<2?[]:[{type:"rect",attrs:{x:Math.min(c[0].x,c[1].x),y:Math.min(c[0].y,c[1].y),width:Math.abs(c[1].x-c[0].x),height:Math.abs(c[1].y-c[0].y)},
