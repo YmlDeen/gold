@@ -63,6 +63,7 @@ function openPlan(l){
 }
 function openLevels(){
  closeSheet();
+ if(window.gReplay){sheet("แนวรับ/ต้าน",[],["ใช้ไม่ได้ใน Replay เพราะคิดจากราคาปัจจุบัน ให้ใช้ คิด lot (ลากเส้นเอง)"],[["ปิด",closeSheet]]);return}
  if(!found.length){sheet("แนวรับ/ต้าน",[],["ยังไม่มีข้อมูล ต้องมีราคาและข้อมูลย้อนหลังก่อน"],[["ปิด",closeSheet]]);return}
  sheet("แนวรับ/ต้าน (ราคา "+now.toFixed(2)+")",[],[off?"ออฟไลน์: ใช้ราคาล่าสุดที่เก็บไว้":"แตะแนวเพื่อคิด Entry/SL/TP/lot"],
   [...found.map(l=>[(l.inside?"ในแนว "+(l.side==="buy"?"BUY ":"SELL "):l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(2)+" · "+l.z.n[0]+(l.z.n.length>1?" +"+(l.z.n.length-1):""),()=>openPlan(l)]),["ปิด",closeSheet]])
@@ -595,7 +596,7 @@ function dragPlan(){
   const lot=ok&&dist>0?Math.floor(money/(dist*100)*100+1e-9)/100:0;
   sheet(ok?(buy?"BUY":"SELL")+" · lot "+(lot>=.01?lot.toFixed(2):"-"):"SL กับ TP อยู่ฝั่งเดียวกัน",
    [["R:R",ok&&dist>0?"1 : "+(gain/dist).toFixed(2):"-"],["ขาดทุน / กำไร",lot>=.01?"$"+(lot*dist*100).toFixed(2)+" / $"+(lot*gain*100).toFixed(2):"-"]],
-   [ok&&lot<.01?"ทุนและ % เสี่ยงไม่พอสำหรับ 0.01 lot":"ลากเส้นเพื่อปรับ · 1 lot = 100 oz · ไม่รวม spread"],(ok&&lot>=.01?[["เปิดไม้ทดลอง",()=>{openPaper({...v,lot,buy});closeSheet()}]]:[]).concat([["ปิด",closeSheet]]));
+   [ok&&lot<.01?"ทุนและ % เสี่ยงไม่พอสำหรับ 0.01 lot":"ลากเส้นเพื่อปรับ · 1 lot = 100 oz · ไม่รวม spread"],(ok&&lot>=.01?[[window.gReplay?"เปิดไม้ใน Replay":"เปิดไม้ทดลอง",()=>{if(window.gReplay)window.gReplayOpen({...v,lot,buy});else openPaper({...v,lot,buy});closeSheet()}]]:[]).concat([["ปิด",closeSheet]]));
   $("sheet").className="mini"};
  [["e","Entry","rgb(109,79,194)"],["s","SL","rgb(179,38,30)"],["t","TP","rgb(11,122,117)"]].forEach(([k,name,color])=>{
   const read=o=>setTimeout(()=>{if($("sheet").hidden)return;v[k]=o.points[0].value;card()},0);
@@ -1197,6 +1198,22 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     orders.push(o);
     selected = o;
     waiting = false;
+    lines();
+    paint();
+  };
+
+  window.gReplayOpen = p => {
+    if (busy()) return;
+    const market = close() + (p.buy ? SPREADS[spread] : 0);
+    const pending = Math.abs(p.e - market) >= 0.5;
+    const e = pending ? p.e : market;
+    if (p.buy ? !(p.s < e && e < p.t) : !(p.t < e && e < p.s)) {
+      tell('SL หรือ TP อยู่ผิดฝั่งของราคาเข้า');
+      return;
+    }
+    const o = { id: ++serial, buy: p.buy, e, s: p.s, t: p.t, lot: p.lot, pending, up: e > close(), te: data[i - 1].timestamp };
+    orders.push(o);
+    selected = o;
     lines();
     paint();
   };

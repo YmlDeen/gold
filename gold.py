@@ -73,11 +73,13 @@ def get_json(url, headers=None):
         return json.load(r)
 
 
+def holiday(day):
+    return date.fromisoformat(day[:10]).weekday() >= 5 or day[5:10] in ("12-25", "01-01")
+
+
 def full_days(bars):
     out = []
     for b in bars:
-        if b["datetime"][5:10] in ("12-25", "01-01"):
-            continue
         prev = sorted(float(x["high"]) - float(x["low"]) for x in out[-20:])
         if len(prev) >= 10 and float(b["high"]) - float(b["low"]) < 0.25 * prev[len(prev) // 2]:
             continue
@@ -117,7 +119,7 @@ def keep_history(tf, bars):
 
 def summarize(values):
     today = datetime.now(timezone.utc).date().isoformat()
-    bars = [b for b in values if b["datetime"][:10] <= today and date.fromisoformat(b["datetime"][:10]).weekday() < 5]
+    bars = [b for b in values if b["datetime"][:10] <= today and not holiday(b["datetime"])]
     bars.sort(key=lambda b: b["datetime"])
     closed = [b for b in bars if b["datetime"][:10] < today]
     if not closed:
@@ -174,6 +176,8 @@ def old_rows(tf):
         for r in rows:
             if len(r["datetime"]) > 10:
                 r["datetime"] = str(datetime.fromisoformat(r["datetime"]) + timedelta(hours=7))
+        if tf == "1day":
+            rows = [r for r in rows if not holiday(r["datetime"])]
         OLD[tf] = (mtime, rows)
     return OLD[tf][1]
 
