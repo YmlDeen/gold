@@ -204,13 +204,15 @@ async function initChart(){
  ["","#ffffff","#f2c14e","#2dc08e","#f92855","#42a5f5"].forEach(c=>fbtn(c?"":"ปกติ",()=>patch(it=>{if(c)it.color=c;else delete it.color}),c));
  fbtn("ขนาด",()=>patch(it=>{const w=(it.width||2)%4+1;if(w===2)delete it.width;else it.width=w}));
  const fset=fbtn("ชุด Fib",()=>patch(it=>{const k=["neo","harm","abcd"];it.preset=k[(k.indexOf(it.preset||"neo")+1)%3]}));
- const flock=fbtn("",()=>$("lock").onclick());
+ const fcfg=fbtn("ตั้งค่า Fib",()=>fibSettings(items[sel].type==="fibExt"?"ext":"ret"));
+  const flock=fbtn("",()=>$("lock").onclick());
  fbtn("ลบ",()=>$("del").onclick());
  fbtn("✕ ปิด",()=>{sel=-1;render()});
  function paintFloat(){
   const it=items[sel];fl.hidden=!(sel>=0&&it);if(fl.hidden)return;
   fset.hidden=it.type!=="fibonacciLine";fset.textContent={neo:"NeoWave",harm:"Harmonic",abcd:"AB=CD"}[it.preset]||"NeoWave";
-  flock.textContent=it.lock?"ปลดล็อก":"ล็อก";
+  fcfg.hidden=!(it.type==="fibExt"||(it.type==="fibonacciLine"&&(it.preset||"neo")==="neo"));
+   flock.textContent=it.lock?"ปลดล็อก":"ล็อก";
   fl.style.top=($("chart").getBoundingClientRect().top+36)+"px";
  }
  function paintLock(){
@@ -623,8 +625,8 @@ function registerExtra(){
    const price=v[1]+(v[0]-v[1])*r,py=y.convertToPixel(price),x=Math.min(c[0].x,c[1].x);
    return [{type:"line",attrs:{coordinates:[{x,y:py},{x:w,y:py}]},styles:{style:"dashed",size:1,color}},
     {type:"text",ignoreEvent:true,attrs:{x:w-4,y:py,text:r+" ("+price.toFixed(2)+")",align:"right",baseline:"bottom"},styles:{color,backgroundColor:"transparent"}}]});
-  fibAdd("fibonacciLine",3,(c,v,w,y,o)=>SETS[o.extendData||"neo"]?preset(SETS[o.extendData||"neo"],c,v,w,y):fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
- fibAdd("fibExt",4,(c,v,w,y)=>c.length<3?[]:preset([...SETS.neo.map(l=>l[1]===R?[l[0],W]:l),[2,W],[2.618,W]],[c[0],c[0]],[v[2]+v[1]-v[0],v[2]],w,y));
+  fibAdd("fibonacciLine",3,(c,v,w,y,o)=>(o.extendData||"neo")==="neo"?fibFigures("ret",c,v,w,y):SETS[o.extendData]?preset(SETS[o.extendData],c,v,w,y):fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
+  fibAdd("fibExt",4,(c,v,w,y)=>c.length<3?[]:fibFigures("ext",c,v,w,y));
  klinecharts.registerOverlay({name:"rect",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c})=>c.length<2?[]:[{type:"rect",attrs:{x:Math.min(c[0].x,c[1].x),y:Math.min(c[0].y,c[1].y),width:Math.abs(c[1].x-c[0].x),height:Math.abs(c[1].y-c[0].y)},
    styles:{style:"stroke_fill",color:"rgba(201,167,255,.15)",borderColor:"rgb(201,167,255)"}}]});
@@ -1738,3 +1740,50 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
  $("dapply").onclick=()=>window.gDrawStyle&&window.gDrawStyle();
  show();
 })();
+
+function fibCfg(k){
+  const on=[0,.333,.382,.5,.618,.81,1,1.236,1.382,1.618].concat(k==="ext"?[2,2.618]:[]);
+  const def={line:"dotted",extend:true,price:true,level:true,left:false,flip:false,size:12,
+    levels:[0,.236,.333,.382,.5,.618,.786,.81,.886,.942,1,1.236,1.382,1.618,2,2.618,3,3.618,4].map(r=>
+      [r,r===.618?"#00ff00":r===1.618&&k==="ret"?"#ff1744":"#ffffff",on.includes(r)])};
+  try{return{...def,...JSON.parse(localStorage["gold_fib_"+k])}}catch(e){return def}
+}
+function fibFigures(k,c,v,w,y){
+  const g=fibCfg(k),ext=k==="ext";
+  const x=ext?c[0].x:Math.min(c[0].x,c[1].x),end=g.extend?w:Math.max(...c.map(q=>q.x));
+  return g.levels.filter(l=>l[2]).flatMap(([r,color])=>{
+    const t=g.flip?1-r:r;
+    const price=ext?v[2]+(v[1]-v[0])*t:v[1]+(v[0]-v[1])*t,py=y.convertToPixel(price);
+    const text=[g.level?String(r):"",g.price?"("+price.toFixed(2)+")":""].filter(Boolean).join(" ");
+    const line={type:"line",attrs:{coordinates:[{x,y:py},{x:end,y:py}]},
+      styles:{style:g.line==="solid"?"solid":"dashed",dashedValue:g.line==="dotted"?[2,3]:[6,4],size:1,color}};
+    return text?[line,{type:"text",ignoreEvent:true,attrs:{x:g.left?x+4:end-4,y:py,text,align:g.left?"left":"right",baseline:"bottom"},
+      styles:{color,size:g.size,backgroundColor:"transparent"}}]:[line];
+  });
+}
+function fibSettings(k){
+  const g=fibCfg(k),el=(tag,css,parent)=>{const n=document.createElement(tag);n.style.cssText=css;parent.append(n);return n};
+  const box=el("div","position:fixed;inset:0;z-index:999;background:#0d1017;color:#e6e8ee;overflow:auto;padding:16px;font:15px sans-serif",document.body);
+  el("h3","margin:0 0 12px",box).textContent=k==="ext"?"Fib Extension":"Fib Retracement";
+  const field="min-height:40px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px;padding:0 10px";
+  const row=()=>el("label","display:flex;align-items:center;gap:12px;min-height:48px",box);
+  const check=(parent,val)=>{const i=el("input","width:22px;height:22px",parent);i.type="checkbox";i.checked=val;return i};
+  const select=(label,opts,val)=>{const r=row();el("span","width:110px",r).textContent=label;const n=el("select",field,r);
+    opts.forEach(([v,t])=>n.add(new Option(t,v)));n.value=String(val);return n};
+  const line=select("เส้นระดับ",[["solid","ทึบ"],["dashed","ประ"],["dotted","จุด"]],g.line);
+  const size=select("ขนาดตัวอักษร",[10,12,14,16].map(n=>[n,n]),g.size);
+  const side=select("ป้ายชื่อ",[["","ขวา"],["1","ซ้าย"]],g.left?"1":"");
+  const flags=[["extend","ยืดเส้นไปทางขวา"],["price","ราคา"],["level","ระดับ"],["flip","กลับด้าน"]].map(([n,t])=>{
+    const r=row(),i=check(r,g[n]);el("span","",r).textContent=t;return[n,i]});
+  const levels=g.levels.map(([r,color,on])=>{const d=row(),a=check(d,on),b=el("input",field+";width:110px",d),c=el("input","width:56px;height:40px",d);
+    b.type="number";b.step="0.001";b.value=r;c.type="color";c.value=color;return[a,b,c]});
+  const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#0d1017;padding:12px 0",box);
+  const btn=(t,fn)=>{const b=el("button",field+";flex:1",bar);b.textContent=t;b.onclick=fn};
+  btn("ค่าเริ่มต้น",()=>{delete localStorage["gold_fib_"+k];location.reload()});
+  btn("ยกเลิก",()=>box.remove());
+  btn("ตกลง",()=>{
+    const out={line:line.value,size:+size.value,left:!!side.value,
+      levels:levels.map(([a,b,c])=>[+b.value,c.value,a.checked])};
+    flags.forEach(([n,i])=>out[n]=i.checked);
+    localStorage["gold_fib_"+k]=JSON.stringify(out);location.reload()});
+}
