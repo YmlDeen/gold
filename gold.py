@@ -18,7 +18,7 @@ DEFAULTS = {"key": "", "bal": "500", "risk": "1", "buf": "4", "offset": "0", "le
 PERIODS = [("เมื่อวาน", 1), ("1 สัปดาห์", 5), ("1 เดือน", 22), ("3 เดือน", 66), ("6 เดือน", 132)]
 
 STATIC = os.path.join(HOME_DIR, "static")
-FILES = {"/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "application/javascript"), "/sw.js": ("sw.js", "application/javascript"),
+FILES = {"/news.js": ("news.js", "application/javascript"), "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "application/javascript"), "/sw.js": ("sw.js", "application/javascript"),
          "/manifest.json": ("manifest.json", "application/manifest+json"), "/icon.svg": ("icon.svg", "image/svg+xml")}
 
 
@@ -346,6 +346,9 @@ class Handler(BaseHTTPRequestHandler):
                 rows = old_rows(q["tf"]) if q["tf"] in (*TTL, "1day") else []
                 i = bisect.bisect_left(rows, q["before"], key=lambda r: r["datetime"].ljust(19) if len(r["datetime"]) > 10 else r["datetime"] + " 00:00:00")
                 self.send({"bars": rows[max(0, i - 2000):i]})
+            elif path == "/api/news":
+                import news
+                self.send(news.history() if "history=1" in query else news.events(force="force=1" in query))
             elif path == "/api/config":
                 c = config()
                 c["has_key"] = bool(c.pop("key"))

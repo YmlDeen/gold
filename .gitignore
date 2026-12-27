@@ -11,3 +11,5 @@ __pycache__/
 static.pre-*/
 __pycache__/
 history_utc/
+news_cache.json
+news_history.json

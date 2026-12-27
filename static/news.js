@@ -1,0 +1,96 @@
+(()=>{
+const RULES=[
+[/unemployment|jobless/i,"คนว่างงาน/ขอสวัสดิการ","dn"],
+[/non-farm|adp|jolts/i,"การจ้างงาน","up"],
+[/cpi|pce|ppi|average hourly/i,"เงินเฟ้อ/ค่าจ้าง","up"],
+[/gdp|retail sales|pmi|confidence|sentiment|durable|home sales|housing starts|building permits|hpi/i,"ความแข็งแรงของเศรษฐกิจ","up"],
+[/trade balance/i,"ดุลการค้า ติดลบน้อยลงถือว่าดี","up"],
+[/fomc|federal funds|fed chair/i,"นโยบายดอกเบี้ย Fed ให้ดูว่าส่งสัญญาณเข้มหรือผ่อนคลาย",""],
+[/inventories|statistical bulletin/i,"สต็อกสินค้า/พลังงาน ผลต่อทองน้อย",""],
+[/crude oil|natural gas/i,"สต็อกพลังงาน ผลต่อทองน้อย",""]];
+const DOWN="ดอลลาร์มักแข็ง ทองมักถูกกด",UP="ดอลลาร์มักอ่อน ทองมักได้แรงหนุน";
+function explain(title){
+ const r=RULES.find(x=>x[0].test(title));
+ if(!r)return["ยังไม่มีคำอธิบายของข่าวนี้"];
+ if(!r[2])return[r[1]];
+ const hi=r[2]==="up";
+ return[r[1],"สูงกว่าคาด: "+(hi?DOWN:UP),"ตามคาด: มักแกว่งน้อย","ต่ำกว่าคาด: "+(hi?UP:DOWN),"แนวโน้มตามตำรา ไม่ใช่สัญญาณเทรด"];
+}
+const el=(tag,text,css)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(css)e.style.cssText=css;return e};
+const box=el("div","","position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px");
+box.hidden=true;
+let data={events:[],stale:false,fetched:0},all=false,busy=false,err="",past=null,low=false;
+const IMPACT={High:["#e5484d","สูง"],Medium:["#f08c2e","กลาง"],Low:["#f2d14e","ต่ำ"],Holiday:["#c9ced8","วันหยุด"]};
+const fmt=(t,o)=>new Date(t).toLocaleString("th-TH",{timeZone:"Asia/Bangkok",...o});
+async function load(force){
+ busy=true;err="";draw();
+ try{data=await api("/api/news"+(force?"?force=1":""));if(!data.events.length)err="ไม่มีข้อมูลข่าว"}catch(e){err=e.message}
+ busy=false;draw();
+}
+async function showPast(){
+ err="";
+ try{past=(await api("/api/news?history=1")).events}catch(e){err=e.message;past=[]}
+ draw();
+}
+const move=v=>v===undefined?"-":(v>0?"▲ +":v<0?"▼ ":"")+v.toFixed(2);
+function drawPast(){
+ box.textContent="";
+ const btn=(text,fn)=>{const b=el("button",text,"min-height:44px;flex:1");b.onclick=fn;return b};
+ const bar=el("div","","display:flex;gap:6px;position:sticky;top:-8px;background:var(--bg);padding:8px 0;flex:none");
+ bar.append(btn("← สัปดาห์นี้",()=>{past=null;draw()}),btn(low?"ซ่อนข่าวต่ำ":"รวมข่าวต่ำ",()=>{low=!low;drawPast()}));
+ box.append(bar,el("div","ทองขยับ (USD) หลังข่าว 15 นาที / 1 ชม. · ข่าวที่ออกเวลาเดียวกันได้ตัวเลขเดียวกัน","font-size:12px;color:#b7bfcc"));
+ if(err)box.append(el("div",err,"color:#ffab66"));
+ const list=past.filter(e=>low||e.impact!=="Low");
+ if(!list.length)box.append(el("div","ยังไม่มีประวัติ จะเริ่มเก็บจากข่าวที่ออกแล้ว"+(low?"":" ลองกด รวมข่าวต่ำ")));
+ list.forEach(e=>{
+  const [color,label]=IMPACT[e.impact]||IMPACT.Holiday;
+  const b=el("button","","text-align:left;flex:none"),info=el("div","","font-weight:400;font-size:13px;margin-top:8px");
+  const top=el("div","","display:flex;justify-content:space-between;font-size:13px");
+  top.append(el("span",fmt(e.date,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})),el("span",label,"padding:1px 10px;border-radius:6px;color:#14161c;background:"+color));
+  b.append(top,el("div",e.title),el("div","15น. "+move(e.m15)+"  ·  1ชม. "+move(e.m60),"font-size:14px;color:#8fe3ef"));
+  if(e.m60===undefined)b.append(el("div","ยังไม่มีแท่งราคาช่วงนั้น เปิดกราฟ 15m สักครั้ง","font-weight:400;font-size:12px;color:#ffab66"));
+  info.append(el("div","คาด "+(e.forecast||"-")+" · ครั้งก่อน "+(e.previous||"-")));
+  explain(e.title).forEach(x=>info.append(el("div",x)));
+  const same=past.filter(x=>x.title===e.title&&x.date<e.date).slice(0,6);
+  if(same.length){info.append(el("div","ครั้งก่อนๆ","margin-top:6px;color:#f2c14e"));same.forEach(x=>info.append(el("div",fmt(x.date,{day:"numeric",month:"short"})+": "+move(x.m15)+" / "+move(x.m60))))}
+  info.hidden=true;b.onclick=()=>info.hidden=!info.hidden;
+  b.append(info);box.append(b);
+ });
+}
+function draw(){
+ if(past)return drawPast();
+ box.textContent="";
+ const btn=(text,fn)=>{const b=el("button",text,"min-height:44px;flex:1");b.onclick=fn;return b};
+ const bar=el("div","","display:flex;gap:6px;position:sticky;top:-8px;background:var(--bg);padding:8px 0;flex:none");
+ const upd=btn(busy?"กำลังอัปเดต...":"↻ อัปเดต",()=>load(true));upd.disabled=busy;
+ bar.append(btn("✕ ปิด",()=>box.hidden=true),upd,btn("ประวัติ",showPast));
+ box.append(bar,el("div","ข่าว USD สัปดาห์นี้ · เวลาไทย"+(data.fetched?" · ดึงเมื่อ "+fmt(data.fetched*1000,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""),"font-size:12px;color:#b7bfcc"));
+ if(err)box.append(el("div",err,"color:#ffab66"));
+ if(data.stale)box.append(el("div","⚠ ข้อมูลเก่า ดึงใหม่ไม่สำเร็จ","color:#ffab66"));
+ const now=Date.now(),today=new Date(now+252e5).toISOString().slice(0,10);
+ let day="";
+ data.events.forEach(e=>{
+  const key=e.date.slice(0,10);
+  if(key!==day){
+   day=key;
+   box.append(el("div",(key===today?"วันนี้ · ":"")+fmt(e.date,{weekday:"long",day:"numeric",month:"short"}),"flex:none;margin-top:12px;padding:6px 10px;border-radius:8px;font-weight:700;"+(key===today?"background:#f2c14e;color:#14161c":"background:#343b4f")));
+  }
+  const [color,label]=IMPACT[e.impact]||IMPACT.Holiday;
+  const b=el("button","","min-height:56px;text-align:left;flex:none"),info=el("div","","font-weight:400;font-size:13px;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid #2f8f9d;background:#0f2a30;color:#8fe3ef");
+  const top=el("div","","display:flex;justify-content:space-between;align-items:center;font-size:13px");
+  top.append(el("span",e.impact==="Holiday"?"ทั้งวัน":fmt(e.date,{hour:"2-digit",minute:"2-digit"})),el("span",label,"padding:1px 10px;border-radius:6px;color:#14161c;background:"+color));
+  b.append(top,el("div",e.title));
+  if(e.forecast||e.previous)b.append(el("div","คาด "+(e.forecast||"-")+" · ครั้งก่อน "+(e.previous||"-"),"font-weight:400;font-size:13px"));
+  info.append(el("div","คำอธิบาย","font-weight:700;color:#f2c14e"));
+  (e.impact==="Holiday"?["ธนาคารปิด สภาพคล่องต่ำ ราคาอาจแกว่งผิดปกติ"]:explain(e.title)).forEach(x=>info.append(el("div",x)));
+  info.hidden=!all;
+  b.onclick=()=>info.hidden=!info.hidden;
+  if(e.impact!=="Holiday"&&new Date(e.date)<now)b.style.opacity=".75";
+  b.append(info);box.append(b);
+ });
+}
+const open=el("button","ตารางข่าว USD");
+open.onclick=()=>{box.hidden=false;past=null;load(false)};
+$("levelsbtn").after(open);
+document.body.append(box);
+})();
