@@ -722,3 +722,53 @@ run();
 })();
 
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+
+;(() => {
+  const box = document.createElement('div');
+  box.id = 'gsplash';
+  box.style.cssText = 'position:fixed;inset:0;z-index:100;background:#0d1017;transition:opacity .4s';
+  const c = document.createElement('canvas');
+  const w = innerWidth, h = innerHeight, d = devicePixelRatio || 1;
+  c.width = w * d;
+  c.height = h * d;
+  c.style.cssText = 'width:100%;height:100%;display:block';
+  const t = document.createElement('div');
+  t.textContent = 'XAU/USD';
+  t.style.cssText = 'position:absolute;top:45%;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:14px;background:rgba(13,16,23,.9);color:#f2c14e;font-size:28px;font-weight:600';
+  box.append(c, t);
+  document.body.append(box);
+  const g = c.getContext('2d');
+  g.scale(d, d);
+  g.lineCap = 'round';
+  const s = 6, k = Math.PI * 2 / 110;
+  for (let n = 0; n < 16; n++) {
+    const u = n / 15, z = u * 1.6, lift = -n * 2;
+    const f = (x, y) => Math.sin(x * k) * Math.cos(y * k) + Math.sin(y * k) * Math.cos(z) + Math.sin(z) * Math.cos(x * k);
+    g.beginPath();
+    for (let y = -s; y < h + 40; y += s) {
+      for (let x = -s; x < w + s; x += s) {
+        const p = [[x, y], [x + s, y], [x + s, y + s], [x, y + s]];
+        const v = p.map(q => f(q[0], q[1]));
+        const hit = [];
+        for (let i = 0; i < 4; i++) {
+          const j = (i + 1) % 4;
+          if ((v[i] > 0) !== (v[j] > 0)) {
+            const r = v[i] / (v[i] - v[j]);
+            hit.push([p[i][0] + (p[j][0] - p[i][0]) * r, p[i][1] + (p[j][1] - p[i][1]) * r + lift]);
+          }
+        }
+        for (let i = 0; i + 1 < hit.length; i += 2) {
+          g.moveTo(...hit[i]);
+          g.lineTo(...hit[i + 1]);
+        }
+      }
+    }
+    g.strokeStyle = `hsl(42 75% ${10 + u * u * 40}%)`;
+    g.lineWidth = 7;
+    g.stroke();
+  }
+  setTimeout(() => {
+    box.style.opacity = 0;
+    setTimeout(() => box.remove(), 400);
+  }, 1200);
+})();

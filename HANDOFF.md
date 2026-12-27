@@ -78,3 +78,4 @@ Elliott, ชุด indicator, ไม้ทดลอง, notification, แอป�
 - ยังไม่ทดสอบ: ราคา live บนแท่งเดือน, แจ้งเตือนราคาในแอพ
 - ยังไม่ได้ทำ: แจ้งเตือนตอนปิดแอพ (ต้องมี background service)
 - ปรับภายหลัง: GitHub Actions เตือน Node 20 / setup-java v4 deprecated
+Read DESIGN.md before any UI change.
