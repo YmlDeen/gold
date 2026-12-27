@@ -1864,10 +1864,10 @@ function gSuper(kc){
   const host=$("chart"),open=document.createElement("button");
   if(getComputedStyle(host).position==="static")host.style.position="relative";
   open.textContent="RSI ⚙";open.style.cssText="position:absolute;left:8px;top:32px;z-index:5;width:auto;padding:0 12px;display:none;min-height:32px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px";
-  host.append(open);
+  host.append(open);open.style.display="none";
   let hide;host.addEventListener("pointerup",e=>{const r=host.getBoundingClientRect(),y=e.clientY-r.top;
     if(e.target===open||!(y<30||y>r.height-200))return;
-    open.style.display="block";clearTimeout(hide);hide=setTimeout(()=>open.style.display="none",3000)},true);
+    clearTimeout(hide);hide=setTimeout(()=>open.style.display="none",3000)},true);
   open.onclick=()=>{
     const g=srCfg(),el=(tag,css,parent)=>{const n=document.createElement(tag);n.style.cssText=css;parent.append(n);return n};
     const box=el("div","position:fixed;inset:0;z-index:999;background:#0d1017;color:#e6e8ee;overflow:auto;padding:16px;font:15px sans-serif",document.body);
@@ -1889,6 +1889,7 @@ function gSuper(kc){
       localStorage.gold_super=JSON.stringify(o);box.remove();apply()});
   };
   apply();
+  gSheet("RSI 14","RSI Div",srCfg,"gold_super",apply,open);
 }
 
 /* YmlDeen Super Indicator, ported from Pine. CDC ActionZone part: (c) piriya33, Mozilla Public License 2.0 https://mozilla.org/MPL/2.0/ */
@@ -1963,9 +1964,9 @@ function gYml(kc){
     if(ymCfg().show)kc.createIndicator("YmlSuper",true,{id:"candle_pane"})};
   const host=$("chart"),open=document.createElement("button");
   open.textContent="Super ⚙";open.style.cssText="position:absolute;left:96px;top:32px;z-index:5;width:auto;padding:0 12px;display:none;min-height:32px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px";
-  host.append(open);
+  host.append(open);open.style.display="none";
   let hide;host.addEventListener("pointerup",e=>{if(e.target===open||e.clientY-host.getBoundingClientRect().top>=30)return;
-    open.style.display="block";clearTimeout(hide);hide=setTimeout(()=>open.style.display="none",3000)},true);
+    clearTimeout(hide);hide=setTimeout(()=>open.style.display="none",3000)},true);
   open.onclick=()=>{
     const g=ymCfg(),el=(tag,css,parent)=>{const n=document.createElement(tag);n.style.cssText=css;parent.append(n);return n};
     const box=el("div","position:fixed;inset:0;z-index:999;background:#0d1017;color:#e6e8ee;overflow:auto;padding:16px;font:15px sans-serif",document.body),read=[];
@@ -1989,4 +1990,16 @@ function gYml(kc){
     btn("ตกลง",()=>{const o={};read.forEach(f=>f(o));localStorage.gold_ymsuper=JSON.stringify(o);box.remove();apply()});
   };
   apply();
+  gSheet("MA 20","Super",ymCfg,"gold_ymsuper",apply,open);
+}
+
+function gSheet(near,label,cfg,key,apply,settings){
+  const ref=[...document.querySelectorAll("button")].find(b=>b.textContent.trim()===near);
+  if(!ref){console.error("ไม่พบปุ่ม "+near);return}
+  const add=(text,fn)=>{const b=document.createElement("button");b.type="button";b.className=ref.className;b.classList.remove("on","active","sel");
+    b.textContent=text;b.onclick=fn;ref.parentElement.append(b);return b};
+  const main=add(label,()=>{const g=cfg();g.show=!g.show;localStorage[key]=JSON.stringify(g);apply()});
+  add("ตั้งค่า "+label,()=>settings.click());
+  const paint=()=>{const on=cfg().show;main.style.borderColor=on?"#f2c14e":"";main.style.background=on?"#423c2c":""};
+  document.addEventListener("click",()=>setTimeout(paint),true);paint();
 }
