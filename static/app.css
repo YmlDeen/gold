@@ -153,7 +153,7 @@ button[data-role=zone]::before{background:white}
 
 /* ui-v2 */
 :root{--bg:#0d1017;--panel:#161a23}
-body{font-family:'IBM Plex Sans Thai',sans-serif}
+body{font-family:'sans-serif',sans-serif}
 .price{font-size:12px;color:#8b93a7}
 .price b{display:block;margin:0;font-size:32px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
 #chart{margin:0 -8px;border-radius:0}
@@ -204,7 +204,7 @@ main [data-page="set"] .seg #free{display:flex!important;justify-content:space-b
 
 #tbox{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:30;display:flex;flex-direction:column;gap:10px;max-height:78vh;overflow:auto;padding:14px;border-radius:20px 20px 0 0;background:linear-gradient(180deg,#1c212d,#050609);border-top:1px solid #2c3345}
 #tbox[hidden],#dgrid [hidden]{display:none}
-#tbox button,#tbox input,#tbox select{min-height:44px;border-radius:12px;border:1px solid #2c3345;background:#232733;color:#e6e8ee;font:13px "IBM Plex Sans Thai",sans-serif;padding:4px 8px}
+#tbox button,#tbox input,#tbox select{min-height:44px;border-radius:12px;border:1px solid #2c3345;background:#232733;color:#e6e8ee;font:13px "sans-serif",sans-serif;padding:4px 8px}
 #tbox .dhead{display:flex;justify-content:space-between;align-items:center}
 #tbox h4{margin:0;font-size:20px}
 #tbox .dtabs{display:flex;gap:6px;overflow-x:auto;flex-shrink:0}
@@ -222,7 +222,7 @@ main [data-page="set"] .seg #free{display:flex!important;justify-content:space-b
 #dgrid i{pointer-events:none}
 #fbar{position:fixed;left:8px;right:8px;z-index:25;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:6px;border-radius:14px;background:#161a23;border:1px solid #2c3345}
 #fbar[hidden]{display:none}
-#fbar button{min-height:44px;padding:0;border-radius:10px;border:1px solid #2c3345;background:#232733;color:#e6e8ee;font:13px "IBM Plex Sans Thai",sans-serif}
+#fbar button{min-height:44px;padding:0;border-radius:10px;border:1px solid #2c3345;background:#232733;color:#e6e8ee;font:13px "sans-serif",sans-serif}
 #fbar button:nth-child(n+7){grid-column:span 1}
 #fbar button:last-child{grid-column:span 2}
 #fbar button[hidden]{display:none}

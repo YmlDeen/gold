@@ -285,7 +285,7 @@ async function initChart(){
  klinecharts.registerIndicator({name:"SESS",shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,visibleRange,bounding,barSpace,xAxis})=>{
   if(d.length<2||gap(d)>36e5)return true;
   ctx.save();ctx.globalAlpha=.7;
-  ctx.globalAlpha=1;ctx.font="500 10px 'IBM Plex Sans Thai',sans-serif";ctx.textBaseline="middle";ctx.textAlign="left";
+  ctx.globalAlpha=1;ctx.font="500 10px 'sans-serif',sans-serif";ctx.textBaseline="middle";ctx.textAlign="left";
   const from=Math.max(0,visibleRange.from),to=Math.min(d.length,visibleRange.to),half=barSpace.bar/2;
   [["Asia/Tokyo",9,18,"242,193,78","โตเกียว"],["Europe/London",8,17,"66,165,245","ลอนดอน"],["America/New_York",8,17,"255,112,88","นิวยอร์ก"]].forEach(([tz,a,b,rgb,name],k)=>{
    const y=bounding.height-46+k*15;let s=null,e=0;
@@ -576,7 +576,7 @@ function registerExtra(){
  const used=[],put=(ctx,t,x,y,dir)=>{const w=ctx.measureText(t).width;for(let k=0;k<5&&used.some(u=>Math.abs(u.x-x)<(u.w+w)/2+2&&Math.abs(u.y-y)<12);k++)y+=12*dir;used.push({x,y,w});ctx.fillText(t,x,y)};
  const painter=paint=>({ctx,kLineDataList:d,xAxis,yAxis,bounding})=>{
   if(d.length<10)return true;
-  ctx.save();ctx.font="11px 'IBM Plex Sans Thai',sans-serif";ctx.textAlign="center";ctx.lineWidth=1;used.length=0;
+  ctx.save();ctx.font="11px 'sans-serif',sans-serif";ctx.textAlign="center";ctx.lineWidth=1;used.length=0;
   paint(ctx,cAnalyze(d),i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width,d);
   ctx.restore();return true
  };
@@ -788,15 +788,15 @@ const paint=()=>{
 setInterval(paint,2000);
 const font=()=>{
   if(!kc)return;
-  const t={family:"IBM Plex Sans Thai"};
+  const t={family:"sans-serif"};
   kc.setStyles({xAxis:{tickText:t},yAxis:{tickText:t},candle:{priceMark:{last:{text:t}}},crosshair:{horizontal:{text:t},vertical:{text:t}}});
 };
-document.fonts.load("12px 'IBM Plex Sans Thai'").then(()=>setTimeout(font,800));
+document.fonts.load("12px 'sans-serif'").then(()=>setTimeout(font,800));
 })();
 
 /* ui-v4 */
 ;(()=>{
-const F="IBM Plex Sans Thai",run=()=>{
+const F="sans-serif",run=()=>{
   if(!kc){setTimeout(run,500);return}
   const text={family:F,size:11,marginLeft:8,marginRight:0,marginTop:6,marginBottom:0};
   kc.setStyles({candle:{tooltip:{text,custom:[{title:"O ",value:"{open}"},{title:"H ",value:"{high}"},{title:"L ",value:"{low}"},{title:"C ",value:"{close}"}]},
