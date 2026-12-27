@@ -624,7 +624,7 @@ function registerExtra(){
    return [{type:"line",attrs:{coordinates:[{x,y:py},{x:w,y:py}]},styles:{style:"dashed",size:1,color}},
     {type:"text",ignoreEvent:true,attrs:{x:w-4,y:py,text:r+" ("+price.toFixed(2)+")",align:"right",baseline:"bottom"},styles:{color,backgroundColor:"transparent"}}]});
   fibAdd("fibonacciLine",3,(c,v,w,y,o)=>SETS[o.extendData||"neo"]?preset(SETS[o.extendData||"neo"],c,v,w,y):fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
- fibAdd("fibExt",4,(c,v,w,y)=>c.length<3?[]:fibDraw(c[0].x,w,y,v[2],v[1]-v[0],[0,0.618,1,1.618,2.618],"FE "));
+ fibAdd("fibExt",4,(c,v,w,y)=>c.length<3?[]:preset([...SETS.neo,[2,W],[2.618,W]],[c[0],c[0]],[v[2]+v[1]-v[0],v[2]],w,y));
  klinecharts.registerOverlay({name:"rect",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c})=>c.length<2?[]:[{type:"rect",attrs:{x:Math.min(c[0].x,c[1].x),y:Math.min(c[0].y,c[1].y),width:Math.abs(c[1].x-c[0].x),height:Math.abs(c[1].y-c[0].y)},
    styles:{style:"stroke_fill",color:"rgba(201,167,255,.15)",borderColor:"rgb(201,167,255)"}}]});
