@@ -925,8 +925,8 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   };
   const BLUE = '#2f86ff', RED = '#ef5350';
 
-  klinecharts.registerOverlay({
-    name: 'tradeMark', totalStep: 3, needDefaultPointFigure: false, needDefaultXAxisFigure: false, needDefaultYAxisFigure: false,
+  [['tradeMark', 3], ['tradeOpen', 2]].forEach(([name, totalStep]) => klinecharts.registerOverlay({
+    name, totalStep, needDefaultPointFigure: false, needDefaultXAxisFigure: false, needDefaultYAxisFigure: false,
     createPointFigures: ({ coordinates: c, overlay: o }) => {
       if (!c.length) return [];
       const buy = o.extendData.buy;
@@ -947,10 +947,10 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
       out.push(arrow(c[0], buy));
       return out;
     }
-  });
+  }));
 
   const mark = (t, open) => kc.createOverlay({
-    name: 'tradeMark', groupId: 'marks', lock: true, extendData: { buy: t.buy },
+    name: open ? 'tradeOpen' : 'tradeMark', groupId: 'marks', lock: true, extendData: { buy: t.buy },
     points: open ? [{ timestamp: t.te, value: t.e }] : [{ timestamp: t.te, value: t.e }, { timestamp: t.tx, value: t.x }]
   });
 
