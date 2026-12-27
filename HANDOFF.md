@@ -80,7 +80,7 @@ Elliott, ชุด indicator, ไม้ทดลอง, notification, แอป�
 - ปรับภายหลัง: GitHub Actions เตือน Node 20 / setup-java v4 deprecated
 Read DESIGN.md before any UI change.
 
-Session 2026-12-29 (branch feature/draw-sheet ยังไม่ merge เข้า main)
+Session 2026-12-29 (branch feature/draw-sheet merge เข้า main แล้ว)
 
 Workflow
 - ตอบภาษาไทย ใช้ศัพท์ tech ภาษาอังกฤษ
@@ -96,6 +96,6 @@ Workflow
 - ลากปรับขนาดกราฟ กดสองทีย่อขยาย ลากแถบเวลา จำ zoom และ timeframe
 - โค้ดใหม่ส่วนใหญ่ต่อท้าย static/app.js
 
-ต้องเทสต์ก่อน merge
+เทสต์ผ่านแล้ว
 - ลากปรับขนาดกราฟ และทิศการลากแถบเวลา
 - indicator และ timeframe กลับมาหลังรีเฟรช
