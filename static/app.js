@@ -136,7 +136,7 @@ async function initChart(){
  try{const v=JSON.parse(localStorage.gold_show);Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]})}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  const line=c=>({color:c,size:1,style:"solid",smooth:false,dashedValue:[2,2]});
- let items=[],ids=[],undo=[],redo=[],sel=-1,pending=null,loaded=false;
+ let items=[],ids=[],undo=[],redo=[],sel=-1,pending=null,loaded=false,stash=null;
  const step=()=>{const d=kc.getDataList(),n=d.length;let m=Infinity;for(let i=Math.max(1,n-20);i<n;i++)m=Math.min(m,d[i].timestamp-d[i-1].timestamp);return m<Infinity?m:60000};
  const toIndex=t=>{const d=kc.getDataList(),n=d.length;
   if(t>d[n-1].timestamp)return n-1+Math.round((t-d[n-1].timestamp)/step());
@@ -149,7 +149,7 @@ async function initChart(){
   return i<0?d[0].timestamp+i*step():d[i].timestamp};
  const pts=o=>o.points.map(p=>({t:o.name==="horizontalStraightLine"||o.name==="zoneBand"?null:toTime(p),v:p.value}));
  const buttons=()=>{$("undo").disabled=!undo.length;$("redo").disabled=!redo.length};
- const save=()=>loaded?api("/api/drawings",items).catch(e=>say(e.message)):say("ยังโหลดเส้นเดิมไม่สำเร็จ จึงไม่เซฟ");
+ const save=()=>stash?null:loaded?api("/api/drawings",items).catch(e=>say(e.message)):say("ยังโหลดเส้นเดิมไม่สำเร็จ จึงไม่เซฟ");
  const options=(type,role)=>({name:type,mode:magMode(),styles:{line:{color:ROLE[role]||"#c9a7ff",size:2}},onRightClick:()=>true});
  function paintLock(){
   const b=$("lock"),picked=sel>=0&&!!items[sel],it=picked?items[sel]:items[items.length-1];
@@ -178,7 +178,13 @@ async function initChart(){
  const cancel=()=>{if(pending){kc.removeOverlay({id:pending});pending=null;hint="";pick();say("")}};
  const change=next=>{undo.push(items);if(undo.length>50)undo.shift();redo=[];items=next;sel=-1;render();save();buttons()};
  const travel=(from,to)=>{cancel();if(!from.length)return;to.push(items);items=from.pop();sel=-1;render();save();buttons()};
- const startTool=(type,role)=>{
+ window.gDrawSandbox=on=>{
+   if(on===!!stash)return;
+   cancel();$("tbox").hidden=true;$("tmain").classList.remove("on");
+   if(on){stash={items,undo,redo};items=[];undo=[];redo=[]}else{({items,undo,redo}=stash);stash=null}
+   sel=-1;buttons();paintLock();
+  };
+  const startTool=(type,role)=>{
   cancel();
   if(!kc.getDataList().length){say("รอกราฟโหลดก่อน");return}
   if(!S.lines){S.lines=1;apply()}
@@ -1259,11 +1265,12 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     selected = null;
     kc.removeOverlay({ groupId: 'replay' });
     window.gReplay = false;
+    window.gDrawSandbox(false);
     bar.hidden = true;
     picker(false);
     startPage.style.display = 'none';
     focus = null;
-    marks();
+    redraw();
     document.querySelector('.price').style.display = '';
     info.hidden = true;
     loading = picking = false;
@@ -1426,6 +1433,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     focus = null;
     startBalance = balance = parseFloat(cfg.bal) || 1000;
     window.gReplay = true;
+    window.gDrawSandbox(true);
     closeSheet();
     $('panel').hidden = true;
     $('menu').classList.remove('on');
@@ -1462,11 +1470,15 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
       playButton.onclick();
     }
   });
-  button(rows[1], 'วางแผน', () => {
+  button(rows[1], 'วาด', () => {
     if (busy()) return;
     pause();
+    if ($('tools').hidden) {
+      tell('เปิด "ปุ่มวาด" ในตั้งค่าก่อน');
+      return;
+    }
     tell('');
-    $('planbtn').click();
+    $('tmain').click();
   });
   const moreButton = button(rows[1], 'อื่นๆ', () => {
     rows[2].hidden = rows[3].hidden = !rows[2].hidden;
