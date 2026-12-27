@@ -116,6 +116,36 @@ function registerRuler(){
   shape("circle",3,({coordinates:c,overlay:o})=>c.length<2?[]:[{type:"circle",attrs:{x:c[0].x,y:c[0].y,r:Math.hypot(c[1].x-c[0].x,c[1].y-c[0].y)},styles:{style:"stroke",borderColor:ink(o),borderSize:o.styles?.line?.size||2}}]);
   shape("hray",2,({coordinates:c,bounding})=>c.length?[{type:"line",attrs:{coordinates:[c[0],{x:bounding.width,y:c[0].y}]}}]:[]);
   shape("note",2,({coordinates:c,overlay:o})=>c.length?[{...label(c[0].x,c[0].y-4,o.extendData||"ข้อความ",o),ignoreEvent:false}]:[]);
+  const neo=(c,o,w,full)=>{
+   if(c.length<2)return [];
+   const P=o.points,d=kc.getDataList(),a0=P[0].value,a1=P[1].value,A=Math.abs(a1-a0),up=a1>a0?1:-1;
+   const out=[{type:"line",attrs:{coordinates:c},styles:{style:"dashed"}}];
+   if(!A||!d.length)return out;
+   const yOf=v=>c[0].y+(v-a0)*(c[1].y-c[0].y)/(a1-a0),last=d[d.length-1].close;
+   const reach=(from,dir,base)=>{let m=0;for(let i=Math.max(0,Math.round(from)+1);i<d.length;i++)m=Math.max(m,dir>0?d[i].high-base:base-d[i].low);return m};
+   const txt=(x,y,text,align)=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align,baseline:"bottom"},styles:{color:"#10131a",backgroundColor:ink(o),size:11}});
+   const ray=(x,v,name,done)=>out.push({type:"line",attrs:{coordinates:[{x,y:yOf(v)},{x:w,y:yOf(v)}]},styles:{size:1}},
+    txt(w-2,yOf(v),name+" · "+v.toFixed(2)+(done?" ✓":" อีก "+Math.abs(v-last).toFixed(2)),"right"));
+   const pct=r=>(r*100).toFixed(1)+"%",kind=b=>b<.618?"Zigzag":b<=.8?"Weak B":b<=1?"Normal B":"Strong B";
+   if(!full){
+    const b=reach(P[1].dataIndex??d.length,-up,a1)/A;
+    [[.618,"Flat/Weak B"],[.8,"เกิน=Normal B"],[1,"เกิน=Strong B"],[1.236,"เกิน=โซน Running"]].forEach(([r,n])=>ray(c[1].x,a1-up*r*A,pct(r)+" "+n,b>=r));
+    out.push(txt(c[1].x,c[1].y,"B ย้อนสูงสุด "+pct(b)+" → "+kind(b),"center"));
+    return out;
+   }
+   if(c.length<3)return out;
+   out.push({type:"line",attrs:{coordinates:[c[1],c[2]]},styles:{style:"dashed"}});
+   const e=P[2].value,B=(a1-e)*up;
+   if(B<=0){out.push(txt(c[2].x,c[2].y,"จุดที่ 3 ต้องย้อนกลับจาก A","center"));return out}
+   const b=B/A,zz=b<.618,base=zz?A:B,m=reach(P[2].dataIndex??d.length,up,e)/base;
+   const R=zz?[[.618,"Normal ZZ"],[1.618,"เกิน=Elongated ZZ"]]:b<=.8?[[1,"B-failure"],[1.382,"เกิน=Elongated"]]:b<=1?[[1,"Common flat"],[1.382,"เกิน=Elongated"]]:b<=1.236?[[1,"Irregular"]]:[[1,"ถึง=ไม่ใช่ Running"]];
+   const now=zz?(m<.618?"Truncated ZZ":m<=1.618?"Normal ZZ":"Elongated ZZ"):b<=.8?(m<1?"Double failure":m<=1.382?"B-failure":"Elongated"):b<=1?(m<1?"C-failure":m<=1.382?"Common flat":"Elongated"):b<=1.236?(m<1?"Irregular failure":"Irregular"):(m<1?"Running":"ไม่ใช่ Running");
+   R.forEach(([r,n])=>ray(c[2].x,e+up*r*base,"C "+pct(r)+" "+n,m>=r));
+   out.push(txt(c[2].x,c[2].y,"B "+pct(b)+" "+kind(b)+" · C "+pct(m)+" "+(zz?"ของ A":"ของ B")+" → "+now,"center"));
+   return out;
+  };
+  shape("neoAB",3,({coordinates:c,overlay:o,bounding})=>neo(c,o,bounding.width,false));
+  shape("neoABC",4,({coordinates:c,overlay:o,bounding})=>neo(c,o,bounding.width,true));
   klinecharts.registerOverlay({name:"ruler",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c,overlay:o})=>{
    if(c.length<2)return [];
@@ -223,7 +253,7 @@ async function initChart(){
    pending=kc.createOverlay(Object.assign(options(type,role,st),{onDrawEnd:e=>{
    const made={type,role,pts:pts(e.overlay),...st},id=e.overlay.id;pending=null;hint="";pick();say(stash?"":"บันทึกแล้ว ✓");
    setTimeout(()=>{kc.removeOverlay({id});change([...items,made])},0);return false}}));
-  hint=/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
+  hint=type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const memo={},zf={};
  const off=(t,tz)=>{const h=Math.floor(t/36e5),k=tz+h;
@@ -1672,7 +1702,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
  const box=$("tbox"),grid=$("dgrid");document.body.append(box);
  const I={horizontalStraightLine:"M2 12h20",hray:"M5 12h17M5 10v4",segment:"M5 19L19 5",rayLine:"M4 20L22 2M9 15v.1",priceChannelLine:"M3 15L15 3M9 21L21 9",
   fibonacciLine:"M4 5h16M4 10h16M4 14h16M4 19h16",fibExt:"M4 9l6-5M4 13h16M4 17h16M4 21h16",elliott:"M2 19l5-8 4 4 5-10 6 6",waveABC:"M3 6l6 12 5-8 7 10",
-  waveWXY:"M3 7l6 10 6-7 6 9",waveWXYXZ:"M2 6l4 9 4-5 4 8 3-4 5 6",waveABCDE:"M2 4l5 16 5-13 4 10 4-6 2 3",path:"M3 18l6-7 5 4 7-10M15 5h6v6",
+  waveWXY:"M3 7l6 10 6-7 6 9",neoAB:"M3 4l8 14M11 9h10M11 13h10",neoABC:"M2 5l6 13 6-8M14 15h8M14 19h8",waveWXYXZ:"M2 6l4 9 4-5 4 8 3-4 5 6",waveABCDE:"M2 4l5 16 5-13 4 10 4-6 2 3",path:"M3 18l6-7 5 4 7-10M15 5h6v6",
   rect:"M4 6h16v12H4z",circle:"M12 3a9 9 0 100 18 9 9 0 100-18M12 12v.1",ruler:"M4 4h16v16H4zM12 17V7M9 10l3-3 3 3",note:"M5 5h14M12 5v14",
   stop:"M3 17h18M12 4v9M8 9l4 4 4-4",tp:"M3 19h18M12 15V4M8 8l4-4 4 4",sr:"M3 7h18M3 17h18",zone:"M3 8h18v8H3z"};
  let fav=["horizontalStraightLine","segment","fibonacciLine","elliott","rect"],tab="fav";
