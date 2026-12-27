@@ -1889,7 +1889,7 @@ function gSuper(kc){
       localStorage.gold_super=JSON.stringify(o);box.remove();apply()});
   };
   apply();
-  gSheet("RSI 14","RSI Div",srCfg,"gold_super",apply,open);
+  void("RSI 14","RSI Div",srCfg,"gold_super",apply,open);
 }
 
 /* YmlDeen Super Indicator, ported from Pine. CDC ActionZone part: (c) piriya33, Mozilla Public License 2.0 https://mozilla.org/MPL/2.0/ */
@@ -1990,7 +1990,7 @@ function gYml(kc){
     btn("ตกลง",()=>{const o={};read.forEach(f=>f(o));localStorage.gold_ymsuper=JSON.stringify(o);box.remove();apply()});
   };
   apply();
-  gSheet("MA 20","Super",ymCfg,"gold_ymsuper",apply,open);
+  void("MA 20","Super",ymCfg,"gold_ymsuper",apply,open);
 }
 
 function gSheet(near,label,cfg,key,apply,settings){
@@ -2003,3 +2003,16 @@ function gSheet(near,label,cfg,key,apply,settings){
   const paint=()=>{const on=cfg().show;main.style.borderColor=on?"#f2c14e":"";main.style.background=on?"#423c2c":""};
   document.addEventListener("click",()=>setTimeout(paint),true);paint();
 }
+
+function gMenu(){
+  [["RSI 14","RSI Div","gold_super","RSI ⚙"],["MA 20","Super","gold_ymsuper","Super ⚙"]].forEach(([near,label,key,gear])=>{
+    const all=[...document.querySelectorAll("button")],by=t=>all.find(b=>b.textContent.trim()===t),ref=by(near),set=by(gear);
+    if(!ref||!set||ref.parentElement.querySelector('[data-g="'+key+'"]'))return;
+    const read=()=>{try{return JSON.parse(localStorage[key])}catch(e){return{}}};
+    const add=(text,fn)=>{const b=document.createElement("button");b.type="button";b.className=ref.className;b.classList.remove("on","active","sel");b.dataset.g=key;b.textContent=text;b.onclick=fn;ref.parentElement.append(b);return b};
+    const main=add(label,()=>{const g=read();g.show=g.show===false;localStorage[key]=JSON.stringify(g);location.reload()});
+    if(read().show!==false){main.style.borderColor="\x23f2c14e";main.style.background="\x23423c2c"}
+    add("ตั้งค่า "+label,()=>set.click());
+  });
+}
+setInterval(gMenu,1000);
