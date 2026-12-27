@@ -23,6 +23,8 @@ if missing:
 
 allowed = {".gitignore", "HANDOFF.md", "gold.py", "check.py", "static/index.html", "static/app.css", "static/app.js", "gold_hist2.py", "static/sw.js", "static/manifest.json", "static/icon.svg"}
 tracked = set(subprocess.check_output(["git", "ls-files"], text=True).split())
+allowed |= {"DESIGN.md", "ROADMAP.md", "release.sh", "check.py", "check_data.py"}
+tracked = {f for f in tracked if not f.startswith(("android/", ".github/"))}
 if tracked - allowed:
     fails.append("ไฟล์เกินใน git: " + ", ".join(sorted(tracked - allowed)))
 

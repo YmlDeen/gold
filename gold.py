@@ -73,6 +73,48 @@ def get_json(url, headers=None):
         return json.load(r)
 
 
+def full_days(bars):
+    out = []
+    for b in bars:
+        if b["datetime"][5:10] in ("12-25", "01-01"):
+            continue
+        prev = sorted(float(x["high"]) - float(x["low"]) for x in out[-20:])
+        if len(prev) >= 10 and float(b["high"]) - float(b["low"]) < 0.25 * prev[len(prev) // 2]:
+            continue
+        out.append(b)
+    return out
+
+
+CSV_LOCK = threading.Lock()
+GAPS = {}
+
+
+def keep_history(tf, bars):
+    path = os.path.join(HOME_DIR, "history_utc", f"XAUUSD_{tf}.csv")
+    if tf in ("1week", "1month") or not os.path.exists(path):
+        return ""
+    cols = ("open", "high", "low", "close")
+    with CSV_LOCK:
+        with open(path, "rb") as f:
+            f.seek(max(0, os.path.getsize(path) - 400))
+            tail = f.read()
+        last = tail.decode().strip().splitlines()[-1].split(",")[0]
+        rows = [(str(datetime.fromisoformat(b["datetime"]) - timedelta(hours=7)), b) for b in bars[:-1]]
+        if not rows:
+            return ""
+        if rows[0][0] > last:
+            return f"ข้อมูลย้อนหลัง {tf} ขาดช่วงหลัง {last} UTC"
+        new = [[t] + [b[c] for c in cols] for t, b in rows if t > last]
+        if new:
+            if not os.path.exists(f"{path}.bak-patch1"):
+                shutil.copy(path, f"{path}.bak-patch1")
+            with open(path, "a", newline="", encoding="utf-8") as f:
+                if not tail.endswith(b"\n"):
+                    f.write("\r\n")
+                csv.writer(f).writerows(new)
+    return ""
+
+
 def summarize(values):
     today = datetime.now(timezone.utc).date().isoformat()
     bars = [b for b in values if b["datetime"][:10] <= today and date.fromisoformat(b["datetime"][:10]).weekday() < 5]
@@ -80,6 +122,7 @@ def summarize(values):
     closed = [b for b in bars if b["datetime"][:10] < today]
     if not closed:
         raise ValueError("ไม่มีข้อมูลย้อนหลัง")
+    closed = full_days(closed)
     periods = []
     for name, n in PERIODS:
         part = closed[-n:]
@@ -166,7 +209,7 @@ def intraday(tf, offline=False):
             return {"bars": bars}
         raise ValueError("TF นี้ยังไม่มีข้อมูลเก็บไว้ กดออนไลน์แล้วเปิดดู 1 ครั้ง")
     if tf in BARS and time.time() - BARS[tf][0] < TTL[tf]:
-        return {"bars": BARS[tf][1]}
+        return {"bars": BARS[tf][1], "gap": GAPS.get(tf, "")}
     try:
         key = config()["key"]
         if not key:
@@ -178,12 +221,32 @@ def intraday(tf, offline=False):
         bars = sorted(j["values"], key=lambda b: b["datetime"])
         BARS[tf] = (time.time(), bars)
         write_json(saved, bars)
-        return {"bars": bars}
+        try:
+            note = keep_history(tf, bars)
+        except Exception as e:
+            note = f"เก็บข้อมูลย้อนหลังไม่สำเร็จ ({e})"
+        GAPS[tf] = note
+        return {"bars": bars, "gap": note}
     except Exception as e:
         old = read_json(saved, None)
         if old:
             return {"bars": old, "warning": f"ใช้ข้อมูลเก่าถึง {old[-1]['datetime']} ({e})"}
         raise
+
+
+def log_diff(price, at):
+    got = BARS.get("1min")
+    if not got or time.time() - got[0] > 20 or time.time() - at > 60:
+        return
+    bar = got[1][-1]
+    path = os.path.join(HOME_DIR, "price_diff.csv")
+    new = not os.path.exists(path)
+    with open(path, "a", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["time", "gold_api", "twelve_close", "bar_time", "diff"])
+        close = float(bar["close"])
+        w.writerow([int(time.time()), price, close, bar["datetime"], round(price - close, 3)])
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -238,6 +301,10 @@ class Handler(BaseHTTPRequestHandler):
                         at = min(at, last["time"])
                     data = {"price": price, "time": at}
                     write_json(PRICE, data)
+                    try:
+                        log_diff(price, at)
+                    except Exception:
+                        pass
                     self.send(data)
             elif path == "/api/history":
                 data = history("force=1" in query, offline)

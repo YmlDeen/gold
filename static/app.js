@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),F=["bal","risk","buf","offset","levels"];
 const COL=["#ffdde4","#dcecff","#dff5e3","#efe2fb","#ffe8d4"];
 let offset=0,now=0,hist=null,mine="",view="15min",intra={},kc=null,shown="",lastTs=0,off=true,showZone=true,found=[],groups=[],cfg={},redraw=()=>{},picked=null;
 function zones(){
- if(!hist||!now||!kc)return;
+ if(!hist||!now||!kc||window.gReplay)return;
  const a=[],add=(p,n)=>a.push({p,n});
  hist.periods.forEach(x=>{add(x.high+offset,"สูงสุด "+x.name);add(x.low+offset,"ต่ำสุด "+x.name)});
  const y=hist.periods[0],P=(y.high+y.low+y.close)/3;
@@ -73,16 +73,16 @@ const closed=t=>{const day=t.getUTCDay(),h=t.getUTCHours(),md=t.toISOString().sl
 const holiday=t=>{const md=t.toISOString().slice(5,10);return t.getUTCDay()===6||md==="12-25"||md==="01-01"||(md==="12-24"&&t.getUTCHours()>=19)};
 const ts=d=>Date.parse((d.length>10?d.replace(" ","T"):d+"T00:00:00")+"+07:00");
 async function loadBars(){
- const v=view;if(!kc||document.hidden)return;
+ const v=view;if(!kc||document.hidden||window.gReplay)return;
  try{
-  let raw;
-  if(isNaN(v)){const r=await api("/api/bars?tf="+v);if(r.warning)say(r.warning);raw=r.bars}else{if(!hist)return;raw=hist.bars}
-  if(v!==view)return;
+  let raw,warn="";
+  if(isNaN(v)){const r=await api("/api/bars?tf="+v);warn=r.warning||r.gap||"";raw=r.bars}else{if(!hist)return;raw=hist.bars}
+  if(v!==view||window.gReplay)return;
   const d=raw.map(b=>({timestamp:ts(b.datetime),open:+b.open+offset,high:+b.high+offset,low:+b.low+offset,close:+b.close+offset})).filter(x=>{
    return !/(min|[0-9]h)$/.test(v)||!closed(new Date(x.timestamp))||(x.high-x.low>=3&&!holiday(new Date(x.timestamp)))});
   const key=v+"|"+offset+"|"+off;
   if(shown!==key){kc.applyNewData(d);shown=key;redraw()}else d.filter(x=>x.timestamp>=lastTs).forEach(x=>kc.updateData(x));
-  lastTs=d[d.length-1].timestamp;tick();say("")
+  lastTs=d[d.length-1].timestamp;tick();say(warn)
  }catch(e){say(e.message)}
 }
 async function older({type,data,callback}){
@@ -276,7 +276,7 @@ async function initChart(){
   if(!free||pending||e.touches.length!==1||!$("chart").contains(e.target)||e.target.closest("#tools")||onAxis(e.touches[0]))return;
   pan={p:ev(e.touches[0]),t:Date.now(),go:false}},{capture:true,passive:true});
  window.addEventListener("touchmove",e=>{
-  if(!pan)return;
+  if(!pan||window.gGrab)return;
   if(e.touches.length!==1){pan=null;return}
   const q=ev(e.touches[0]);
   if(!pan.go){
@@ -357,7 +357,7 @@ async function history(force){
  catch(e){say(e.message)}
 }
 function tick(){
- if(!kc||!now||off||closed(new Date()))return;
+ if(!kc||!now||off||window.gReplay||closed(new Date()))return;
  const l=kc.getDataList(),b=l[l.length-1];if(!b)return;
  const step=isNaN(view)?{"1min":60,"5min":300,"15min":900,"30min":1800,"1h":3600,"4h":14400,"1day":86400,"1week":604800,"1month":2678400}[view]:86400;
  const age=priceAt*1000-b.timestamp;
@@ -771,4 +771,828 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     box.style.opacity = 0;
     setTimeout(() => box.remove(), 400);
   }, 1200);
+})();
+
+/* easy-drag */
+;(() => {
+  if (!kc) return;
+  const REACH = 24;
+  const ids = new Set();
+  const make = kc.createOverlay.bind(kc);
+  kc.createOverlay = (conf, pane) => {
+    const id = make(conf, pane);
+    [].concat(id).forEach(x => x && ids.add(x));
+    return id;
+  };
+
+  const overlays = () => {
+    const out = [];
+    ids.forEach(id => {
+      const o = kc.getOverlayById(id);
+      if (o) out.push(o);
+      else ids.delete(id);
+    });
+    return out;
+  };
+
+  const flat = ['horizontalStraightLine', 'planLine', 'zoneBand'];
+
+  const find = (x, y) => {
+    const list = overlays();
+    if (list.some(o => o.currentStep !== undefined && o.currentStep !== -1)) return null;
+    let best = null;
+    const offer = (d, tx, ty, rank) => {
+      if (d > REACH) return;
+      if (!best || rank < best.rank || (rank === best.rank && d < best.d)) best = { d, x: tx, y: ty, rank };
+    };
+    list.forEach(o => {
+      if (o.lock || o.visible === false) return;
+      const points = o.points.map(p => kc.convertToPixel(p, { paneId: 'candle_pane', absolute: true }));
+      if (flat.includes(o.name)) {
+        points.forEach(p => offer(Math.abs(p.y - y), x, p.y, 1));
+        return;
+      }
+      points.forEach(p => offer(Math.hypot(p.x - x, p.y - y), p.x, p.y, 0));
+      const pairs = points.slice(1).map((p, i) => [points[i], p]);
+      if (o.name === 'rect' && points.length === 2) {
+        const [a, b] = points;
+        pairs.length = 0;
+        pairs.push([a, { x: b.x, y: a.y }], [{ x: b.x, y: a.y }, b], [b, { x: a.x, y: b.y }], [{ x: a.x, y: b.y }, a]);
+      }
+      pairs.forEach(([a, b]) => {
+        let dx = b.x - a.x, dy = b.y - a.y;
+        const length = dx * dx + dy * dy;
+        if (!length) return;
+        let k = ((x - a.x) * dx + (y - a.y) * dy) / length;
+        k = o.name === 'rayLine' ? Math.max(0, k) : Math.max(0, Math.min(1, k));
+        const tx = a.x + k * dx, ty = a.y + k * dy;
+        offer(Math.hypot(tx - x, ty - y), tx, ty, 1);
+      });
+    });
+    return best;
+  };
+
+  const chart = $('chart');
+  let grab = null;
+
+  const at = t => {
+    const r = chart.getBoundingClientRect();
+    return { x: t.clientX - r.left, y: t.clientY - r.top, pageX: t.pageX, pageY: t.pageY };
+  };
+  const shifted = q => ({ x: q.x + grab.dx, y: q.y + grab.dy, pageX: q.pageX + grab.dx, pageY: q.pageY + grab.dy });
+  const block = e => {
+    e.stopImmediatePropagation();
+    if (e.cancelable) e.preventDefault();
+  };
+  const release = q => {
+    const end = shifted(q);
+    if (kc._chartEvent.mouseUpEvent) kc._chartEvent.mouseUpEvent(end);
+    if (!grab.moved && kc._chartEvent.mouseClickEvent) kc._chartEvent.mouseClickEvent(end);
+    grab = null;
+    window.gGrab = false;
+  };
+
+  window.addEventListener('touchstart', e => {
+    if (grab || e.touches.length !== 1 || !chart.contains(e.target) || e.target.closest('#tools')) return;
+    const q = at(e.touches[0]);
+    const main = kc.getDom('candle_pane', 'main');
+    if (!main || e.touches[0].clientX > main.getBoundingClientRect().right) return;
+    const hit = find(q.x, q.y);
+    if (!hit) return;
+    grab = { dx: hit.x - q.x, dy: hit.y - q.y, start: q, last: q, moved: false };
+    window.gGrab = true;
+    block(e);
+    kc._chartEvent.mouseDownEvent(shifted(q));
+  }, { capture: true, passive: false });
+
+  window.addEventListener('touchmove', e => {
+    if (!grab) return;
+    block(e);
+    const q = at(e.touches[0]);
+    grab.last = q;
+    if (!grab.moved && Math.hypot(q.x - grab.start.x, q.y - grab.start.y) < 4) return;
+    grab.moved = true;
+    kc._chartEvent.pressedMouseMoveEvent(shifted(q));
+  }, { capture: true, passive: false });
+
+  ['touchend', 'touchcancel'].forEach(name => window.addEventListener(name, e => {
+    if (!grab) return;
+    block(e);
+    release(grab.last);
+  }, { capture: true, passive: false }));
+})();
+
+/* bar-replay */
+;(() => {
+  const el = (tag, css, parent) => {
+    const e = document.createElement(tag);
+    if (css) e.style.cssText = css;
+    if (parent) parent.append(e);
+    return e;
+  };
+  const button = (parent, text, fn) => {
+    const b = el('button', '', parent);
+    b.textContent = text;
+    b.onclick = fn;
+    return b;
+  };
+  const bar = el('div', 'display:flex;flex-direction:column;gap:5px;max-height:52vh;overflow:auto;flex-shrink:0');
+  bar.hidden = true;
+  const info = el('div', 'font-size:13px;text-align:center;color:#f2c14e;white-space:pre-line', bar);
+  const list = el('div', 'display:flex;flex-direction:column;gap:4px;max-height:100px;overflow:auto;flex-shrink:0', bar);
+  const hint = el('div', 'font-size:13px;text-align:center;color:#f2c14e;min-height:18px;flex-shrink:0', bar);
+  const tell = text => { hint.textContent = text; };
+  const rows = [0, 1, 2, 3].map(() => {
+    const r = el('div', 'flex-shrink:0', bar);
+    r.className = 'seg';
+    return r;
+  });
+  $('home').insertBefore(bar, $('tfbar'));
+  info.style.cssText += ';flex:1;text-align:left;font-size:12px';
+  info.hidden = true;
+  $('mode').before(info);
+
+  const SPEEDS = [[1000, '1x'], [400, '2.5x'], [150, '7x']];
+  const SPREADS = [0, 0.2, 0.5];
+  let data = [], i = 0, timer = null, speed = 0, spread = 1;
+  let orders = [], trades = [], selected = null, serial = 0;
+  let lot = 0.01, auto = false, waiting = false, balance = 1000, startBalance = 1000;
+
+  let history = [], session = [], showAll = false, focus = null, note = '';
+  try { history = JSON.parse(localStorage.gold_trades) || []; } catch (e) {}
+  const saveHistory = () => {
+    try { localStorage.gold_trades = JSON.stringify(history.slice(-300)); } catch (e) {}
+  };
+  const BLUE = '#2f86ff', RED = '#ef5350';
+
+  klinecharts.registerOverlay({
+    name: 'tradeMark', totalStep: 3, needDefaultPointFigure: false, needDefaultXAxisFigure: false, needDefaultYAxisFigure: false,
+    createPointFigures: ({ coordinates: c, overlay: o }) => {
+      if (!c.length) return [];
+      const buy = o.extendData.buy;
+      const arrow = (p, up) => {
+        const d = up ? 1 : -1;
+        const pts = [[0, 0], [8, 8], [4, 8], [4, 15], [-4, 15], [-4, 8], [-8, 8]];
+        return {
+          type: 'polygon', ignoreEvent: true,
+          attrs: { coordinates: pts.map(q => ({ x: p.x + q[0], y: p.y + d * q[1] })) },
+          styles: { style: 'stroke_fill', color: up ? BLUE : RED, borderColor: '#fff', borderSize: 1 }
+        };
+      };
+      const out = [];
+      if (c.length > 1) {
+        out.push({ type: 'line', ignoreEvent: true, attrs: { coordinates: [c[0], c[1]] }, styles: { style: 'dashed', dashedValue: [4, 4], color: buy ? BLUE : RED } });
+        out.push(arrow(c[1], !buy));
+      }
+      out.push(arrow(c[0], buy));
+      return out;
+    }
+  });
+
+  const mark = (t, open) => kc.createOverlay({
+    name: 'tradeMark', groupId: 'marks', lock: true, extendData: { buy: t.buy },
+    points: open ? [{ timestamp: t.te, value: t.e }] : [{ timestamp: t.te, value: t.e }, { timestamp: t.tx, value: t.x }]
+  });
+
+  const marks = () => {
+    if (!kc) return;
+    kc.removeOverlay({ groupId: 'marks' });
+    const d = kc.getDataList();
+    if (!d.length) return;
+    const first = d[0].timestamp, last = window.gReplay ? clock : d[d.length - 1].timestamp + 1;
+    const inside = t => t.te >= first && t.te < last;
+    if (window.gReplay) {
+      session.filter(t => inside(t) && t.tx < last).forEach(t => mark(t));
+      orders.filter(o => !o.pending).forEach(o => mark(o, true));
+    } else {
+      (focus ? [focus] : showAll ? history : []).filter(inside).forEach(t => mark(t));
+    }
+  };
+
+  const STEP = { '1min': 60, '5min': 300, '15min': 900, '30min': 1800, '1h': 3600, '4h': 14400, '132': 86400, '1week': 604800, '1month': 2678400, '3month': 7948800, '6month': 15811200, '12month': 31622400 };
+  const stepOf = v => STEP[v] * 1000;
+  let tf = '15min', clock = 0, loading = false, picking = false, token = 0;
+  const busy = () => loading || picking;
+
+  const unique = list => [...new Map(list.map(b => [b.timestamp, b])).values()].sort((a, b) => a.timestamp - b.timestamp);
+
+  const fetchAt = async (v, at, ahead = 200 * stepOf(v)) => {
+    const name = v === '132' ? '1day' : v;
+    const shape = raw => raw.map(b => ({ timestamp: ts(b.datetime), open: +b.open + offset, high: +b.high + offset, low: +b.low + offset, close: +b.close + offset }))
+      .filter(x => !/(min|[0-9]h)$/.test(v) || !closed(new Date(x.timestamp)) || (x.high - x.low >= 3 && !holiday(new Date(x.timestamp))));
+    let old = [], recent = [];
+    if (!/^(3|6|12)month$/.test(v)) {
+      const before = new Date(at + ahead + 25200000).toISOString().slice(0, 19).replace('T', ' ');
+      try { old = shape((await api('/api/old?tf=' + name + '&before=' + encodeURIComponent(before))).bars); } catch (e) {}
+    }
+    try {
+      recent = shape(v === '132' ? (hist ? hist.bars : []) : (await api('/api/bars?tf=' + v + '&offline=1')).bars);
+    } catch (e) {}
+    old = unique(old);
+    recent = unique(recent);
+    if (!old.length) return recent;
+    if (recent.length && old[old.length - 1].timestamp >= recent[0].timestamp) return unique([...old, ...recent]);
+    return old;
+  };
+
+  const SINCE = { '1min': '2026-09-29', '5min': '2026-06-29', '15min': '2023-12-29', '30min': '2020-01-24', '1h': '2020-01-24', '4h': '2020-01-24', '132': '1970-01-05', '1week': '1970-01-05', '1month': '1970-01-01' };
+  let extending = false;
+
+  const extend = async () => {
+    if (extending || !SINCE[tf]) return;
+    extending = true;
+    const mine = token, v = tf;
+    try {
+      const lastTime = data[data.length - 1].timestamp;
+      for (let n = 1; n <= 8; n++) {
+        const fresh = await fetchAt(v, lastTime, n * 1500 * stepOf(v));
+        if (mine !== token || v !== tf || !window.gReplay || data[data.length - 1].timestamp !== lastTime) break;
+        const more = fresh.filter(x => x.timestamp > lastTime);
+        if (more.length) {
+          data = data.concat(more);
+          break;
+        }
+      }
+    } finally {
+      extending = false;
+    }
+  };
+
+  const close = () => data[i - 1].close;
+  const dirOf = o => o.buy ? 1 : -1;
+  const exitPrice = (o, price) => price + (o.buy ? 0 : SPREADS[spread]);
+  const profit = (o, price, size) => (price - o.e) * dirOf(o) * size * 100;
+  const live = () => orders.filter(o => !o.pending);
+  const floating = () => live().reduce((a, o) => a + profit(o, exitPrice(o, close()), o.lot), 0);
+  const money = v => (v >= 0 ? '+$' : '-$') + Math.abs(v).toFixed(2);
+
+  const settle = (o, price, size) => {
+    const pl = profit(o, price, size);
+    balance += pl;
+    trades.push(pl);
+    const record = { buy: o.buy, lot: size, e: o.e, x: price, te: o.te, tx: data[i - 1].timestamp, pl, tf: view };
+    history.push(record);
+    session.push(record);
+    saveHistory();
+    o.lot = Math.round((o.lot - size) * 100) / 100;
+    if (o.lot < 0.01) {
+      orders = orders.filter(x => x !== o);
+      if (selected === o) selected = orders[orders.length - 1] || null;
+    }
+  };
+
+  const lines = () => {
+    kc.removeOverlay({ groupId: 'replay' });
+    const line = (o, key, name, color, movable) => {
+      const conf = {
+        name: 'planLine', groupId: 'replay', extendData: '#' + o.id + ' ' + name, lock: !movable,
+        points: [{ value: o[key] }], styles: { line: { color, size: movable ? 2 : 1 } },
+        onRightClick: () => true,
+        onSelected: () => false
+      };
+      if (movable) {
+        conf.onPressedMoveStart = () => { pause(); return false; };
+        conf.onPressedMoveEnd = e => {
+          const value = e.overlay.points[0].value;
+          setTimeout(() => move(o, key, value), 0);
+          return false;
+        };
+      }
+      kc.createOverlay(conf);
+    };
+    orders.forEach(o => {
+      const on = o === selected;
+      line(o, 'e', (o.pending ? 'รอ ' : '') + (o.buy ? 'BUY' : 'SELL'), '#6d4fc2', on && o.pending);
+      if (!on) return;
+      line(o, 's', 'SL', '#b3261e', true);
+      line(o, 't', 'TP', '#0b7a75', true);
+    });
+    marks();
+  };
+
+  const move = (o, key, value) => {
+    if (!orders.includes(o)) return;
+    if (key === 'e') {
+      const shift = value - o.e;
+      o.e = value;
+      o.s += shift;
+      o.t += shift;
+      o.up = value > close();
+    } else {
+      const base = o.pending ? o.e : close();
+      const side = (value - base) * dirOf(o);
+      if (key === 's' ? side < 0 : side > 0) o[key] = value;
+      else tell(key === 's' ? 'SL ต้องอยู่ฝั่งขาดทุน' : 'TP ต้องอยู่ฝั่งกำไร');
+    }
+    lines();
+    paint();
+  };
+
+  const paint = () => {
+    const f = floating();
+    info.textContent = 'ทุน $' + balance.toFixed(2) + ' · ลอย ' + money(f) + '\n' + new Date(data[i - 1].timestamp).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    if (note) {
+      tell(note);
+      note = '';
+    }
+    sellButton.textContent = 'SELL ' + close().toFixed(2);
+    buyButton.textContent = 'BUY ' + (close() + SPREADS[spread]).toFixed(2);
+    list.textContent = '';
+    orders.forEach(o => {
+      const row = el('div', 'display:flex;gap:4px;flex-shrink:0', list);
+      const pl = o.pending ? 0 : profit(o, exitPrice(o, close()), o.lot);
+      const b = button(row, '#' + o.id + (o.buy ? ' BUY ' : ' SELL ') + o.lot.toFixed(2) + ' @' + o.e.toFixed(2) + ' · ' + (o.pending ? 'รอราคา' : money(pl)), () => {
+        selected = o;
+        lines();
+        paint();
+      });
+      b.style.cssText = 'flex:1;min-height:44px;font-size:12px;color:' + (o.pending ? '#9aa3b8' : pl >= 0 ? '#2dc08e' : '#f92855') + (o === selected ? ';box-shadow:inset 0 0 0 1px #f2c14e' : '');
+      if (!o.pending && o.lot >= 0.02) {
+        button(row, '½', () => {
+          settle(o, exitPrice(o, close()), Math.floor(o.lot * 50) / 100);
+          lines();
+          paint();
+        }).style.cssText = 'width:44px;min-height:44px';
+      }
+      button(row, '✕', () => {
+        if (o.pending) {
+          orders = orders.filter(x => x !== o);
+          if (selected === o) selected = orders[orders.length - 1] || null;
+        } else settle(o, exitPrice(o, close()), o.lot);
+        lines();
+        paint();
+      }).style.cssText = 'width:44px;min-height:44px';
+    });
+    lotButton.textContent = auto ? 'lot ตามเสี่ยง' : 'lot ' + lot.toFixed(2);
+    spreadButton.textContent = 'spread ' + SPREADS[spread];
+    waitButton.classList.toggle('on', waiting);
+  };
+
+  const pause = () => {
+    clearInterval(timer);
+    timer = null;
+    playButton.textContent = '▶';
+  };
+
+  const next = () => {
+    if (busy()) return;
+    if (data.length - i < 50) extend();
+    if (i >= data.length) {
+      if (extending) return;
+      pause();
+      tell('หมดข้อมูลแล้ว');
+      return;
+    }
+    const c = data[i++];
+    clock = Math.max(clock, c.timestamp + stepOf(tf));
+    kc.updateData(c);
+    let changed = false;
+    orders.slice().forEach(o => {
+      let fresh = false;
+      if (o.pending) {
+        if (!(o.up ? c.high >= o.e : c.low <= o.e)) return;
+        const fill = o.up ? Math.max(c.open, o.e) : Math.min(c.open, o.e);
+        const shift = fill - o.e;
+        o.e = fill;
+        o.s += shift;
+        o.t += shift;
+        o.pending = false;
+        o.te = c.timestamp;
+        fresh = changed = true;
+      }
+      const ask = o.buy ? 0 : SPREADS[spread];
+      const sl = o.buy ? c.low <= o.s : c.high + ask >= o.s;
+      const tp = !fresh && (o.buy ? c.high >= o.t : c.low + ask <= o.t);
+      if (sl) {
+        const price = fresh ? o.s : o.buy ? Math.min(c.open, o.s) : Math.max(c.open + ask, o.s);
+        note = '#' + o.id + ' ชน SL';
+        settle(o, price, o.lot);
+        changed = true;
+      } else if (tp) {
+        const price = o.buy ? Math.max(c.open, o.t) : Math.min(c.open + ask, o.t);
+        note = '#' + o.id + ' ชน TP';
+        settle(o, price, o.lot);
+        changed = true;
+      }
+    });
+    if (changed) lines();
+    paint();
+  };
+
+  const trade = buy => {
+    if (busy()) return;
+    const d = buy ? 1 : -1;
+    const a = atrOf(data.slice(0, i), i - 1) || 5;
+    const e = waiting ? close() - d * a : close() + (buy ? SPREADS[spread] : 0);
+    let size = lot;
+    if (auto) {
+      const risk = balance * (parseFloat(cfg.risk) || 1) / 100;
+      size = Math.floor(risk / (2 * a * 100) * 100) / 100;
+      if (size < 0.01) {
+        tell('ทุนไม่พอสำหรับ 0.01 lot ตาม % เสี่ยง');
+        return;
+      }
+    }
+    const o = { id: ++serial, buy, e, s: e - d * 2 * a, t: e + d * 4 * a, lot: size, pending: waiting, up: e > close(), te: data[i - 1].timestamp };
+    orders.push(o);
+    selected = o;
+    waiting = false;
+    lines();
+    paint();
+  };
+
+  const closeAll = () => {
+    live().forEach(o => settle(o, exitPrice(o, close()), o.lot));
+    orders = [];
+    selected = null;
+    lines();
+  };
+
+  const report = save => {
+    const wins = trades.filter(v => v > 0), losses = trades.filter(v => v <= 0);
+    const sum = a => a.reduce((x, y) => x + y, 0);
+    let peak = startBalance, equity = startBalance, drop = 0;
+    trades.forEach(v => {
+      equity += v;
+      peak = Math.max(peak, equity);
+      drop = Math.max(drop, peak - equity);
+    });
+    let past = [];
+    try { past = JSON.parse(localStorage.gold_replay) || []; } catch (e) {}
+    sheet('สรุปรอบซ้อม', [
+      ['กำไรสุทธิ', money(sum(trades))],
+      ['จำนวนครั้งที่ปิด', String(trades.length)],
+      ['Win rate', trades.length ? Math.round(wins.length / trades.length * 100) + '%' : '-'],
+      ['กำไรเฉลี่ย', wins.length ? money(sum(wins) / wins.length) : '-'],
+      ['ขาดทุนเฉลี่ย', losses.length ? money(sum(losses) / losses.length) : '-'],
+      ['Profit factor', sum(losses) < 0 ? (sum(wins) / -sum(losses)).toFixed(2) : '-'],
+      ['ติดลบสูงสุดจากยอดพีค', '$' + drop.toFixed(2)]
+    ], past.length ? ['รอบก่อน: ' + past.slice(-5).map(money).join(' , ')] : [], [['ปิด', closeSheet]]);
+    if (!save) return;
+    try { localStorage.gold_replay = JSON.stringify([...past, sum(trades)].slice(-20)); } catch (e) {}
+  };
+
+  function stop() {
+    if (!window.gReplay) return;
+    pause();
+    orders = [];
+    selected = null;
+    kc.removeOverlay({ groupId: 'replay' });
+    window.gReplay = false;
+    bar.hidden = true;
+    picker(false);
+    startPage.style.display = 'none';
+    focus = null;
+    marks();
+    document.querySelector('.price').style.display = '';
+    info.hidden = true;
+    loading = picking = false;
+    token++;
+    shown = '';
+    zones();
+  }
+
+  const exit = () => {
+    closeAll();
+    stop();
+    loadBars();
+    if (trades.length) report(true);
+    trades = [];
+  };
+
+  const jump = at => {
+    pause();
+    data = unique(data);
+    i = Math.min(data.length, Math.max(1, at));
+    clock = data[i - 1].timestamp + stepOf(tf);
+    kc.applyNewData(data.slice(0, i), false);
+    redraw();
+    lines();
+    paint();
+  };
+
+  const switchTf = async v => {
+    if (v === tf) return;
+    pause();
+    const mine = ++token, from = tf;
+    loading = true;
+    tell('กำลังโหลด...');
+    const fresh = await fetchAt(v, clock);
+    if (mine !== token || !window.gReplay) return;
+    loading = false;
+    let k = 0;
+    while (k < fresh.length && fresh[k].timestamp + stepOf(v) <= clock) k++;
+    if (k < 30 || fresh[fresh.length - 1].timestamp + 345600000 + stepOf(v) < clock) {
+      tell('TF นี้ไม่มีข้อมูลช่วงเวลานี้');
+      const tab = document.querySelector('[data-v="' + from + '"]');
+      if (tab) tab.click();
+      return;
+    }
+    const parts = unique(data.slice(0, i)).filter(x => fresh[k] && x.timestamp >= fresh[k].timestamp && x.timestamp < clock);
+    if (parts.length) {
+      fresh.splice(k, 0, {
+        timestamp: fresh[k].timestamp, open: parts[0].open, close: parts[parts.length - 1].close,
+        high: Math.max(...parts.map(x => x.high)), low: Math.min(...parts.map(x => x.low))
+      });
+      k++;
+    }
+    tf = v;
+    data = fresh;
+    i = k;
+    kc.applyNewData(data.slice(0, i), false);
+    redraw();
+    lines();
+    paint();
+    tell('');
+  };
+
+  const goDate = async value => {
+    const at = Date.parse(value + ':00+07:00');
+    if (!at) {
+      tell('เลือกวันเวลาก่อน');
+      return false;
+    }
+    if (orders.length) {
+      tell('ปิดไม้ก่อน');
+      return false;
+    }
+    pause();
+    const mine = ++token;
+    loading = true;
+    picking = false;
+    tell('กำลังโหลด...');
+    const fresh = await fetchAt(tf, at);
+    if (mine !== token || !window.gReplay) return;
+    loading = false;
+    const k = fresh.filter(x => x.timestamp <= at).length;
+    if (k < 30 || at - fresh[k - 1].timestamp > 345600000 + stepOf(tf)) {
+      tell('ไม่มีข้อมูลช่วงนั้น');
+      return false;
+    }
+    data = fresh;
+    note = '';
+    session = [];
+    jump(k);
+    tell('');
+    return true;
+  };
+
+  const randomStart = async () => {
+    picker(false);
+    note = '';
+    if (!SINCE[tf]) {
+      jump(30 + Math.floor(Math.random() * Math.max(1, data.length - 90)));
+      return;
+    }
+    const from = Date.parse(SINCE[tf] + 'T00:00:00+07:00') + 200 * stepOf(tf);
+    const to = Date.now() - 500 * stepOf(tf);
+    for (let n = 0; n < 5 && window.gReplay; n++) {
+      const at = from + Math.random() * Math.max(0, to - from);
+      if (await goDate(new Date(at + 25200000).toISOString().slice(0, 16))) return;
+    }
+  };
+
+  const pick = () => {
+    if (orders.length) {
+      tell('ปิดไม้ก่อน');
+      return;
+    }
+    if (loading) return;
+    pause();
+    data = unique(data);
+    kc.applyNewData(data, false);
+    kc.setBarSpace(8);
+    redraw();
+    picker(true);
+  };
+
+  let tap = null;
+  $('chart').addEventListener('pointerdown', e => { tap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+  $('chart').addEventListener('pointerup', e => {
+    if (!window.gReplay || !picking || !tap) return;
+    if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10 || Date.now() - tap.t > 600) return;
+    const rect = kc.getDom('candle_pane', 'main').getBoundingClientRect();
+    if (e.clientX > rect.right || e.clientY > rect.bottom) return;
+    const found = kc.convertFromPixel([{ x: e.clientX - rect.left, y: e.clientY - rect.top }], { paneId: 'candle_pane' });
+    const index = (Array.isArray(found) ? found[0] : found).dataIndex;
+    if (index === undefined) return;
+    picker(false);
+    note = '';
+    session = [];
+    jump(Math.max(30, Math.min(data.length, index + 1)));
+    tell('');
+  }, true);
+
+  const start = () => {
+    stop();
+    const all = kc ? kc.getDataList().slice() : [];
+    if (all.length < 60) {
+      tell('แท่งกราฟยังไม่พอ');
+      return;
+    }
+    const right = kc.getVisibleRange ? kc.getVisibleRange().to : all.length;
+    data = all;
+    tf = view;
+    loading = picking = false;
+    token++;
+    orders = [];
+    trades = [];
+    selected = null;
+    serial = 0;
+    waiting = false;
+    session = [];
+    note = '';
+    focus = null;
+    startBalance = balance = parseFloat(cfg.bal) || 1000;
+    window.gReplay = true;
+    closeSheet();
+    $('panel').hidden = true;
+    $('menu').classList.remove('on');
+    kc.removeOverlay({ groupId: 'zone' });
+    document.querySelector('.price').style.display = 'none';
+    info.hidden = false;
+    bar.hidden = false;
+    jump(right < all.length - 1 ? Math.max(30, right) : Math.max(30, all.length - 100));
+  };
+
+  const sellButton = button(rows[0], 'SELL', () => trade(false));
+  button(rows[0], '−', () => { auto = false; lot = Math.max(0.01, Math.round((lot - 0.01) * 100) / 100); paint(); });
+  const lotButton = button(rows[0], 'lot 0.01', () => { auto = !auto; paint(); });
+  button(rows[0], '+', () => { auto = false; lot = Math.round((lot + 0.01) * 100) / 100; paint(); });
+  const buyButton = button(rows[0], 'BUY', () => trade(true));
+  sellButton.style.cssText = 'flex:2;background:#ef5350;color:#fff';
+  buyButton.style.cssText = 'flex:2;background:#2f86ff;color:#fff';
+
+  const playButton = button(rows[1], '▶', () => {
+    if (timer) {
+      pause();
+      return;
+    }
+    tell('');
+    playButton.textContent = '⏸';
+    timer = setInterval(next, SPEEDS[speed][0]);
+  });
+  button(rows[1], '+1', () => { pause(); tell(''); next(); });
+  const speedButton = button(rows[1], '1x', () => {
+    speed = (speed + 1) % SPEEDS.length;
+    speedButton.textContent = SPEEDS[speed][1];
+    if (timer) {
+      pause();
+      playButton.onclick();
+    }
+  });
+  button(rows[1], 'จุดเริ่ม', () => openStart());
+  const moreButton = button(rows[1], 'อื่นๆ', () => {
+    rows[2].hidden = rows[3].hidden = !rows[2].hidden;
+    moreButton.classList.toggle('on', !rows[2].hidden);
+  });
+  button(rows[1], 'ออก', exit);
+
+  const waitButton = button(rows[2], 'ตั้งรอ', () => {
+    waiting = !waiting;
+    tell(waiting ? 'กด BUY หรือ SELL แล้วลากเส้นไปราคาที่ต้องการ' : '');
+    paint();
+  });
+  button(rows[2], 'คุ้มทุน', () => {
+    const o = selected;
+    if (!o || o.pending) {
+      tell('เลือกไม้ที่ถืออยู่ก่อน');
+      return;
+    }
+    move(o, 's', o.e);
+  });
+  button(rows[2], 'ปิดหมด', () => { closeAll(); paint(); });
+  const spreadButton = button(rows[3], 'spread 0.2', () => { spread = (spread + 1) % SPREADS.length; paint(); });
+  button(rows[3], 'ประวัติ', () => { pause(); openHistory(); });
+  rows[2].hidden = rows[3].hidden = true;
+
+  const banner = el('div', 'flex-shrink:0', bar);
+  banner.className = 'seg';
+  banner.hidden = true;
+
+  const picker = on => {
+    picking = on;
+    banner.hidden = !on;
+    list.hidden = rows[0].hidden = rows[1].hidden = on;
+    rows[2].hidden = rows[3].hidden = true;
+    moreButton.classList.toggle('on', false);
+    tell(on ? 'เลื่อนกราฟ แล้วแตะแท่งที่จะเริ่ม' : '');
+  };
+  button(banner, 'ยกเลิก', () => {
+    picker(false);
+    jump(i);
+  });
+
+  const startPage = el('div', 'position:fixed;left:0;right:0;bottom:0;z-index:40;background:#161a23;border-radius:16px 16px 0 0;padding:14px;display:none;flex-direction:column;gap:8px', document.body);
+  const closeStart = () => { startPage.style.display = 'none'; };
+  el('div', 'font-size:18px;font-weight:600', startPage).textContent = 'เริ่มย้อนจากตรงไหน';
+  button(startPage, 'แตะเลือกจากกราฟ', () => { closeStart(); pick(); });
+  button(startPage, 'สุ่มจากประวัติทั้งหมด', () => { closeStart(); randomStart(); });
+  el('div', 'font-size:13px;color:#9aa3b8', startPage).textContent = 'หรือระบุวันเวลา (เวลาไทย)';
+  const dateInput = el('input', 'width:100%;min-height:48px;font-size:16px', startPage);
+  dateInput.type = 'datetime-local';
+  button(startPage, 'ไปวันที่นี้', () => { closeStart(); goDate(dateInput.value); });
+  button(startPage, 'ปิด', closeStart);
+  const range = el('div', 'font-size:12px;color:#9aa3b8;text-align:center', startPage);
+
+  const openStart = () => {
+    if (orders.length) {
+      tell('ปิดไม้ให้หมดก่อน');
+      return;
+    }
+    if (loading) return;
+    pause();
+    range.textContent = SINCE[tf] ? 'TF นี้มีข้อมูลตั้งแต่ ' + SINCE[tf] : '';
+    dateInput.min = SINCE[tf] ? SINCE[tf] + 'T00:00' : '';
+    startPage.style.display = 'flex';
+  };
+
+  const page = el('div', 'position:fixed;inset:0;z-index:40;background:#0d1017;overflow:auto;padding:10px;display:none', document.body);
+
+  const hidePage = () => { page.style.display = 'none'; };
+
+  const stamp = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  const openHistory = () => {
+    page.textContent = '';
+    page.style.display = 'block';
+    const total = history.reduce((a, t) => a + t.pl, 0);
+    el('div', 'font-size:18px;font-weight:600;margin-bottom:4px', page).textContent = 'ประวัติออร์เดอร์';
+    el('div', 'color:#f2c14e;margin-bottom:8px', page).textContent = history.length + ' รายการ · รวม ' + money(total);
+    const top = el('div', 'margin-bottom:8px', page);
+    top.className = 'seg';
+    button(top, 'ปิดหน้านี้', hidePage);
+    if (window.gReplay) {
+      button(top, 'สรุปรอบนี้', () => { hidePage(); report(false); });
+    } else {
+      button(top, showAll ? 'ซ่อนลูกศร' : 'โชว์ทุกจุด', () => { showAll = !showAll; focus = null; marks(); hidePage(); });
+    }
+    button(top, 'ล้างประวัติ', () => {
+      if (!confirm('ลบประวัติทั้งหมด?')) return;
+      history = [];
+      session = [];
+      focus = null;
+      saveHistory();
+      marks();
+      openHistory();
+    });
+    history.slice().reverse().forEach(t => {
+      const row = button(page, '', () => show(t));
+      row.style.cssText = 'display:flex;justify-content:space-between;gap:8px;text-align:left;margin-bottom:4px;min-height:52px;font-size:13px';
+      const left = el('span', 'white-space:pre-line', row);
+      left.textContent = 'XAUUSD ' + (t.buy ? 'buy ' : 'sell ') + t.lot.toFixed(2) + '\n' + t.e.toFixed(2) + ' → ' + t.x.toFixed(2);
+      const right = el('span', 'text-align:right;white-space:pre-line;color:' + (t.pl >= 0 ? BLUE : RED), row);
+      right.textContent = money(t.pl) + '\n' + stamp(t.tx);
+    });
+  };
+
+  const show = t => {
+    hidePage();
+    closeSheet();
+    $('panel').hidden = true;
+    $('menu').classList.remove('on');
+    const go = () => {
+      marks();
+      kc.scrollToTimestamp(t.tx);
+    };
+    if (window.gReplay) {
+      if (t.tx > data[i - 1].timestamp) {
+        tell('จุดนี้อยู่หลังเวลาที่กำลังเล่น');
+        return;
+      }
+      if (!session.includes(t)) session.push(t);
+      go();
+      return;
+    }
+    focus = t;
+    const tab = document.querySelector('[data-v="' + t.tf + '"]');
+    if (tab && view !== t.tf) tab.click();
+    setTimeout(go, 1200);
+  };
+
+  const baseRedraw = redraw;
+  redraw = () => {
+    baseRedraw();
+    marks();
+  };
+
+  const historyButton = document.createElement('button');
+  historyButton.textContent = 'ประวัติออร์เดอร์ (จุดเข้า-ออก)';
+  historyButton.onclick = openHistory;
+  $('levelsbtn').after(historyButton);
+
+  const entry = document.createElement('button');
+  entry.textContent = 'ย้อนเล่นซ้อมเทรด (Replay)';
+  entry.onclick = start;
+  $('levelsbtn').after(entry);
+
+  document.querySelectorAll('[data-v]').forEach(t => t.addEventListener('click', () => {
+    if (window.gReplay) switchTf(t.dataset.v);
+  }, true));
+  $('mode').addEventListener('click', () => {
+    if (!window.gReplay) return;
+    closeAll();
+    stop();
+    trades = [];
+  }, true);
 })();

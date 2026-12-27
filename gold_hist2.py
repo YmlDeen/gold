@@ -1,4 +1,4 @@
-import csv, json, re, time, pathlib, datetime as dt, urllib.request, urllib.parse, urllib.error
+import csv, json, re, shutil, time, pathlib, datetime as dt, urllib.request, urllib.parse, urllib.error
 
 def walk(o, name=""):
     if isinstance(o, dict):
@@ -19,7 +19,7 @@ KEY = found[0][1]
 def ago(days):
     return (dt.date.today() - dt.timedelta(days=days)).isoformat()
 
-PLAN = [("1month", ""), ("1week", ""), ("1day", ""), ("4h", ""),
+PLAN = [("1min", ago(90)), ("1month", ""), ("1week", ""), ("1day", ""), ("4h", ""),
         ("1h", ago(3650)), ("30min", ago(1825)), ("15min", ago(1095)), ("5min", ago(180))]
 COLS = ["datetime", "open", "high", "low", "close"]
 OUT = pathlib.Path("history_utc")
@@ -51,29 +51,46 @@ def fetch(iv, end):
         time.sleep(60)
     raise SystemExit("ติด rate limit ลองใหม่ทีหลัง")
 
+def save(path, rows):
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("w", newline="") as f:
+        w = csv.DictWriter(f, COLS)
+        w.writeheader()
+        w.writerows(rows[k] for k in sorted(rows))
+    tmp.replace(path)
+
 for iv, start in PLAN:
     path = OUT / f"XAUUSD_{iv}.csv"
     rows = {}
     if path.exists():
         with path.open() as f:
             rows = {r["datetime"]: r for r in csv.DictReader(f)}
-    end = None
-    resumed = bool(rows)
-    while True:
+    if path.exists():
+        shutil.copy(path, f"{path}.bak")
+    newest = max(rows) if rows else ""
+    fresh, end = {}, None
+    while newest:
+        got = fetch(iv, end)
+        before = len(fresh)
+        fresh.update({v["datetime"]: {c: v[c] for c in COLS} for v in got})
+        if not got or len(fresh) == before:
+            raise SystemExit(f"{iv}: เติมช่องว่างไม่สำเร็จ ไม่เขียนทับไฟล์เดิม")
+        end = min(fresh)
+        if end <= newest:
+            rows.update(fresh)
+            save(path, rows)
+            print(f"{iv}: เติมถึง {max(rows)}", flush=True)
+            break
+    end = min(rows) if rows else None
+    while not (end and start and end[:10] <= (dt.date.fromisoformat(start) + dt.timedelta(days=5)).isoformat()):
         before = len(rows)
         for v in fetch(iv, end):
             if v["datetime"] >= start:
                 rows[v["datetime"]] = {c: v[c] for c in COLS}
         if not rows:
             break
-        with path.open("w", newline="") as f:
-            w = csv.DictWriter(f, COLS)
-            w.writeheader()
-            w.writerows(rows[k] for k in sorted(rows))
-        oldest = min(rows)
-        print(f"{iv}: {len(rows)} แท่ง ย้อนถึง {oldest}", flush=True)
-        if len(rows) == before and not (resumed and end is None):
+        save(path, rows)
+        end = min(rows)
+        print(f"{iv}: {len(rows)} แท่ง ย้อนถึง {end}", flush=True)
+        if len(rows) == before:
             break
-        if start and oldest[:10] <= (dt.date.fromisoformat(start) + dt.timedelta(days=5)).isoformat():
-            break
-        end = oldest
