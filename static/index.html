@@ -5,16 +5,14 @@
 <div id="msg"></div>
 <div id="home">
 <div id="chart"><div id="tools"><div class="box" id="tbox" hidden>
-<h4>เส้นตามแผน</h4>
-<div class="grp"><button data-role="stop">SL</button><button data-role="tp">TP</button><button data-role="sr">แนว</button><button data-role="zone">โซน</button></div>
-<h4>เส้นและรูปทรง</h4>
-<div class="grp"><button data-tool="horizontalStraightLine">แนวนอน</button><button data-tool="segment">เส้นเฉียง</button><button data-tool="rayLine">รังสี</button><button data-tool="priceChannelLine">ช่องราคา</button></div>
-<h4>Fib และวัด</h4>
-<div class="grp"><button data-tool="rect">กรอบ</button><button data-tool="fibonacciLine">Fib</button><button data-tool="fibExt">Fib Ext</button><button data-tool="ruler">ไม้บรรทัด</button><button data-tool="elliott" style="grid-column:span 4">Elliott 0-5</button></div>
-<h4>ตัวช่วยและแก้ไข</h4>
-<div class="grp"><button id="magnet" style="grid-column:span 2"></button><button id="loupe" style="grid-column:span 2">แว่นขยาย</button></div>
-<div class="grp"><button id="undo">↶ ย้อน</button><button id="redo">↷ ทำซ้ำ</button><button id="del" style="grid-column:span 2">⌫ ลบ</button><button id="lock" style="grid-column:span 2">🔒 ล็อก/ปลด</button></div>
-<button id="clear">ล้างทั้งหมด</button>
+<div class="dhead"><h4>ภาพวาด</h4><button id="dclose">✕</button></div>
+<div class="dtabs"><button data-tab="fav">โปรด</button><button data-tab="line">เส้น</button><button data-tab="fib">Fib</button><button data-tab="wave">คลื่น</button><button data-tab="shape">รูปทรง</button><button data-tab="plan">ตามแผน</button></div>
+<div id="dgrid"><button data-cat="line" data-tool="horizontalStraightLine">แนวนอน</button><button data-cat="line" data-tool="hray">รังสีแนวนอน</button><button data-cat="line" data-tool="segment">เส้นแนวโน้ม</button><button data-cat="line" data-tool="rayLine">รังสี</button><button data-cat="line" data-tool="priceChannelLine">ช่องคู่ขนาน</button><button data-cat="fib" data-tool="fibonacciLine">Fib retracement</button><button data-cat="fib" data-tool="fibExt">Fib extension</button><button data-cat="wave" data-tool="elliott">Impulse 1-5</button><button data-cat="wave" data-tool="waveABC">Correction ABC</button><button data-cat="wave" data-tool="waveWXY">Double WXY</button><button data-cat="wave" data-tool="waveWXYXZ">Triple WXYXZ</button><button data-cat="wave" data-tool="waveABCDE">Triangle ABCDE</button><button data-cat="shape" data-tool="path">เส้นทาง</button><button data-cat="shape" data-tool="rect">กรอบ</button><button data-cat="shape" data-tool="circle">วงกลม</button><button data-cat="shape" data-tool="ruler">ช่วงวันที่และราคา</button><button data-cat="shape" data-tool="note">ข้อความ</button><button data-cat="plan" data-role="stop">SL</button><button data-cat="plan" data-role="tp">TP</button><button data-cat="plan" data-role="sr">แนว</button><button data-cat="plan" data-role="zone">โซน</button></div>
+<div class="dstyle"><input id="dtext" maxlength="60" list="dnames" placeholder="ข้อความบนเส้น"><datalist id="dnames"><option value="Target 1"><option value="Target 2"><option value="STOP LOSS"></datalist>
+<select id="dcolor"><option value="">สีปกติ</option><option value="#ffffff">ขาว</option><option value="#f2c14e">ทอง</option><option value="#2dc08e">เขียว</option><option value="#f92855">แดง</option><option value="#42a5f5">ฟ้า</option></select>
+<select id="dwidth"><option value="1">บาง</option><option value="2" selected>ปกติ</option><option value="3">หนา</option><option value="4">หนามาก</option></select>
+<button id="dapply">ใส่กับเส้นที่เลือก</button></div>
+<div class="dfoot"><button id="magnet"></button><button id="loupe">แว่นขยาย</button><button id="undo">↶ ย้อน</button><button id="redo">↷ ทำซ้ำ</button><button id="del">⌫ ลบ</button><button id="lock"></button><button id="clear">ล้างทั้งหมด</button></div>
 </div></div></div>
 <div class="seg" id="tfbar"><button data-v="1min">1m</button><button data-v="5min">5m</button><button data-v="15min" class=on>15m</button><button data-v="30min">30m</button><button data-v="1h">1h</button><button data-v="4h">4h</button><button data-v="132">1D</button><button data-v="1week">1W</button><button data-v="1month">1M</button><button data-v="3month">3M</button><button data-v="6month">6M</button><button data-v="12month">12M</button><button id="plus">อื่นๆ ▾</button></div>
 <div class="seg" id="bar"><button id="tfbtn"></button><button id="tmain">วาด</button><button id="scanbtn">วิเคราะห์</button><button id="tradebtn">แผนเทรด</button><button id="full">⛶</button></div>

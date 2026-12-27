@@ -201,3 +201,19 @@ main [data-page="set"] .seg #free{display:flex!important;justify-content:space-b
 :root{--gold:#f2c14e}
 [data-page="set"] #save{color:#111}
 #bar button.on{clip-path:polygon(14% 0,86% 0,100% 50%,86% 100%,14% 100%,0 50%)}
+
+#tbox{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:30;display:flex;flex-direction:column;gap:10px;max-height:78vh;overflow:auto;padding:14px;border-radius:20px 20px 0 0;background:linear-gradient(180deg,#1c212d,#050609);border-top:1px solid #2c3345}
+#tbox[hidden],#dgrid [hidden]{display:none}
+#tbox button,#tbox input,#tbox select{min-height:44px;border-radius:12px;border:1px solid #2c3345;background:#232733;color:#e6e8ee;font:13px "IBM Plex Sans Thai",sans-serif;padding:4px 8px}
+#tbox .dhead{display:flex;justify-content:space-between;align-items:center}
+#tbox h4{margin:0;font-size:20px}
+#tbox .dtabs{display:flex;gap:6px;overflow-x:auto;flex-shrink:0}
+#tbox .dtabs button{flex:0 0 auto;min-width:56px;background:none;border-color:transparent}
+#tbox .dtabs .sel{background:#2b2410;color:#f2c14e}
+#dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#dgrid button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px}
+#dgrid button.on{border-color:#f2c14e}
+#dgrid svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#dgrid i{position:absolute;top:0;right:0;width:44px;height:44px;line-height:32px;font-style:normal;color:#f2c14e}
+#tbox .dstyle{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#tbox .dfoot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}

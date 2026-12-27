@@ -103,7 +103,20 @@ function registerRuler(){
  klinecharts.registerOverlay({name:"elliott",totalStep:7,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c})=>[...(c.length>1?[{type:"line",attrs:{coordinates:c}}]:[]),
    ...c.map((p,i)=>({type:"text",ignoreEvent:true,attrs:{x:p.x,y:i&&p.y<c[i-1].y?p.y-10:p.y+10,text:String(i),align:"center",baseline:"middle"}}))]});
- klinecharts.registerOverlay({name:"ruler",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
+ const ink=o=>o.styles?.line?.color||"#c9a7ff";
+  const label=(x,y,text,o,base="bottom")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:base},styles:{color:"#10131a",backgroundColor:ink(o)}});
+  const shape=(name,steps,figures)=>klinecharts.registerOverlay({name,totalStep:steps,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:figures});
+  [["waveABC","0ABC"],["waveWXY","0WXY"],["waveWXYXZ",["0","W","X","Y","X","Z"]],["waveABCDE","0ABCDE"]].forEach(([name,l])=>shape(name,l.length+1,({coordinates:c})=>[
+   ...(c.length>1?[{type:"line",attrs:{coordinates:c}}]:[]),
+   ...c.map((p,i)=>({type:"text",ignoreEvent:true,attrs:{x:p.x,y:i&&p.y<c[i-1].y?p.y-10:p.y+10,text:l[i],align:"center",baseline:"middle"}}))]));
+  shape("path",6,({coordinates:c})=>{
+   if(c.length<2)return [];
+   const a=c[c.length-2],b=c[c.length-1],g=Math.atan2(b.y-a.y,b.x-a.x),tip=s=>({x:b.x-12*Math.cos(g+s),y:b.y-12*Math.sin(g+s)});
+   return [{type:"line",attrs:{coordinates:c}},{type:"line",attrs:{coordinates:[tip(.5),b,tip(-.5)]}}]});
+  shape("circle",3,({coordinates:c,overlay:o})=>c.length<2?[]:[{type:"circle",attrs:{x:c[0].x,y:c[0].y,r:Math.hypot(c[1].x-c[0].x,c[1].y-c[0].y)},styles:{style:"stroke",borderColor:ink(o),borderSize:o.styles?.line?.size||2}}]);
+  shape("hray",2,({coordinates:c,bounding})=>c.length?[{type:"line",attrs:{coordinates:[c[0],{x:bounding.width,y:c[0].y}]}}]:[]);
+  shape("note",2,({coordinates:c,overlay:o})=>c.length?[{...label(c[0].x,c[0].y-4,o.extendData||"ข้อความ",o),ignoreEvent:false}]:[]);
+  klinecharts.registerOverlay({name:"ruler",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c,overlay:o})=>{
    if(c.length<2)return [];
    const [a,b]=o.points,d=b.value-a.value,color=d>=0?"#2dc08e":"#f92855";
@@ -111,7 +124,7 @@ function registerRuler(){
    return [
     {type:"rect",attrs:{x:Math.min(c[0].x,c[1].x),y:Math.min(c[0].y,c[1].y),width:Math.abs(c[1].x-c[0].x),height:Math.abs(c[1].y-c[0].y)},styles:{style:"fill",color:d>=0?"rgba(45,192,142,.16)":"rgba(249,40,85,.16)"}},
     {type:"line",attrs:{coordinates:c},styles:{color}},
-    {type:"text",attrs:{x:c[1].x,y:c[1].y+(d>=0?-6:6),text:(d>=0?"+":"")+d.toFixed(2)+" ("+(d/a.value*100).toFixed(2)+"%) "+bars+" แท่ง",align:"center",baseline:d>=0?"bottom":"top"},styles:{color:"#fff",backgroundColor:color},ignoreEvent:true}]
+    {type:"text",attrs:{x:c[1].x,y:c[1].y+(d>=0?-6:6),text:(d>=0?"+":"")+d.toFixed(2)+" ("+(d/a.value*100).toFixed(2)+"%) "+bars+" แท่ง"+(a.timestamp&&b.timestamp?" · "+(Math.abs(b.timestamp-a.timestamp)/864e5).toFixed(1)+" วัน":""),align:"center",baseline:d>=0?"bottom":"top"},styles:{color:"#fff",backgroundColor:color},ignoreEvent:true}]
   }})
 }
 const ROLE={stop:"rgb(249,40,85)",tp:"rgb(45,192,142)",sr:"rgb(66,165,245)",zone:"rgb(255,255,255)"};
@@ -150,7 +163,9 @@ async function initChart(){
  const pts=o=>o.points.map(p=>({t:o.name==="horizontalStraightLine"||o.name==="zoneBand"?null:toTime(p),v:p.value}));
  const buttons=()=>{$("undo").disabled=!undo.length;$("redo").disabled=!redo.length};
  const save=()=>stash?null:loaded?api("/api/drawings",items).catch(e=>say(e.message)):say("ยังโหลดเส้นเดิมไม่สำเร็จ จึงไม่เซฟ");
- const options=(type,role)=>({name:type,mode:magMode(),styles:{line:{color:ROLE[role]||"#c9a7ff",size:2}},onRightClick:()=>true});
+ const options=(type,role,st={})=>({name:type,mode:magMode(),extendData:st.text||"",styles:{line:{color:st.color||ROLE[role]||"#c9a7ff",size:st.width||2}},onRightClick:()=>true});
+  const style=()=>{const s={},t=$("dtext").value.trim(),c=$("dcolor").value,w=+$("dwidth").value;if(t)s.text=t;if(c)s.color=c;if(w!==2)s.width=w;return s};
+  window.gDrawStyle=()=>{cancel();if(!items.length)return;const i=sel>=0?sel:items.length-1;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}change(items.map((x,k)=>k===i?{type:x.type,role:x.role,pts:x.pts,...style()}:x))};
  function paintLock(){
   const b=$("lock"),picked=sel>=0&&!!items[sel],it=picked?items[sel]:items[items.length-1];
   b.disabled=!it;
@@ -164,14 +179,16 @@ async function initChart(){
   items.forEach((it,i)=>{
    if(!ready&&it.type!=="horizontalStraightLine")return;
    const before=JSON.stringify(it);
-   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role),{lock:!!it.lock,visible:!!S.lines,
+   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role,it),{lock:!!it.lock,visible:!!S.lines,
     points:it.pts.map(p=>p.t===null?{value:p.v}:{dataIndex:toIndex(p.t),value:p.v}),
     onSelected:()=>{sel=i;paintLock();return false},onDeselected:()=>{if(sel===i)sel=-1;paintLock();return false},
     onPressedMoveEnd:e=>{
      const now=pts(e.overlay);
      it.pts.forEach((p,k)=>{const moved=e.overlay.points[k];if(p.t!==null&&moved.dataIndex===toIndex(p.t))now[k].t=p.t});
      undo.push(JSON.parse(JSON.stringify(items)));undo[undo.length-1][i]=JSON.parse(before);redo=[];
-     it.pts=now;save();buttons();return false}})))
+     it.pts=now;save();buttons();if(it.text)setTimeout(render,0);return false}})));
+    if(it.text&&it.type!=="note"&&ready){const p=it.pts[it.pts.length-1];
+     ids.push(kc.createOverlay(Object.assign(options("note",it.role,it),{lock:true,visible:!!S.lines,points:[{dataIndex:p.t===null?ready-4:toIndex(p.t),value:p.v}]})))}
   })
  }
  redraw=render;
@@ -188,10 +205,11 @@ async function initChart(){
   cancel();
   if(!kc.getDataList().length){say("รอกราฟโหลดก่อน");return}
   if(!S.lines){S.lines=1;apply()}
-  pending=kc.createOverlay(Object.assign(options(type,role),{onDrawEnd:e=>{
-   const made={type,role,pts:pts(e.overlay)},id=e.overlay.id;pending=null;hint="";pick();say("บันทึกแล้ว ✓");
+  const st=style();if(type==="note"&&!st.text){say("พิมพ์ข้อความในช่องก่อน แล้วเลือกเครื่องมือข้อความ");$("tbox").hidden=false;return}
+   pending=kc.createOverlay(Object.assign(options(type,role,st),{onDrawEnd:e=>{
+   const made={type,role,pts:pts(e.overlay),...st},id=e.overlay.id;pending=null;hint="";pick();say(stash?"":"บันทึกแล้ว ✓");
    setTimeout(()=>{kc.removeOverlay({id});change([...items,made])},0);return false}}));
-  hint=type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
+  hint=/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const memo={},zf={};
  const off=(t,tz)=>{const h=Math.floor(t/36e5),k=tz+h;
@@ -1634,4 +1652,25 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     stop();
     trades = [];
   }, true);
+})();
+
+(()=>{
+ const box=$("tbox"),grid=$("dgrid");document.body.append(box);
+ const I={horizontalStraightLine:"M2 12h20",hray:"M5 12h17M5 10v4",segment:"M5 19L19 5",rayLine:"M4 20L22 2M9 15v.1",priceChannelLine:"M3 15L15 3M9 21L21 9",
+  fibonacciLine:"M4 5h16M4 10h16M4 14h16M4 19h16",fibExt:"M4 9l6-5M4 13h16M4 17h16M4 21h16",elliott:"M2 19l5-8 4 4 5-10 6 6",waveABC:"M3 6l6 12 5-8 7 10",
+  waveWXY:"M3 7l6 10 6-7 6 9",waveWXYXZ:"M2 6l4 9 4-5 4 8 3-4 5 6",waveABCDE:"M2 4l5 16 5-13 4 10 4-6 2 3",path:"M3 18l6-7 5 4 7-10M15 5h6v6",
+  rect:"M4 6h16v12H4z",circle:"M12 3a9 9 0 100 18 9 9 0 100-18M12 12v.1",ruler:"M4 4h16v16H4zM12 17V7M9 10l3-3 3 3",note:"M5 5h14M12 5v14",
+  stop:"M3 17h18M12 4v9M8 9l4 4 4-4",tp:"M3 19h18M12 15V4M8 8l4-4 4 4",sr:"M3 7h18M3 17h18",zone:"M3 8h18v8H3z"};
+ let fav=["horizontalStraightLine","segment","fibonacciLine","elliott","rect"],tab="fav";
+ try{fav=JSON.parse(localStorage.gold_drawfav)||fav}catch(e){}
+ const cards=[...grid.children],key=b=>b.dataset.tool||b.dataset.role;
+ const show=()=>{cards.forEach(b=>{const on=fav.includes(key(b));b.hidden=tab==="fav"?!on:b.dataset.cat!==tab;b.querySelector("i").textContent=on?"★":"☆"});
+  box.querySelectorAll("[data-tab]").forEach(t=>t.classList.toggle("sel",t.dataset.tab===tab))};
+ cards.forEach(b=>{
+  b.insertAdjacentHTML("afterbegin",'<i></i><svg viewBox="0 0 24 24"><path d="'+I[key(b)]+'"/></svg>');
+  b.querySelector("i").onclick=e=>{e.stopPropagation();const k=key(b);fav=fav.includes(k)?fav.filter(x=>x!==k):[...fav,k];try{localStorage.gold_drawfav=JSON.stringify(fav)}catch(x){}show()}});
+ box.querySelectorAll("[data-tab]").forEach(t=>t.onclick=()=>{tab=t.dataset.tab;show()});
+ $("dclose").onclick=()=>$("tmain").click();
+ $("dapply").onclick=()=>window.gDrawStyle&&window.gDrawStyle();
+ show();
 })();

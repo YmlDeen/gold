@@ -13,7 +13,7 @@ PRICE = os.path.join(HOME_DIR, "price.json")
 HISTORY = os.path.join(HOME_DIR, "history.json")
 DRAWINGS = os.path.join(HOME_DIR, "drawings.json")
 DRAWINGS2 = os.path.join(HOME_DIR, "drawings2.json")
-SHAPES = {"horizontalStraightLine": 1, "segment": 2, "fibonacciLine": 2, "ruler": 2, "rect": 2, "priceChannelLine": 3, "rayLine": 2, "fibExt": 3, "zoneBand": 2, "elliott": 6}
+SHAPES = {"horizontalStraightLine": 1, "segment": 2, "fibonacciLine": 2, "ruler": 2, "rect": 2, "priceChannelLine": 3, "rayLine": 2, "fibExt": 3, "zoneBand": 2, "elliott": 6, "waveABC": 4, "waveWXY": 4, "waveWXYXZ": 6, "waveABCDE": 6, "path": 5, "circle": 2, "hray": 1, "note": 1}
 DEFAULTS = {"key": "", "bal": "500", "risk": "1", "buf": "4", "offset": "0", "levels": ""}
 PERIODS = [("เมื่อวาน", 1), ("1 สัปดาห์", 5), ("1 เดือน", 22), ("3 เดือน", 66), ("6 เดือน", 132)]
 
@@ -48,6 +48,13 @@ def clean_drawings(items):
         out.append({"type": kind, "pts": [{"t": None if p.get("t") is None else int(p["t"]), "v": float(p["v"])} for p in pts]})
         if d.get("role") in ("stop", "tp", "sr", "zone"):
             out[-1]["role"] = d["role"]
+        if d.get("text"):
+            out[-1]["text"] = str(d["text"])[:60]
+        c = str(d.get("color", ""))
+        if len(c) == 7 and c[0] == "#" and all(x in "0123456789abcdefABCDEF" for x in c[1:]):
+            out[-1]["color"] = c
+        if d.get("width") in (1, 3, 4):
+            out[-1]["width"] = d["width"]
         if d.get("lock"):
             out[-1]["lock"] = True
     return out
