@@ -334,10 +334,11 @@ async function initChart(){
  let axis="",sx=0,sy=0,last=0;
  const ev=p=>{const r=$("chart").getBoundingClientRect();return{x:p.clientX-r.left,y:p.clientY-r.top,pageX:p.pageX,pageY:p.pageY}};
  const down=e=>{const p=e.touches?e.touches[0]:e;axis=$("chart").contains(e.target)?onAxis(p):"";sx=p.clientX;sy=p.clientY;
-  if(axis&&e.touches&&S.axdrag)kc._chartEvent.mouseDownEvent(ev(p))};
+  if(axis==="x")gStart=gSpace(kc);if(axis==="y"&&e.touches&&S.axdrag)kc._chartEvent.mouseDownEvent(ev(p))};
  const move=e=>{
   if(!axis||!(e.touches||e.buttons))return;
   if(!S.axdrag){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();return}
+  if(axis==="x"){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();if(!e.touches||e.touches.length===1)gZoomX(kc,(e.touches?e.touches[0]:e).clientX-sx);return}
   if(e.touches&&e.touches.length===1){kc._chartEvent.pressedMouseMoveEvent(ev(e.touches[0]));if(e.cancelable)e.preventDefault()}};
  const resetX=()=>{kc.setBarSpace(space);kc.scrollToRealTime()};
  ["touchstart","mousedown"].forEach(n=>window.addEventListener(n,down,{capture:true,passive:true}));
@@ -2064,3 +2065,16 @@ function gPanes(){
   });
 }
 setInterval(gPanes,300);
+
+let gStart=8,gWant=0,gFrame=0,gRestored=false;
+function gSpace(kc){const b=kc.getBarSpace();return typeof b==="number"?b:b.bar}
+function gZoomX(kc,dx){
+  gWant=Math.max(1,Math.min(50,gStart*Math.exp(dx/180)));
+  if(!gFrame)gFrame=requestAnimationFrame(()=>{gFrame=0;kc.setBarSpace(gWant)});
+}
+setInterval(()=>{
+  const kc=window.gKc;
+  if(!kc||window.gReplay||!kc.getDataList().length)return;
+  if(!gRestored){gRestored=true;const v=+localStorage.gold_space;if(v)kc.setBarSpace(v);return}
+  localStorage.gold_space=gSpace(kc);
+},800);
