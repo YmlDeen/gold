@@ -593,7 +593,7 @@ function dragPlan(){
  const last=d[d.length-1].close,a=atrOf(d,d.length-1)||5,v={e:last,s:last-2*a,t:last+4*a};
  const card=()=>{
   const dist=Math.abs(v.e-v.s),gain=Math.abs(v.t-v.e),buy=v.t>v.e,ok=buy?v.s<v.e:v.s>v.e;
-  const money=(parseFloat(cfg.bal)||0)*(parseFloat(cfg.risk)||0)/100;
+  const money=(window.gReplay?window.gReplayBalance():parseFloat(cfg.bal)||0)*(parseFloat(cfg.risk)||0)/100;
   const lot=ok&&dist>0?Math.floor(money/(dist*100)*100+1e-9)/100:0;
   sheet(ok?(buy?"BUY":"SELL")+" · lot "+(lot>=.01?lot.toFixed(2):"-"):"SL กับ TP อยู่ฝั่งเดียวกัน",
    [["R:R",ok&&dist>0?"1 : "+(gain/dist).toFixed(2):"-"],["ขาดทุน / กำไร",lot>=.01?"$"+(lot*dist*100).toFixed(2)+" / $"+(lot*gain*100).toFixed(2):"-"]],
@@ -1092,7 +1092,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
 
   const paint = () => {
     const f = floating();
-    info.textContent = 'ทุน $' + balance.toFixed(2) + ' · ลอย ' + money(f) + '\n' + new Date(data[i - 1].timestamp).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    info.textContent = 'ทุน $' + balance.toFixed(2) + ' · ลอย ' + money(f) + '\n' + (tfs.find(b => b.dataset.v === tf)?.textContent || tf) + ' · ' + new Date(data[i - 1].timestamp).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
     if (note) {
       tell(note);
       note = '';
@@ -1203,6 +1203,8 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     paint();
   };
 
+  window.gReplayBalance = () => balance;
+
   window.gReplayOpen = p => {
     if (busy()) return;
     const market = close() + (p.buy ? SPREADS[spread] : 0);
@@ -1271,6 +1273,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   }
 
   const exit = () => {
+    closeSheet();
     closeAll();
     stop();
     loadBars();
@@ -1459,7 +1462,12 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
       playButton.onclick();
     }
   });
-  button(rows[1], 'จุดเริ่ม', () => openStart());
+  button(rows[1], 'วางแผน', () => {
+    if (busy()) return;
+    pause();
+    tell('');
+    $('planbtn').click();
+  });
   const moreButton = button(rows[1], 'อื่นๆ', () => {
     rows[2].hidden = rows[3].hidden = !rows[2].hidden;
     moreButton.classList.toggle('on', !rows[2].hidden);
@@ -1482,6 +1490,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   button(rows[2], 'ปิดหมด', () => { closeAll(); paint(); });
   const spreadButton = button(rows[3], 'spread 0.2', () => { spread = (spread + 1) % SPREADS.length; paint(); });
   button(rows[3], 'ประวัติ', () => { pause(); openHistory(); });
+  button(rows[3], 'จุดเริ่ม', () => openStart());
   rows[2].hidden = rows[3].hidden = true;
 
   const banner = el('div', 'flex-shrink:0', bar);
