@@ -197,7 +197,7 @@ async function initChart(){
   const style=()=>{const s={},t=$("dtext").value.trim(),c=$("dcolor").value,w=+$("dwidth").value;if(t)s.text=t;if(c)s.color=c;if(w!==2)s.width=w;if($("dpreset").value)s.preset=$("dpreset").value;return s};
   let mem={};try{mem=JSON.parse(localStorage.gold_toolmem)||{}}catch(e){}
   const remember=(k,x)=>{const m={};["color","width","preset"].forEach(n=>{if(x[n])m[n]=x[n]});mem[k]=m;try{localStorage.gold_toolmem=JSON.stringify(mem)}catch(e){}};
-  window.gDrawStyle=()=>{cancel();if(!items.length)return;const i=sel>=0?sel:items.length-1;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}change(items.map((x,k)=>k===i?{type:x.type,role:x.role,pts:x.pts,...style()}:x));remember(items[i].role||items[i].type,items[i]);sel=i;paintLock()};
+  window.gDrawStyle=()=>{cancel();if(!items.length)return;const i=sel>=0?sel:items.length-1;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}change(items.map((x,k)=>k===i?{type:x.type,role:x.role,pts:x.pts,preset:x.preset,...style()}:x));remember(items[i].role||items[i].type,items[i]);sel=i;paintLock()};
  const fl=document.createElement("div");fl.id="fbar";fl.hidden=true;document.body.append(fl);
  const patch=f=>{const i=sel;if(i<0||!items[i])return;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}const it={...items[i]};f(it);remember(it.role||it.type,it);change(items.map((x,k)=>k===i?it:x));sel=i;paintLock()};
  const fbtn=(text,fn,color)=>{const b=document.createElement("button");b.textContent=text;if(color)b.style.background=color;b.onclick=fn;fl.append(b);return b};
