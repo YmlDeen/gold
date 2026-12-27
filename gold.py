@@ -73,8 +73,17 @@ def get_json(url, headers=None):
         return json.load(r)
 
 
+HOLIDAYS = ("12-25", "01-01")
+EARLY_CLOSE = {"12-24": 19}
+THIN_DAYS = ("12-31",)
+
+
+def calendar():
+    return {"holidays": HOLIDAYS, "earlyClose": EARLY_CLOSE}
+
+
 def holiday(day):
-    return date.fromisoformat(day[:10]).weekday() >= 5 or day[5:10] in ("12-25", "01-01")
+    return date.fromisoformat(day[:10]).weekday() >= 5 or day[5:10] in HOLIDAYS
 
 
 def full_days(bars):
@@ -282,6 +291,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(f.read(), "application/javascript")
             except Exception as e:
                 return self.send(f"console.error({json.dumps(str(e))})", "application/javascript")
+        if path == "/calendar.js":
+            return self.send(f"window.CAL={json.dumps(calendar())};", "application/javascript")
         if not path.startswith("/api/"):
             name, kind = FILES.get(path, ("index.html", "text/html"))
             with open(os.path.join(STATIC, name), encoding="utf-8") as f:

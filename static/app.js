@@ -69,9 +69,10 @@ function openLevels(){
   [...found.map(l=>[(l.inside?"ในแนว "+(l.side==="buy"?"BUY ":"SELL "):l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(2)+" · "+l.z.n[0]+(l.z.n.length>1?" +"+(l.z.n.length-1):""),()=>openPlan(l)]),["ปิด",closeSheet]])
 }
 let priceAt=0,priceFail=false;
-const closed=t=>{const day=t.getUTCDay(),h=t.getUTCHours(),md=t.toISOString().slice(5,10);
- return day===6||(day===0&&h<22)||(day===5&&h>=22)||md==="12-25"||md==="01-01"||(md==="12-24"&&h>=19)};
-const holiday=t=>{const md=t.toISOString().slice(5,10);return t.getUTCDay()===6||md==="12-25"||md==="01-01"||(md==="12-24"&&t.getUTCHours()>=19)};
+const offDay=t=>{const md=t.toISOString().slice(5,10),c=window.CAL;return c.holidays.includes(md)||t.getUTCHours()>=(c.earlyClose[md]??24)};
+const closed=t=>{const day=t.getUTCDay(),h=t.getUTCHours();
+ return day===6||(day===0&&h<22)||(day===5&&h>=22)||offDay(t)};
+const holiday=t=>{return t.getUTCDay()===6||offDay(t)};
 const ts=d=>Date.parse((d.length>10?d.replace(" ","T"):d+"T00:00:00")+"+07:00");
 async function loadBars(){
  const v=view;if(!kc||document.hidden||window.gReplay)return;

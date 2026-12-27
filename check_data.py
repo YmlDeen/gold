@@ -1,7 +1,9 @@
 import csv, os
 from datetime import datetime, timezone
+from gold import EARLY_CLOSE, HOLIDAYS, THIN_DAYS
 
 STEP = {"1min": 1, "5min": 5, "15min": 15, "30min": 30, "1h": 60, "4h": 240}
+SKIP = {*HOLIDAYS, *EARLY_CLOSE, *THIN_DAYS}
 now = datetime.now(timezone.utc).replace(tzinfo=None)
 
 for tf, minutes in STEP.items():
@@ -20,7 +22,7 @@ for tf, minutes in STEP.items():
     for a, b in zip(keys, keys[1:]):
         x, y = datetime.fromisoformat(a), datetime.fromisoformat(b)
         d = (y - x).total_seconds() / 60
-        if d > max(minutes * 3, 180) and x.weekday() < 4 and x.strftime("%m-%d") not in ("12-24", "12-25", "12-31", "01-01"):
+        if d > max(minutes * 3, 180) and x.weekday() < 4 and x.strftime("%m-%d") not in SKIP:
             gaps.append((a, b))
     age = (now - datetime.fromisoformat(keys[-1])).days
     print(f"{tf}: {len(rows)} แท่ง ถึง {keys[-1]} ({age} วันก่อน) ซ้ำ {len(keys) - len(set(keys))} เรียงผิด {keys != sorted(keys)} OHLC ผิด {bad} ช่องว่าง {len(gaps)}")
