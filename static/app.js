@@ -1781,13 +1781,13 @@ function fibSettings(k){
     b.type="number";b.step="0.001";b.value=r;c.type="color";c.value=color;return[a,b,c]});
   const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#0d1017;padding:12px 0",box);
   const btn=(t,fn)=>{const b=el("button",field+";flex:1",bar);b.textContent=t;b.onclick=fn};
-  btn("ค่าเริ่มต้น",()=>{delete localStorage["gold_fib_"+k];location.reload()});
+  btn("ค่าเริ่มต้น",()=>{delete localStorage["gold_fib_"+k];box.remove();window.gKc.setStyles({})});
   btn("ยกเลิก",()=>box.remove());
   btn("ตกลง",()=>{
     const out={line:line.value,size:+size.value,left:!!side.value,
       levels:levels.map(([a,b,c])=>[+b.value,c.value,a.checked])};
     flags.forEach(([n,i])=>out[n]=i.checked);
-    localStorage["gold_fib_"+k]=JSON.stringify(out);location.reload()});
+    localStorage["gold_fib_"+k]=JSON.stringify(out);box.remove();window.gKc.setStyles({})});
 }
 
 /* RSI_Div & SMA & ADX & Stochastic: ported from Pine, original by tone#4695 (FOR DISCORD SRISIAM), not for sale */
@@ -1861,7 +1861,7 @@ function gSuper(kc){
     calc:data=>srCalc(data,srCfg()),draw:srDraw});
   const pane="super_pane",apply=()=>{try{kc.removeIndicator(pane,"SuperRSI")}catch(e){}
     reg();if(srCfg().show)kc.createIndicator("SuperRSI",false,{id:pane,height:170})};
-  const host=$("chart"),open=document.createElement("button");
+  window.gKc=kc;window.srApply=apply;const host=$("chart"),open=document.createElement("button");
   if(getComputedStyle(host).position==="static")host.style.position="relative";
   open.textContent="RSI ⚙";open.style.cssText="position:absolute;left:8px;top:32px;z-index:5;width:auto;padding:0 12px;display:none;min-height:32px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px";
   host.append(open);open.style.display="none";
@@ -1962,7 +1962,7 @@ function gYml(kc){
   klinecharts.registerIndicator({name:"YmlSuper",shortName:"Super",series:"price",calcParams:[],figures:[],calc:data=>ymCalc(data,ymCfg()),draw:ymDraw});
   const apply=()=>{try{kc.removeIndicator("candle_pane","YmlSuper")}catch(e){}
     if(ymCfg().show)kc.createIndicator("YmlSuper",true,{id:"candle_pane"})};
-  const host=$("chart"),open=document.createElement("button");
+  window.ymApply=apply;const host=$("chart"),open=document.createElement("button");
   open.textContent="Super ⚙";open.style.cssText="position:absolute;left:96px;top:32px;z-index:5;width:auto;padding:0 12px;display:none;min-height:32px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px";
   host.append(open);open.style.display="none";
   let hide;host.addEventListener("pointerup",e=>{if(e.target===open||e.clientY-host.getBoundingClientRect().top>=30)return;
@@ -2010,7 +2010,7 @@ function gMenu(){
     if(!ref||!set||ref.parentElement.querySelector('[data-g="'+key+'"]'))return;
     const read=()=>{try{return JSON.parse(localStorage[key])}catch(e){return{}}};
     const add=(text,fn)=>{const b=document.createElement("button");b.type="button";b.className=ref.className;b.classList.remove("on","active","sel");b.dataset.g=key;b.textContent=text;b.onclick=fn;ref.parentElement.append(b);return b};
-    const main=add(label,()=>{const g=read();g.show=g.show===false;localStorage[key]=JSON.stringify(g);location.reload()});
+    const main=add(label,()=>{const g=read();g.show=g.show===false;localStorage[key]=JSON.stringify(g);(key==="gold_super"?window.srApply:window.ymApply)();main.style.borderColor=g.show?"\x23f2c14e":"";main.style.background=g.show?"\x23423c2c":""});
     if(read().show!==false){main.style.borderColor="\x23f2c14e";main.style.background="\x23423c2c"}
     add("ตั้งค่า "+label,()=>set.click());
   });
