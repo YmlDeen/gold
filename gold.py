@@ -55,6 +55,8 @@ def clean_drawings(items):
             out[-1]["color"] = c
         if d.get("width") in (1, 3, 4):
             out[-1]["width"] = d["width"]
+        if d.get("preset") in ("neo", "harm", "abcd"):
+            out[-1]["preset"] = d["preset"]
         if d.get("lock"):
             out[-1]["lock"] = True
     return out

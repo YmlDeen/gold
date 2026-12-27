@@ -224,4 +224,5 @@ main [data-page="set"] .seg #free{display:flex!important;justify-content:space-b
 #fbar[hidden]{display:none}
 #fbar button{min-height:44px;padding:0;border-radius:10px;border:1px solid #2c3345;background:#232733;color:#e6e8ee;font:13px "IBM Plex Sans Thai",sans-serif}
 #fbar button:nth-child(n+7){grid-column:span 1}
-#fbar button:last-child{grid-column:span 3}
+#fbar button:last-child{grid-column:span 2}
+#fbar button[hidden]{display:none}

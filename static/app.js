@@ -193,19 +193,23 @@ async function initChart(){
  const pts=o=>o.points.map(p=>({t:o.name==="horizontalStraightLine"||o.name==="zoneBand"?null:toTime(p),v:p.value}));
  const buttons=()=>{$("undo").disabled=!undo.length;$("redo").disabled=!redo.length};
  const save=()=>stash?null:loaded?api("/api/drawings",items).catch(e=>say(e.message)):say("ยังโหลดเส้นเดิมไม่สำเร็จ จึงไม่เซฟ");
- const options=(type,role,st={})=>({name:type,mode:magMode(),extendData:st.text||"",styles:{line:{color:st.color||ROLE[role]||"#c9a7ff",size:st.width||2}},onRightClick:()=>true});
-  const style=()=>{const s={},t=$("dtext").value.trim(),c=$("dcolor").value,w=+$("dwidth").value;if(t)s.text=t;if(c)s.color=c;if(w!==2)s.width=w;return s};
-  window.gDrawStyle=()=>{cancel();if(!items.length)return;const i=sel>=0?sel:items.length-1;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}change(items.map((x,k)=>k===i?{type:x.type,role:x.role,pts:x.pts,...style()}:x))};
+ const options=(type,role,st={})=>({name:type,mode:magMode(),extendData:(type==="fibonacciLine"?st.preset:st.text)||"",styles:{line:{color:st.color||ROLE[role]||"#c9a7ff",size:st.width||2}},onRightClick:()=>true});
+  const style=()=>{const s={},t=$("dtext").value.trim(),c=$("dcolor").value,w=+$("dwidth").value;if(t)s.text=t;if(c)s.color=c;if(w!==2)s.width=w;if($("dpreset").value)s.preset=$("dpreset").value;return s};
+  let mem={};try{mem=JSON.parse(localStorage.gold_toolmem)||{}}catch(e){}
+  const remember=(k,x)=>{const m={};["color","width","preset"].forEach(n=>{if(x[n])m[n]=x[n]});mem[k]=m;try{localStorage.gold_toolmem=JSON.stringify(mem)}catch(e){}};
+  window.gDrawStyle=()=>{cancel();if(!items.length)return;const i=sel>=0?sel:items.length-1;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}change(items.map((x,k)=>k===i?{type:x.type,role:x.role,pts:x.pts,...style()}:x));remember(items[i].role||items[i].type,items[i]);sel=i;paintLock()};
  const fl=document.createElement("div");fl.id="fbar";fl.hidden=true;document.body.append(fl);
- const patch=f=>{const i=sel;if(i<0||!items[i])return;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}const it={...items[i]};f(it);change(items.map((x,k)=>k===i?it:x));sel=i;paintLock()};
+ const patch=f=>{const i=sel;if(i<0||!items[i])return;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}const it={...items[i]};f(it);remember(it.role||it.type,it);change(items.map((x,k)=>k===i?it:x));sel=i;paintLock()};
  const fbtn=(text,fn,color)=>{const b=document.createElement("button");b.textContent=text;if(color)b.style.background=color;b.onclick=fn;fl.append(b);return b};
  ["","#ffffff","#f2c14e","#2dc08e","#f92855","#42a5f5"].forEach(c=>fbtn(c?"":"ปกติ",()=>patch(it=>{if(c)it.color=c;else delete it.color}),c));
  fbtn("ขนาด",()=>patch(it=>{const w=(it.width||2)%4+1;if(w===2)delete it.width;else it.width=w}));
+ const fset=fbtn("ชุด Fib",()=>patch(it=>{const k=["neo","harm","abcd"];it.preset=k[(k.indexOf(it.preset)+1)%3]}));
  const flock=fbtn("",()=>$("lock").onclick());
  fbtn("ลบ",()=>$("del").onclick());
  fbtn("✕ ปิด",()=>{sel=-1;render()});
  function paintFloat(){
   const it=items[sel];fl.hidden=!(sel>=0&&it);if(fl.hidden)return;
+  fset.hidden=it.type!=="fibonacciLine";fset.textContent={neo:"NeoWave",harm:"Harmonic",abcd:"AB=CD"}[it.preset]||"ชุด Fib";
   flock.textContent=it.lock?"ปลดล็อก":"ล็อก";
   fl.style.top=($("chart").getBoundingClientRect().top+36)+"px";
  }
@@ -249,10 +253,10 @@ async function initChart(){
   cancel();
   if(!kc.getDataList().length){say("รอกราฟโหลดก่อน");return}
   if(!S.lines){S.lines=1;apply()}
-  const st=style();if(type==="note"&&!st.text){say("พิมพ์ข้อความในช่องก่อน แล้วเลือกเครื่องมือข้อความ");$("tbox").hidden=false;return}
+  const k=role||type,st={...(k==="fibonacciLine"?{preset:"neo"}:{}),...mem[k],...style()};["dcolor","dpreset"].forEach(n=>$(n).value="");$("dwidth").value="2";$("dtext").value="";if(type==="note"&&!st.text){say("พิมพ์ข้อความในช่องก่อน แล้วเลือกเครื่องมือข้อความ");$("tbox").hidden=false;return}
    pending=kc.createOverlay(Object.assign(options(type,role,st),{onDrawEnd:e=>{
    const made={type,role,pts:pts(e.overlay),...st},id=e.overlay.id;pending=null;hint="";pick();say(stash?"":"บันทึกแล้ว ✓");
-   setTimeout(()=>{kc.removeOverlay({id});change([...items,made])},0);return false}}));
+   setTimeout(()=>{kc.removeOverlay({id});remember(k,made);change([...items,made])},0);return false}}));
   hint=type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const memo={},zf={};
@@ -608,9 +612,18 @@ function registerExtra(){
   createPointFigures:({coordinates:c,overlay:o,yAxis,bounding})=>{
    if(c.length<2)return [];
    const guide={type:"line",attrs:{coordinates:c},styles:{style:"dashed",size:1}};
-   return [guide,...figures(c,o.points.map(q=>q.value),bounding.width,yAxis)]
+   return [guide,...figures(c,o.points.map(q=>q.value),bounding.width,yAxis,o)]
   }});
- fibAdd("fibonacciLine",3,(c,v,w,y)=>fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
+ const W="#e6e8ee",G="#00e676",R="#ff1744";
+  const pair=k=>[0,.382,.5,.618,.707,.786,.886,1,1.13,1.272,1.414,1.618,2,2.618].map((r,i)=>[r,k[[0,1,2,3,4,5,6,0,6,5,4,3,2,1][i]]]);
+  const SETS={neo:[0,.333,.382,.5,.618,.81,1,1.236,1.382,1.618].map(r=>[r,r===.618?G:r===1.618?R:W]),
+   harm:pair([W,"#9c27b0","#ff6ea8","#ff1744","#3fae5a","#00ff41","#448aff"]),
+   abcd:pair([W,"#ff1744","#ff9800","#4caf50","#00bcd4","#7e57c2","#ec407a"])};
+  const preset=(set,c,v,w,y)=>set.flatMap(([r,color])=>{
+   const price=v[1]+(v[0]-v[1])*r,py=y.convertToPixel(price),x=Math.min(c[0].x,c[1].x);
+   return [{type:"line",attrs:{coordinates:[{x,y:py},{x:w,y:py}]},styles:{style:"dashed",size:1,color}},
+    {type:"text",ignoreEvent:true,attrs:{x:w-4,y:py,text:r+" ("+price.toFixed(2)+")",align:"right",baseline:"bottom"},styles:{color,backgroundColor:"transparent"}}]});
+  fibAdd("fibonacciLine",3,(c,v,w,y,o)=>SETS[o.extendData]?preset(SETS[o.extendData],c,v,w,y):fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
  fibAdd("fibExt",4,(c,v,w,y)=>c.length<3?[]:fibDraw(c[0].x,w,y,v[2],v[1]-v[0],[0,0.618,1,1.618,2.618],"FE "));
  klinecharts.registerOverlay({name:"rect",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c})=>c.length<2?[]:[{type:"rect",attrs:{x:Math.min(c[0].x,c[1].x),y:Math.min(c[0].y,c[1].y),width:Math.abs(c[1].x-c[0].x),height:Math.abs(c[1].y-c[0].y)},
