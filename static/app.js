@@ -2087,3 +2087,13 @@ function gKeep(){
   if(ymCfg().show&&!has("candle_pane","YmlSuper"))window.ymApply();
 }
 setInterval(gKeep,700);
+{
+  const saved=localStorage.gold_view;
+  document.addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b)localStorage.gold_view=b.dataset.v},true);
+  const wait=setInterval(()=>{
+    if(!window.gKc||!window.gKc.getDataList().length)return;
+    clearInterval(wait);
+    const b=[...document.querySelectorAll("[data-v]")].find(x=>x.dataset.v===saved);
+    if(b&&!b.classList.contains("on"))b.click();
+  },300);
+}
