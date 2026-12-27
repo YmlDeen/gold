@@ -217,3 +217,11 @@ main [data-page="set"] .seg #free{display:flex!important;justify-content:space-b
 #dgrid i{position:absolute;top:0;right:0;width:44px;height:44px;line-height:32px;font-style:normal;color:#f2c14e}
 #tbox .dstyle{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #tbox .dfoot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+
+#dgrid button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#dgrid i{pointer-events:none}
+#fbar{position:fixed;left:8px;right:8px;z-index:25;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:6px;border-radius:14px;background:#161a23;border:1px solid #2c3345}
+#fbar[hidden]{display:none}
+#fbar button{min-height:44px;padding:0;border-radius:10px;border:1px solid #2c3345;background:#232733;color:#e6e8ee;font:13px "IBM Plex Sans Thai",sans-serif}
+#fbar button:nth-child(n+7){grid-column:span 1}
+#fbar button:last-child{grid-column:span 3}

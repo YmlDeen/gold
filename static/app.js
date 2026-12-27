@@ -166,7 +166,21 @@ async function initChart(){
  const options=(type,role,st={})=>({name:type,mode:magMode(),extendData:st.text||"",styles:{line:{color:st.color||ROLE[role]||"#c9a7ff",size:st.width||2}},onRightClick:()=>true});
   const style=()=>{const s={},t=$("dtext").value.trim(),c=$("dcolor").value,w=+$("dwidth").value;if(t)s.text=t;if(c)s.color=c;if(w!==2)s.width=w;return s};
   window.gDrawStyle=()=>{cancel();if(!items.length)return;const i=sel>=0?sel:items.length-1;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}change(items.map((x,k)=>k===i?{type:x.type,role:x.role,pts:x.pts,...style()}:x))};
+ const fl=document.createElement("div");fl.id="fbar";fl.hidden=true;document.body.append(fl);
+ const patch=f=>{const i=sel;if(i<0||!items[i])return;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}const it={...items[i]};f(it);change(items.map((x,k)=>k===i?it:x));sel=i;paintLock()};
+ const fbtn=(text,fn,color)=>{const b=document.createElement("button");b.textContent=text;if(color)b.style.background=color;b.onclick=fn;fl.append(b);return b};
+ ["","#ffffff","#f2c14e","#2dc08e","#f92855","#42a5f5"].forEach(c=>fbtn(c?"":"ปกติ",()=>patch(it=>{if(c)it.color=c;else delete it.color}),c));
+ fbtn("ขนาด",()=>patch(it=>{const w=(it.width||2)%4+1;if(w===2)delete it.width;else it.width=w}));
+ const flock=fbtn("",()=>$("lock").onclick());
+ fbtn("ลบ",()=>$("del").onclick());
+ fbtn("✕ ปิด",()=>{sel=-1;render()});
+ function paintFloat(){
+  const it=items[sel];fl.hidden=!(sel>=0&&it);if(fl.hidden)return;
+  flock.textContent=it.lock?"ปลดล็อก":"ล็อก";
+  fl.style.top=($("chart").getBoundingClientRect().top+36)+"px";
+ }
  function paintLock(){
+  paintFloat();
   const b=$("lock"),picked=sel>=0&&!!items[sel],it=picked?items[sel]:items[items.length-1];
   b.disabled=!it;
   b.textContent=!it?"ไม่มีเส้น":(it.lock?"🔒 ล็อกอยู่":"🔓 ไม่ล็อก")+(picked?" · ที่เลือก":" · ล่าสุด");
@@ -1664,11 +1678,18 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
  let fav=["horizontalStraightLine","segment","fibonacciLine","elliott","rect"],tab="fav";
  try{fav=JSON.parse(localStorage.gold_drawfav)||fav}catch(e){}
  const cards=[...grid.children],key=b=>b.dataset.tool||b.dataset.role;
- const show=()=>{cards.forEach(b=>{const on=fav.includes(key(b));b.hidden=tab==="fav"?!on:b.dataset.cat!==tab;b.querySelector("i").textContent=on?"★":"☆"});
+ const show=()=>{cards.forEach(b=>{const on=fav.includes(key(b));b.hidden=tab==="fav"?!on:b.dataset.cat!==tab;b.querySelector("i").textContent=on?"★":""});
   box.querySelectorAll("[data-tab]").forEach(t=>t.classList.toggle("sel",t.dataset.tab===tab))};
+ let held=false,timer=0;
+ const drop=()=>clearTimeout(timer);
+ ["pointerup","pointercancel","pointerleave"].forEach(n=>cards.forEach(b=>b.addEventListener(n,drop)));
+ grid.addEventListener("scroll",drop);box.addEventListener("scroll",drop);
+ grid.addEventListener("click",e=>{if(held){held=false;e.stopPropagation()}},true);
+ grid.addEventListener("contextmenu",e=>e.preventDefault());
  cards.forEach(b=>{
+  b.addEventListener("pointerdown",()=>{held=false;drop();timer=setTimeout(()=>{held=true;const k=key(b);fav=fav.includes(k)?fav.filter(x=>x!==k):[...fav,k];try{localStorage.gold_drawfav=JSON.stringify(fav)}catch(x){}show()},550)});
   b.insertAdjacentHTML("afterbegin",'<i></i><svg viewBox="0 0 24 24"><path d="'+I[key(b)]+'"/></svg>');
-  b.querySelector("i").onclick=e=>{e.stopPropagation();const k=key(b);fav=fav.includes(k)?fav.filter(x=>x!==k):[...fav,k];try{localStorage.gold_drawfav=JSON.stringify(fav)}catch(x){}show()}});
+ });
  box.querySelectorAll("[data-tab]").forEach(t=>t.onclick=()=>{tab=t.dataset.tab;show()});
  $("dclose").onclick=()=>$("tmain").click();
  $("dapply").onclick=()=>window.gDrawStyle&&window.gDrawStyle();
