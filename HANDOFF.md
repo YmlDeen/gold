@@ -79,3 +79,23 @@ Elliott, ชุด indicator, ไม้ทดลอง, notification, แอป�
 - ยังไม่ได้ทำ: แจ้งเตือนตอนปิดแอพ (ต้องมี background service)
 - ปรับภายหลัง: GitHub Actions เตือน Node 20 / setup-java v4 deprecated
 Read DESIGN.md before any UI change.
+
+Session 2026-12-29 (branch feature/draw-sheet ยังไม่ merge เข้า main)
+
+Workflow
+- ตอบภาษาไทย ใช้ศัพท์ tech ภาษาอังกฤษ
+- ส่งเป็นคำสั่งให้รันใน Termux เลย ไม่ต้องสร้างไฟล์ดาวน์โหลด
+- ทีละคำสั่ง เริ่มด้วย cd ~/projects/gold
+- code block ห้ามมีอักขระ hash
+- แก้ไฟล์ด้วย heredoc แล้ว commit และรัน python check.py
+- ทดสอบบนมือถือแล้วส่ง screenshot กลับ
+
+ทำแล้ว
+- Fib preset (NeoWave เป็นหลัก) และหน้าตั้งค่า Fib
+- RSI Div (กราฟล่าง) และ Super (บนกราฟราคา) เปิดปิดจากเมนูวิเคราะห์
+- ลากปรับขนาดกราฟ กดสองทีย่อขยาย ลากแถบเวลา จำ zoom และ timeframe
+- โค้ดใหม่ส่วนใหญ่ต่อท้าย static/app.js
+
+ต้องเทสต์ก่อน merge
+- ลากปรับขนาดกราฟ และทิศการลากแถบเวลา
+- indicator และ timeframe กลับมาหลังรีเฟรช
