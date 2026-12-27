@@ -1855,15 +1855,18 @@ function srDraw({ctx,indicator,visibleRange,bounding,xAxis,yAxis}){
   ctx.restore();return true;
 }
 function gSuper(kc){
-  klinecharts.registerIndicator({name:"SuperRSI",shortName:"RSI Div",precision:2,calcParams:[],minValue:0,maxValue:100,
-    figures:[["rsi","RSI"],["ma","MA"],["dip","DI+"],["dim","DI-"],["adx","ADX"],["k","K"],["d","D"]].map(([key,t])=>({key,title:t+": ",type:"line"})),
+  const reg=()=>klinecharts.registerIndicator({name:"SuperRSI",shortName:"RSI Div",precision:2,calcParams:[],minValue:0,maxValue:100,
+    figures:[["rsi","RSI"],["ma","MA"],["dip","DI+"],["dim","DI-"],["adx","ADX"],["k","K"],["d","D"]].filter(([key])=>{const g=srCfg();return key==="rsi"||key==="ma"?g.rsiOn:key==="k"||key==="d"?g.stoOn:g.adxOn}).map(([key,t])=>({key,title:t+": ",type:"line"})),
     calc:data=>srCalc(data,srCfg()),draw:srDraw});
   const pane="super_pane",apply=()=>{try{kc.removeIndicator(pane,"SuperRSI")}catch(e){}
-    if(srCfg().show)kc.createIndicator("SuperRSI",false,{id:pane,height:170})};
+    reg();if(srCfg().show)kc.createIndicator("SuperRSI",false,{id:pane,height:170})};
   const host=$("chart"),open=document.createElement("button");
   if(getComputedStyle(host).position==="static")host.style.position="relative";
-  open.textContent="RSI ⚙";open.style.cssText="position:absolute;left:8px;top:32px;z-index:5;min-height:32px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px";
+  open.textContent="RSI ⚙";open.style.cssText="position:absolute;left:8px;top:32px;z-index:5;width:auto;padding:0 12px;display:none;min-height:32px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px";
   host.append(open);
+  let hide;host.addEventListener("pointerup",e=>{const r=host.getBoundingClientRect(),y=e.clientY-r.top;
+    if(e.target===open||!(y<30||y>r.height-200))return;
+    open.style.display="block";clearTimeout(hide);hide=setTimeout(()=>open.style.display="none",3000)},true);
   open.onclick=()=>{
     const g=srCfg(),el=(tag,css,parent)=>{const n=document.createElement(tag);n.style.cssText=css;parent.append(n);return n};
     const box=el("div","position:fixed;inset:0;z-index:999;background:#0d1017;color:#e6e8ee;overflow:auto;padding:16px;font:15px sans-serif",document.body);
