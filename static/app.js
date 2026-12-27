@@ -2031,6 +2031,7 @@ function gPanes(){
     host.addEventListener("pointerdown",e=>down={x:e.clientX,y:e.clientY},true);
     host.addEventListener("pointerup",e=>{
       if(e.target.closest("button,[data-grip]")||!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>10){last=null;return}
+      const box=host.getBoundingClientRect(),m=kc.getSize("candle_pane","main"),onBar=e.clientY-box.top>host.clientHeight-32||(m&&e.clientX-box.left>m.width);if(onBar){last=null;return}
       const now={x:e.clientX,y:e.clientY,t:e.timeStamp};
       if(!last||now.t-last.t>350||Math.hypot(now.x-last.x,now.y-last.y)>30){last=now;return}
       last=null;
