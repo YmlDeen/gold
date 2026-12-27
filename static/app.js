@@ -2070,7 +2070,7 @@ setInterval(gPanes,300);
 let gStart=8,gWant=0,gFrame=0,gRestored=false;
 function gSpace(kc){const b=kc.getBarSpace();return typeof b==="number"?b:b.bar}
 function gZoomX(kc,dx){
-  gWant=Math.max(1,Math.min(50,gStart*Math.exp(dx/180)));
+  gWant=Math.max(1,Math.min(50,gStart*Math.exp(-dx/180)));
   if(!gFrame)gFrame=requestAnimationFrame(()=>{gFrame=0;kc.setBarSpace(gWant)});
 }
 setInterval(()=>{
