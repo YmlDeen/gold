@@ -2079,3 +2079,11 @@ setInterval(()=>{
   if(!gRestored){gRestored=true;const v=+localStorage.gold_space;if(v)kc.setBarSpace(v);return}
   localStorage.gold_space=gSpace(kc);
 },800);
+function gKeep(){
+  const kc=window.gKc;
+  if(!kc||!window.srApply||!window.ymApply||!kc.getDataList().length)return;
+  const panes=kc.getIndicatorByPaneId(),has=(pane,name)=>!!panes.get(pane)?.has(name);
+  if(srCfg().show&&!has("super_pane","SuperRSI"))window.srApply();
+  if(ymCfg().show&&!has("candle_pane","YmlSuper"))window.ymApply();
+}
+setInterval(gKeep,700);
