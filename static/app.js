@@ -38,7 +38,7 @@ const FONT="'Choco cooky','IBM Plex Sans Thai',sans-serif";
 
 const $=i=>document.getElementById(i),F=["bal","risk","buf","offset","levels"];
 const COL=["#ffdde4","#dcecff","#dff5e3","#efe2fb","#ffe8d4"];
-let offset=0,now=0,hist=null,mine="",view="15min",intra={},kc=null,shown="",lastTs=0,off=true,showZone=true,found=[],groups=[],cfg={},redraw=()=>{},picked=null;
+let offset=0,now=0,hist=null,mine="",view="15min",kc=null,shown="",lastTs=0,off=true,showZone=true,found=[],groups=[],cfg={},redraw=()=>{},picked=null;
 function zones(){
  if(!hist||!now||!kc||window.gReplay)return;
  const a=[],add=(p,n)=>a.push({p,n});
@@ -318,9 +318,7 @@ async function initChart(){
  "f7525f ffa726 ffee58 66bb6a 22ab94 26c6da 3179f5 7e57c2 ab47bc ec407a",
  "b22833 f57c00 fbc02d 388e3c 056656 0097a7 1848cc 512da8 7b1fa2 c2185b",
  "801922 e65100 f57f17 1b5e20 00332a 006064 0c3299 311b92 4a148c 880e4f"].join(" ").split(" ");
- const css=document.createElement("style");
- css.textContent=".pal{position:fixed;z-index:40;width:max-content;max-width:calc(100vw - 16px);overflow:auto;padding:4px;border-radius:14px;background:rgb(22,26,35);border:1px solid rgb(52,58,74);box-shadow:0 8px 24px rgba(0,0,0,.6)}.pal .g{display:grid;grid-template-columns:repeat(8,minmax(0,44px));gap:0;width:352px;max-width:calc(100vw - 26px)}.pal button{width:100%;height:44px;min-height:0;padding:0;border-radius:9px;border:3px solid rgb(22,26,35);box-shadow:inset 0 0 0 1px rgb(60,66,82)}.pal .t{display:flex;gap:6px;align-items:center;margin-top:8px}.pal .t button{width:auto;height:44px;padding:0 10px;font-size:12px}.pal .t input{width:44px;height:44px;padding:2px}.pal hr{border:0;border-top:1px solid rgb(60,66,82);margin:8px 0}";
- const pal=document.createElement("div");pal.className="pal";pal.hidden=true;document.body.append(css,pal);
+ const pal=document.createElement("div");pal.className="pal";pal.hidden=true;document.body.append(pal);
  let mine=[],erase=false,palHex="d4af37";
  try{mine=JSON.parse(localStorage.gold_colors)||[]}catch(e){}
  const keep=()=>{try{localStorage.gold_colors=JSON.stringify(mine)}catch(e){}};
@@ -2435,7 +2433,6 @@ const head=document.querySelector(".head"),mode=$("mode");
 const age=s=>s<3600?Math.floor(s/60)+" น.":s<86400?Math.floor(s/3600)+" ชม.":Math.floor(s/86400)+" วัน";
 const status=()=>{
  const s=priceAt?Math.max(0,Date.now()/1000-priceAt):0,old=off||priceFail||s>180;
- mode.dataset.short="● "+(priceFail?"ดึงไม่ได้":old&&priceAt?age(s):off?"ออฟไลน์":closed(new Date())?"ปิด":"สด");
  document.body.classList.toggle("stale",old);
 };
 new MutationObserver(status).observe(mode,{childList:true});
@@ -2486,33 +2483,10 @@ drag($("bar"),()=>!!document.fullscreenElement);
 })();
 
 ;/* tv-v1 */(()=>{
-const css=document.createElement("style");
-css.textContent=`
-body{background:linear-gradient(180deg,rgb(29,34,45),rgb(7,8,11)) fixed}
-main{position:relative;padding:0!important;gap:0!important}
-main [id=home]{gap:0}
-main [id=chart]{margin:0;border-radius:0;background:linear-gradient(180deg,rgb(29,34,45),rgb(8,9,12))}
-main>.head{position:absolute;top:6px;left:10px;right:80px;z-index:12;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0;background:none;pointer-events:none}
-main>.head::after{display:none}
-main>.head .price{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;max-width:230px;font-size:12px}
-main>.head .price b{display:inline;margin:0;font-size:18px}
-main>.head .price [id=chg]{display:block;flex-basis:100%;font-size:12px}
-main>.head .price::after{content:attr(data-age);flex-basis:100%;font-size:11px;color:rgb(242,193,78)}
-main>.head .nchip{pointer-events:auto;margin:0;font-size:11px;min-height:26px;background:rgba(35,39,51,.85)}
-[id=bar]{padding:4px 2px calc(4px + env(safe-area-inset-bottom,0px));gap:0!important;background:rgb(8,9,12);border-top:1px solid rgb(35,39,51)}
-[id=bar] [id=mode],[id=bar] [id=menu]{flex:1 1 0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:54px!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none!important;border:0!important;font-size:0!important}
-[id=bar] [id=mode]::before{content:"";width:13px!important;height:13px!important;margin:4px;border-radius:50%;background:currentColor}
-[id=bar] [id=mode]::after{content:attr(data-label);font-size:11px;color:rgb(230,230,234)}
-[id=bar] [id=menu]::after{content:"ตั้งค่า";font-size:11px}
-:root:fullscreen [id=bar]{padding:0;background:none;border:0}
-:root:fullscreen [id=bar] [id=mode],:root:fullscreen [id=bar] [id=menu]{display:none!important}
-`;
-document.head.append(css);
 const bar=$("bar"),mode=$("mode"),price=document.querySelector(".price");
-bar.insertBefore(mode,$("full"));bar.insertBefore($("menu"),$("full"));
+bar.insertBefore($("menu"),$("full"));
 const show=()=>{
  const s=priceAt?Math.max(0,Date.now()/1000-priceAt):0;
- mode.dataset.label=priceFail?"ดึงไม่ได้":off?"ออฟไลน์":closed(new Date())?"ตลาดปิด":s>180?"ราคาเก่า":"ออนไลน์";
  price.dataset.age=priceAt&&(off||priceFail||s>180)?"ราคาเมื่อ "+new Date(priceAt*1000).toLocaleString("th-TH",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):"";
 };
 new MutationObserver(show).observe(mode,{childList:true});
@@ -2525,23 +2499,6 @@ if(kc){
 })();
 
 ;/* hdr-v1 */(()=>{
-const css=document.createElement("style");
-css.textContent=`
-main [id=chart]{margin:0!important}
-main>.head{right:66px}
-main>.head .price{max-width:none;column-gap:6px;row-gap:3px;align-items:center}
-main>.head .price::before{content:"";width:8px;height:8px;border-radius:50%;background:rgb(170,174,184)}
-main>.head .price[data-on="1"]::before{background:rgb(45,192,142);box-shadow:0 0 6px rgb(45,192,142)}
-main>.head .price[data-on="2"]::before{background:rgb(249,70,110)}
-main>.head .price b{font-size:16px}
-main>.head .price [id=chg]{display:inline!important;flex-basis:auto!important}
-main>.head .price::after{order:2}
-main>.head .price .ohlc{order:1;flex-basis:100%;font-size:11px;color:rgb(170,176,190);white-space:nowrap;font-variant-numeric:tabular-nums}
-main>.head .price .news{order:3;width:auto;max-width:100%;box-sizing:border-box;min-height:44px;margin:-7px 0 -9px;border:solid transparent;border-width:9px 0;background-clip:padding-box;padding:3px 10px;border-radius:13px/22px;background:rgba(35,39,51,.85);color:rgb(154,163,184);font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto}
-.head .nchip{display:none!important}
-[data-page="set"] [id=mode]{width:100%!important;min-height:44px;margin:0 0 8px;background:rgb(28,33,45);border-radius:12px;font-size:14px}
-`;
-document.head.append(css);
 const price=document.querySelector(".price"),mode=$("mode"),page=document.querySelector('[data-page="set"]');
 price.firstChild.textContent="XAUUSD";
 page.prepend(mode);
@@ -2577,12 +2534,6 @@ setInterval(bar,1000);setInterval(count,30000);setInterval(load,600000);bar();lo
 })();
 
 ;/* cd-v1 */(()=>{
-const css=document.createElement("style");
-css.textContent=`
-.cd2{position:absolute;z-index:8;pointer-events:none;padding:1px 0;border-radius:0 0 4px 4px;font:12px sans-serif;text-align:center;color:white;background:rgb(55,62,80);font-variant-numeric:tabular-nums}
-.cd2.head2{position:static;padding:0 6px;border-radius:6px}
-`;
-document.head.append(css);
 const cd=document.createElement("span");cd.className="cd2";
 const tick2=()=>{
  const news=document.querySelector(".price .news");
@@ -2619,24 +2570,6 @@ c.addEventListener("touchstart",()=>window.gTouch=true,o);
 })();
 
 ;/* wheel-v1 */(()=>{
-const css=document.createElement("style");
-css.textContent=`
-[id=bar] [id=tfbtn]{display:none!important}
-.wheel{flex:1.4 1 0;min-width:0;height:54px;overflow-y:auto;scroll-snap-type:y mandatory;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;padding:0;-webkit-mask-image:linear-gradient(transparent,black 35%,black 65%,transparent);mask-image:linear-gradient(transparent,black 35%,black 65%,transparent)}
-.wheel::-webkit-scrollbar{display:none}
-.wheel div{height:18px;line-height:18px;scroll-snap-align:center;text-align:center;font-size:12px;white-space:nowrap;color:rgb(120,126,142)}
-.wheel div.sel{font-size:14px;font-weight:700;color:rgb(235,236,240)}
-.wheel::before,.wheel::after{content:"";display:block;height:18px}
-:root:fullscreen .wheel{display:none}
-.tfback{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
-.tfsheet{width:100%;max-height:75vh;overflow:auto;padding:8px 14px 16px;background:rgb(22,26,35);border-radius:18px 18px 0 0}
-.tfsheet h4{margin:12px 0 4px;font-size:12px;font-weight:500;color:rgb(130,137,155)}
-.tfsheet .row{display:flex;gap:0;border-bottom:1px solid rgb(39,45,59)}
-.tfsheet .row button{background:none;border-radius:0;min-height:44px;text-align:left;font-weight:400}
-.tfsheet .row button.on{box-shadow:none;background:none;color:rgb(242,193,78);font-weight:700}
-.tfsheet .row .star{width:48px;flex:0 0 48px;text-align:center;color:rgb(242,193,78)}
-`;
-document.head.append(css);
 const names={m:" นาที",h:" ชม.",D:" วัน",W:" สัปดาห์",M:" เดือน"};
 const label=b=>b.textContent.slice(0,-1)+names[b.textContent.slice(-1)];
 const wheel=document.createElement("div");wheel.className="wheel";
@@ -2697,23 +2630,6 @@ setInterval(sync,500);sync();
 })();
 
 ;/* sheet-v1 */(()=>{
-const css=document.createElement("style");
-css.textContent=`
-[id=tbox] .dhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-[id=tbox] .dhead h4{margin:0;white-space:nowrap;font-size:17px}
-[id=tbox] .dhead small{font-size:11px;opacity:.6;margin-left:6px}
-[id=dclose]{flex:0 0 44px!important;width:44px!important;height:44px;min-height:0;padding:0}
-[id=tbox] .dtabs{display:flex;gap:4px;overflow-x:auto;margin:8px 0;scrollbar-width:none}
-[id=tbox] .dtabs button{flex:1 0 auto!important;width:auto!important;min-height:44px;padding:0 10px;white-space:nowrap}
-[id=tbox] h5{margin:14px 0 6px;font-size:12px;font-weight:500;color:rgb(130,137,155)}
-[id=tbox] .dstyle{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
-[id=tbox] .dstyle>*{width:100%!important;min-width:0;margin:0}
-[id=dtext],[id=dapply],[id=dpreset]{grid-column:1/-1}
-[id=tbox] .dfoot{display:block!important}
-[id=tbox] .drow{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
-[id=tbox] .drow button{width:100%!important;min-width:0;margin:0;padding:0 4px;min-height:44px;font-size:13px}
-`;
-document.head.append(css);
 const box=$("tbox"),style=box.querySelector(".dstyle"),foot=box.querySelector(".dfoot");
 const head=t=>{const h=document.createElement("h5");h.textContent=t;return h};
 style.before(head("สไตล์เส้นและข้อความ"));
@@ -2723,15 +2639,6 @@ foot.append(head("ตัวช่วย"),row(["magnet","loupe","lock"]),head("�
 })();
 
 ;/* sheet-v2 */(()=>{
-const css=document.createElement("style");
-css.textContent=`
-[data-page=scan] .seg,.trow{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-[data-page=scan] .seg button,.trow button{width:100%!important;min-width:0;margin:0}
-.trow{grid-template-columns:repeat(2,minmax(0,1fr))}
-.trow button{min-height:48px;padding:4px 6px;font-size:13px}
-.trow button:only-child{grid-column:1/-1}
-`;
-document.head.append(css);
 const page=n=>document.querySelector("[data-page="+n+"]");
 const find=(p,re)=>[...p.querySelectorAll("button")].find(b=>re.test(b.textContent.trim()));
 const scan=()=>{
@@ -2821,14 +2728,6 @@ kc.createIndicator("SRZ",true,{id:"candle_pane"});
 })();
 
 ;/* ui-scan2 */(()=>{
-const css=document.createElement("style");
-css.textContent=`
-[data-page=scan] h3{margin:10px 2px 4px!important;font-size:12px;color:#f2c14e}
-[data-page=scan] .seg{gap:6px!important;margin:0!important}
-[data-page=scan] .seg button{height:44px!important;min-height:44px!important;padding:0 4px!important;font-size:13px!important;line-height:1.2;border-radius:10px!important;overflow:hidden}
-#clrall{width:100%;min-height:44px;margin:12px 0 0;border-radius:10px;font-size:13px}
-`;
-document.head.append(css);
 const p=document.querySelector("[data-page=scan]"),b=document.createElement("button");
 b.id="clrall";b.textContent="ปิด indicator ทั้งหมด";
 b.onclick=()=>p.querySelectorAll(".seg button.on").forEach(x=>{if(x.id!=="line"&&x.id!=="log")x.click()});
