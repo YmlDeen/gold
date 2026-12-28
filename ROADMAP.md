@@ -4,21 +4,20 @@ commit หลายงานก่อน แล้วค่อย build
 
 ตอนนี้
 ------
-1. ทดสอบ APK 1.17 (ดู HANDOFF ข้อที่ยังไม่ยืนยัน)
-2. รวม block ต่อท้าย app.js และลบ code ตาย (branch แยก)
-3. ปุ่มที่ยังเล็กกว่า 44px (จานสี, ข่าวบนหัวกราฟ)
+1. รวม block ต่อท้าย app.js และลบ code ตาย (branch แยก) รวม code SMC และ SD เดิมที่ไม่ได้ใช้
+2. ปุ่มที่ยังเล็กกว่า 44px (จานสี, ข่าวบนหัวกราฟ)
 
 ถัดไป
 -----
-4. แจ้งเตือนราคาและข่าวใน APK แม้ปิดจอ
-5. news actual: กรอกเอง และ backfill จาก previous
-6. วัดส่วนต่างราคา gold-api กับ Twelve Data จาก price_diff.csv
+3. แจ้งเตือนข่าวใน APK แม้ปิดจอ (ส่วนราคาเสร็จแล้ว)
+4. news actual: กรอกเอง และ backfill จาก previous
+5. วัดส่วนต่างราคา gold-api กับ Twelve Data จาก price_diff.csv
 
 ไว้ทีหลัง
 ---------
-7. backtest lab
-8. ย้ายข้อมูลและ journal เข้า sqlite3
-9. รวมปฏิทินวันหยุดฝั่ง JS กับ Python
+6. backtest lab
+7. ย้ายข้อมูลและ journal เข้า sqlite3
+8. รวมปฏิทินวันหยุดฝั่ง JS กับ Python
 
 พักไว้
 ------
