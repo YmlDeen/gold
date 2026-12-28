@@ -2541,7 +2541,7 @@ const tick2=()=>{
  const list=kc?kc.getDataList():[],k=list[list.length-1];
  cd.hidden=off||!t||!k||!$("timer").classList.contains("on")||closed(new Date());
  if(cd.hidden)return;
- const now=Math.floor(Date.now()/1000);let r=t-now%t;if(t>3600){let end=k.timestamp/1000+t;if(m[2]==="month"){const d=new Date(k.timestamp+432e5);d.setUTCMonth(d.getUTCMonth()+Number(m[1]),1);d.setUTCHours(0,0,0,0);end=d/1000}if(end<=now)end+=Math.ceil((now-end+1)/t)*t;r=Math.floor(end-now)}
+ const now=Math.floor(Date.now()/1000);let r=t-now%t;if(t>3600){let end=k.timestamp/1000+t;if(m[2]==="month"){const d=new Date(k.timestamp+252e5);d.setUTCMonth(d.getUTCMonth()+Number(m[1]),1);d.setUTCHours(0,0,0,0);end=d/1000-25200}if(end<=now)end+=Math.ceil((now-end+1)/t)*t;r=Math.floor(end-now)}
  const dd=Math.floor(r/86400),hh=Math.floor(r%86400/3600),z=n=>String(n).padStart(2,"0"),mm=z(Math.floor(r%3600/60));cd.textContent=dd?dd+"ว "+z(hh)+":"+mm:hh?hh+":"+mm+":"+z(r%60):mm+":"+z(r%60);
  let y,a;
  try{y=kc.convertToPixel({value:k.close},{paneId:"candle_pane",absolute:true}).y;a=kc.getSize("candle_pane","yAxis")}catch(e){}
