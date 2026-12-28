@@ -1,4 +1,39 @@
 const FONT="'Choco cooky','IBM Plex Sans Thai',sans-serif";
+;/* cross-v1 */(()=>{
+ let wait=null,from=null,pos=null,drag=null,on=false,held=false;
+ const opt={capture:true,passive:false};
+ const area=()=>{const c=document.getElementById("chart"),m=kc.getDom("candle_pane","main"),x=kc.getDom("x_axis_pane","main");if(!m||!x)return null;const r=c.getBoundingClientRect();return{c,l:r.left,t:r.top,r:m.getBoundingClientRect().right,b:x.getBoundingClientRect().top}};
+ const move=(a,x,y)=>{pos={x:Math.max(0,Math.min(a.r-a.l-1,x)),y:Math.max(0,Math.min(a.b-a.t-1,y))};kc._chartEvent.mouseMoveEvent({x:pos.x,y:pos.y,pageX:a.l+pos.x+scrollX,pageY:a.t+pos.y+scrollY})};
+ const show=v=>{on=v;kc.setStyles({crosshair:{show:v}})};
+ const reset=()=>{if(kc._chartEvent._touchCrosshair)kc._chartEvent._touchCrosshair=null};
+ const stop=()=>{clearTimeout(wait);wait=null};
+ const block=e=>{e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()};
+ addEventListener("touchstart",e=>{
+  stop();
+  const a=area(),p=e.touches[0];
+  if(!a||!a.c.contains(e.target)||e.target.closest("button,[id=tools],[data-grip]"))return;
+  if(p.clientX<a.l||p.clientX>a.r||p.clientY<a.t||p.clientY>a.b)return;
+  if(on){block(e);if(e.touches.length===1)drag={x:p.clientX,y:p.clientY,px:pos.x,py:pos.y,moved:false};return}
+  if(e.touches.length!==1)return;
+  from={x:p.clientX,y:p.clientY};
+  wait=setTimeout(()=>{wait=null;if(window.gGrab)return;held=true;show(true);move(a,from.x-a.l,from.y-a.t);if(navigator.vibrate)navigator.vibrate(15)},400);
+ },opt);
+ addEventListener("touchmove",e=>{
+  const p=e.touches[0];
+  if(held){block(e);const a=area();move(a,p.clientX-a.l,p.clientY-a.t);return}
+  if(drag){block(e);const a=area(),dx=p.clientX-drag.x,dy=p.clientY-drag.y;if(Math.hypot(dx,dy)>6)drag.moved=true;if(drag.moved)move(a,drag.px+dx,drag.py+dy);return}
+  if(wait&&Math.hypot(p.clientX-from.x,p.clientY-from.y)>8)stop();
+ },opt);
+ ["touchend","touchcancel"].forEach(n=>addEventListener(n,e=>{
+  stop();
+  if(held){held=false;reset();return}
+  if(!drag)return;
+  block(e);
+  if(!drag.moved){show(false);reset()}
+  drag=null;
+ },opt));
+ setTimeout(()=>{try{show(false)}catch(e){}},0);
+})();
 
 const $=i=>document.getElementById(i),F=["bal","risk","buf","offset","levels"];
 const COL=["#ffdde4","#dcecff","#dff5e3","#efe2fb","#ffe8d4"];
