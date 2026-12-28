@@ -1,4 +1,4 @@
-import csv, json, os, time, urllib.request
+import csv, json, os, threading, time, urllib.request
 from datetime import datetime, timezone, timedelta
 
 URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
@@ -6,6 +6,7 @@ CACHE = os.path.join(os.environ.get("GOLD_HOME") or os.path.dirname(os.path.absp
 TH = timezone(timedelta(hours=7))
 HOME = os.path.dirname(CACHE)
 HIST = os.path.join(HOME, "news_history.json")
+LOCK = threading.RLock()
 
 def read(path, default):
     try:
@@ -15,14 +16,19 @@ def read(path, default):
         return default
 
 def write(path, data):
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
-    os.replace(path + ".tmp", path)
+    with LOCK:
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.replace(path + ".tmp", path)
 
 def thai(s):
     return datetime.fromisoformat(s).astimezone(TH)
 
 def remember(data):
+    with LOCK:
+        merge(data)
+
+def merge(data):
     saved = read(HIST, {})
     for e in data:
         if e["country"] == "USD" and e["impact"] != "Holiday":
@@ -44,6 +50,10 @@ def bars():
 
 def history():
     load()
+    with LOCK:
+        return past_events()
+
+def past_events():
     saved = read(HIST, {})
     prices = bars()
     last = max(prices, default="")
