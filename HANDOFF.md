@@ -22,3 +22,21 @@ APK: GitHub Actions apk, artifact gold-apk (:8765)
 - ห้าม commit config.json, cache, เส้นวาด, กุญแจ และห้ามใช้ gsave ถ้ามี untracked
 - ตัวเลขต้องมาจาก data หรือการคำนวณ ข้อมูลเก่าต้องบอก
 - ห้ามทำเส้นวาดเดิมหาย
+
+เริ่มแชทใหม่
+- แนบ gold.zip (สร้างด้วย git archive) และ TERMUX.md
+- อ่าน HANDOFF, ROADMAP, DESIGN ก่อน
+- zip เป็น snapshot: ให้รัน git status และ git log ก่อนแก้
+
+คำสั่ง
+- เปิดหรือปิด server: gold (สลับกัน)
+- ตรวจ: python check.py
+- บันทึก: git commit -am "ข้อความ" และ git push (ไม่ build)
+- build APK: gh workflow run apk
+- build และลงเครื่อง: ./release.sh "ข้อความ"
+- แพ็กโค้ด: git archive HEAD -o ~/storage/downloads/gold.zip
+
+บทเรียน
+- เทสต์บน localhost:8000 (ค่าใหม่ ไม่มี localStorage เดิม) ด้วย
+- ชื่อตัวแปรใน block ต่อท้าย app.js ห้ามชนของเดิม
+- เทสต์เส้นใหม่: ต้องขึ้น บันทึกแล้ว และ reload ไม่หาย
