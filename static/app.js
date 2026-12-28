@@ -10,6 +10,7 @@ const FONT="'Choco cooky','IBM Plex Sans Thai',sans-serif";
  const block=e=>{e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()};
  addEventListener("touchstart",e=>{
   stop();
+  if(window.gPending&&window.gPending()){if(on){show(false);reset()}drag=null;return}
   const a=area(),p=e.touches[0];
   if(!a||!a.c.contains(e.target)||e.target.closest("button,[id=tools],[data-grip]"))return;
   if(p.clientX<a.l||p.clientX>a.r||p.clientY<a.t||p.clientY>a.b)return;
@@ -260,13 +261,13 @@ function registerZone(){
 async function initChart(){
  if(!window.klinecharts){say("โหลดกราฟไม่ได้ เช็กอินเทอร์เน็ตแล้วรีเฟรช");return}
  registerRuler();registerExtra();registerZone();
- kc=klinecharts.init("chart");kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
+ kc=klinecharts.init("chart");gMagnet(kc);kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
  const keys=["struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess","kz","sweep"];
  let S={kz:0,sweep:0,log:0,struct:0,ob:0,fvg:0,brk:0,liq:0,pdz:0,ote:0,sbul:0,nyo:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null;
  try{const v=JSON.parse(localStorage.gold_show);Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]});if(v.smc)S.ob=S.fvg=1}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  const line=c=>({color:c,size:1,style:"solid",smooth:false,dashedValue:[2,2]});
- let items=[],ids=[],undo=[],redo=[],sel=-1,pending=null,loaded=false,stash=null;
+ let items=[],ids=[],undo=[],redo=[],sel=-1,pending=null,loaded=false,stash=null;window.gPending=()=>!!pending;
  const step=()=>{const d=kc.getDataList(),n=d.length;let m=Infinity;for(let i=Math.max(1,n-20);i<n;i++)m=Math.min(m,d[i].timestamp-d[i-1].timestamp);return m<Infinity?m:60000};
  const toIndex=t=>{const d=kc.getDataList(),n=d.length;
   if(t>d[n-1].timestamp)return n-1+Math.round((t-d[n-1].timestamp)/step());
@@ -280,7 +281,7 @@ async function initChart(){
  const pts=o=>o.points.map(p=>({t:o.name==="horizontalStraightLine"||o.name==="zoneBand"?null:toTime(p),v:p.value}));
  const buttons=()=>{$("undo").disabled=!undo.length;$("redo").disabled=!redo.length};
  const save=()=>stash?null:loaded?api("/api/drawings",items).catch(e=>say(e.message)):say("ยังโหลดเส้นเดิมไม่สำเร็จ จึงไม่เซฟ");
- const options=(type,role,st={})=>({name:type,mode:magMode(),extendData:(type==="fibonacciLine"?st.preset:st.text)||"",styles:{line:{color:st.color||ROLE[role]||"#c9a7ff",size:st.width||2}},onRightClick:()=>true});
+ const options=(type,role,st={})=>({name:type,mode:"normal",magnet:true,extendData:(type==="fibonacciLine"?st.preset:st.text)||"",styles:{line:{color:st.color||ROLE[role]||"#c9a7ff",size:st.width||2}},onRightClick:()=>true});
   const style=()=>{const s={},t=$("dtext").value.trim(),c=$("dcolor").value,w=+$("dwidth").value;if(t)s.text=t;if(c)s.color=c;if(w!==2)s.width=w;if($("dpreset").value)s.preset=$("dpreset").value;return s};
   let mem={};try{mem=JSON.parse(localStorage.gold_toolmem)||{}}catch(e){}
   const remember=(k,x)=>{const m={};["color","width","preset"].forEach(n=>{if(x[n])m[n]=x[n]});mem[k]=m;try{localStorage.gold_toolmem=JSON.stringify(mem)}catch(e){}};
@@ -921,7 +922,7 @@ function magMode(){try{return localStorage.gold_mag||"normal"}catch(e){return "n
  const names={normal:"แม่เหล็ก: ปิด",weak_magnet:"แม่เหล็ก: อ่อน",strong_magnet:"แม่เหล็ก: แข็ง"},order=Object.keys(names);
  const mag=$("magnet"),btn=$("loupe"),box=$("chart");
  const paintMag=()=>{const m=magMode();mag.textContent=names[m];mag.classList.toggle("on",m!=="normal")};
- mag.onclick=()=>{try{localStorage.gold_mag=order[(order.indexOf(magMode())+1)%3]}catch(e){}kc.overrideOverlay({mode:magMode()});paintMag()};
+ mag.onclick=()=>{try{localStorage.gold_mag=order[(order.indexOf(magMode())+1)%3]}catch(e){}paintMag()};
  paintMag();
  let on=false;try{on=localStorage.gold_loupe==="1"}catch(e){}
  const S=130,Z=2.5,lens=document.createElement("canvas");
@@ -2818,3 +2819,28 @@ window.gDrag=(el,close)=>{
 gDrag($("panel"),()=>$("close").click());
 gDrag($("tbox"),()=>$("tmain").click());
 })();
+
+function gMagnet(chart){
+ const make=chart.createOverlay.bind(chart),at={paneId:"candle_pane"};
+ const snap=p=>{
+  const mode=magMode(),d=chart.getDataList(),i=p.dataIndex;
+  if(mode==="normal"||i===undefined||!d.length)return;
+  const px=(j,v)=>chart.convertToPixel({dataIndex:j,value:v},at),f=px(i,p.value);
+  const gap=Math.abs(px(i+1,p.value).x-f.x)||8,n=Math.min(20,Math.floor(14/gap)),list=[];
+  for(let j=Math.max(0,i-n);j<=Math.min(d.length-1,i+n);j++)["high","low","open","close"].forEach(k=>list.push({j,k,v:d[j][k]}));
+  if(!list.length)return;
+  const top=list.reduce((a,b)=>b.v>a.v?b:a),bot=list.reduce((a,b)=>b.v<a.v?b:a);
+  const far=c=>{const q=px(c.j,c.v);return Math.hypot(q.x-f.x,q.y-f.y)};
+  const best=p.value>=top.v?top:p.value<=bot.v?bot:list.reduce((a,b)=>far(b)<far(a)?b:a);
+  if(mode==="weak_magnet"&&far(best)>16)return;
+  p.dataIndex=best.j;p.timestamp=d[best.j].timestamp;p.value=best.v;
+ };
+ chart.createOverlay=(o,pane)=>{
+  const id=make(o,pane);
+  if(o&&o.magnet&&typeof id==="string"){
+   const v=chart.getOverlayById(id);
+   if(v)["performEventMoveForDrawing","performEventPressedMove"].forEach(n=>{const old=v[n];v[n]=a=>{snap(a.performPoint);if(old)old(a)}});
+  }
+  return id;
+ };
+}
