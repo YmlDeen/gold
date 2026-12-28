@@ -300,14 +300,6 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(f.read(), "application/javascript")
             except Exception as e:
                 return self.send(f"console.error({json.dumps(str(e))})", "application/javascript")
-        if path == "/choco.ttf":
-            with open(os.path.join(STATIC, "choco.ttf"), "rb") as f:
-                data = f.read()
-            self.send_response(200)
-            self.send_header("Content-Type", "font/ttf")
-            self.send_header("Cache-Control", "max-age=86400")
-            self.end_headers()
-            return self.wfile.write(data)
         if path == "/calendar.js":
             return self.send(f"window.CAL={json.dumps(calendar())};", "application/javascript")
         if not path.startswith("/api/"):

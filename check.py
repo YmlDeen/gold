@@ -40,7 +40,7 @@ if shutil.which("node"):
 else:
     print("SKIP app.js syntax (ไม่มี node)")
 
-allowed |= {"smoke.js", "backtest.js", "static/choco.ttf"}
+allowed |= {"smoke.js", "backtest.js"}
 fails[:] = [f for f in fails if not (f.startswith("ไฟล์เกินใน git") and not (tracked - allowed))]
 if shutil.which("node") and subprocess.run(["node", "smoke.js"]).returncode:
     fails.append("smoke test ไม่ผ่าน")

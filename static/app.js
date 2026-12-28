@@ -1,4 +1,4 @@
-const FONT="'Choco cooky','IBM Plex Sans Thai',sans-serif";
+const FONT="'IBM Plex Sans Thai',sans-serif";
 
 const $=i=>document.getElementById(i),F=["bal","risk","buf","offset","levels"];
 const COL=["#ffdde4","#dcecff","#dff5e3","#efe2fb","#ffe8d4"];
