@@ -8,6 +8,8 @@ commit หลายงานก่อน แล้วค่อย build
 
 ถัดไป
 -----
+- คลื่น: เลือกระดับคลื่น, จบเส้นก่อนครบจุด
+- timeframe แยกต่อ indicator (แบบยังไม่อนุมัติ)
 3. แจ้งเตือนข่าวใน APK แม้ปิดจอ (ส่วนราคาเสร็จแล้ว)
 4. news actual: กรอกเอง และ backfill จาก previous
 5. วัดส่วนต่างราคา gold-api กับ Twelve Data จาก price_diff.csv
