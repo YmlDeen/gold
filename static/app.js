@@ -2520,3 +2520,12 @@ document.addEventListener("pointerup",e=>{
  if(!$("tbox").hidden)$("tmain").click();
 },true);
 })();
+
+;/* bg-alert-v1 */(()=>{
+if(!window.GoldApp)return;
+let sent="";
+const push=()=>{const s=JSON.stringify(alerts)+offset;if(s!==sent){sent=s;GoldApp.sync(JSON.stringify(alerts),offset)}};
+window.goldFired=list=>{alerts=alerts.filter(a=>!list.includes(a.p));saveAlerts();push()};
+document.addEventListener("click",()=>setTimeout(push,100),true);
+setInterval(push,2000);
+})();
