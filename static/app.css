@@ -268,3 +268,14 @@ body.stale #px{color:#8b93a7}
 #fbar .x::after{content:"\2715";font-size:15px}
 :root:fullscreen #bar{left:8px;bottom:36px;gap:6px}
 :root:fullscreen #bar #tmain,:root:fullscreen #bar #full{flex:0 0 40px;width:40px;height:40px;min-height:40px}
+
+*{font-family:"IBM Plex Sans Thai",sans-serif!important}
+
+/* sheet-unify */
+body [data-page] h3,body [id=tbox] h5{margin:16px 2px 8px!important;padding:0!important;font-size:13px!important;font-weight:500!important;color:rgb(154,163,184)!important;opacity:1;line-height:1.3}
+body [id=close],body [id=dclose]{width:44px!important;height:44px;border:0!important;border-radius:12px!important;background:rgb(33,37,48)!important;font-size:16px!important}
+body [data-page] .seg button,body .trow button,body [data-page] summary,body [id=tbox] button,body [id=tbox] input,body [id=tbox] select{border-radius:12px!important}
+body [data-page=scan] .seg button,body [id=tbox] .dstyle>*,body [id=tbox] .drow button,body [id=tbox] [id=dgrid] button{border:0!important}
+body [data-page=set] .seg button{border-radius:0!important}
+body [id=tbox] .dstyle>*,body [id=tbox] .drow button,body [id=tbox] [id=dgrid] button{background-color:rgb(33,37,48)}
+body [data-page=scan] .seg button[style*="rgb(66, 60, 44)"]{box-shadow:inset 0 0 0 1px rgb(242,193,78)}
