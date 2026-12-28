@@ -257,8 +257,8 @@ body.stale #px{color:#8b93a7}
 
 /* mini-v1 */
 #fbar{left:50%;right:auto;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;width:max-content;max-width:calc(100vw - 16px);padding:3px 6px;border-radius:22px;background:rgba(22,26,35,.94);box-shadow:0 4px 14px rgba(0,0,0,.4)}
-#fbar button{width:auto;min-width:40px;min-height:36px;height:36px;padding:0 8px;border:0;border-radius:18px;background:transparent;font-size:12px}
-#fbar .sw,#fbar .swmain{width:28px;min-width:28px;height:28px;min-height:28px;margin:4px;padding:0;border-radius:50%}
+#fbar button{width:auto;min-width:44px;min-height:44px;height:44px;padding:0 8px;border:0;border-radius:22px;background:transparent;font-size:12px}
+#fbar .sw,#fbar .swmain{width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;border:8px solid transparent;border-radius:50%;background-clip:padding-box!important}
 #fbar .swmain{background:conic-gradient(#f92855,#f2c14e,#2dc08e,#42a5f5,#f92855)}
 #fbar .sw{display:none}
 #fbar .sw:first-of-type{font-size:9px;border:1px solid #5a6276}
