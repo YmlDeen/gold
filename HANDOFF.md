@@ -6,6 +6,8 @@ APK: GitHub Actions apk, artifact gold-apk (:8765)
 
 ## สถานะ
 - ผู้ใช้ยืนยันว่าผ่านทั้งหมด (2026-12-28), code commit 1595bbb
+- หลังจากนั้น (ยังไม่ build APK): ปุ่ม 44px, smoke.js (check.py เรียกให้), backtest.js, แก้บั๊กตอนเปิดแอป, ลบ code ตาย
+- backtest โซน SD 15min และ 1h (เข้าตอนแตะครั้งแรก): ภาพรวมไม่ดีกว่าสุ่ม
 - APK run ล่าสุด (เลข, commit, ผล): 20	1595bbb	success
 - แจ้งเตือนราคาตอนปิดจอผ่าน 4 ข้อ
 - legend indicator ชิดใต้หัวจอ
