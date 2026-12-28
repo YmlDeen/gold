@@ -2129,7 +2129,6 @@ function gSuper(kc){
         o[key]=i.type==="checkbox"?i.checked:Math.max(1,Math.round(+i.value)||SR_DEF[key])}
       localStorage.gold_super=JSON.stringify(o);box.remove();apply()});
   };
-  apply();
   void("RSI 14","RSI Div",srCfg,"gold_super",apply,open);
 }
 
@@ -2230,7 +2229,6 @@ function gYml(kc){
     btn("ยกเลิก",()=>box.remove());
     btn("ตกลง",()=>{const o={};read.forEach(f=>f(o));localStorage.gold_ymsuper=JSON.stringify(o);box.remove();apply()});
   };
-  apply();
   void("MA 20","Super",ymCfg,"gold_ymsuper",apply,open);
 }
 

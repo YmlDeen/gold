@@ -41,7 +41,9 @@ function bars(n){
  return out;
 }
 function main(){
- const{box,indicators,errors}=load(),fails=errors.map(e=>"load: "+e),d=bars(900);
+ const{box,indicators,errors}=load();
+ if(typeof box.srApply==="function")box.srApply();
+ const fails=errors.map(e=>"load: "+e),d=bars(900);
  for(const name of ["atrOf","sdAll","sdZones","patterns","structure","blocks","findSweeps"])
   if(typeof box[name]!=="function")console.log("SKIP ไม่เจอฟังก์ชันระดับบนสุด "+name);
  let calls=0;
@@ -57,8 +59,6 @@ function main(){
   }catch(e){fails.push(ind.name+": "+e.message)}
  }
  fails.push(...errors.slice(fails.filter(f=>f.startsWith("load: ")).length).map(e=>"log: "+e));
- const known=/Cannot access '(SR_DEF|YM_DEF)' before initialization/;
- for(let i=fails.length-1;i>=0;i--)if(known.test(fails[i]))console.log("WARN บั๊กเดิมตอนเปิดแอป: "+fails.splice(i,1)[0].split("     ")[0]);
  console.log("indicator "+indicators.length+" ตัว, ไม่ได้วาดอะไรกับข้อมูลทดสอบ: "+(silent.join(" ")||"ไม่มี"));
  fails.forEach(f=>console.log("FAIL "+f));
  if(!indicators.length){console.log("FAIL ไม่เจอ indicator");process.exit(1)}
