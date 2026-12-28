@@ -134,15 +134,33 @@ async function older({type,data,callback}){
  }catch(e){say(e.message);callback([],true)}
 }
 function registerRuler(){
- klinecharts.registerOverlay({name:"elliott",totalStep:7,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
-  createPointFigures:({coordinates:c})=>[...(c.length>1?[{type:"line",attrs:{coordinates:c}}]:[]),
-   ...c.map((p,i)=>({type:"text",ignoreEvent:true,attrs:{x:p.x,y:i&&p.y<c[i-1].y?p.y-10:p.y+10,text:String(i),align:"center",baseline:"middle"}}))]});
- const ink=o=>o.styles?.line?.color||"#c9a7ff";
-  const label=(x,y,text,o,base="bottom")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:base},styles:{color:"#10131a",backgroundColor:ink(o)}});
-  const shape=(name,steps,figures)=>klinecharts.registerOverlay({name,totalStep:steps,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:figures});
-  [["waveABC","0ABC"],["waveWXY","0WXY"],["waveWXYXZ",["0","W","X","Y","X","Z"]],["waveABCDE","0ABCDE"]].forEach(([name,l])=>shape(name,l.length+1,({coordinates:c})=>[
-   ...(c.length>1?[{type:"line",attrs:{coordinates:c}}]:[]),
-   ...c.map((p,i)=>({type:"text",ignoreEvent:true,attrs:{x:p.x,y:i&&p.y<c[i-1].y?p.y-10:p.y+10,text:l[i],align:"center",baseline:"middle"}}))]));
+ const ink=o=>o.styles?.line?.color||String.fromCharCode(35)+"c9a7ff";
+ const label=(x,y,text,o,base="bottom")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:base},styles:{color:"rgb(16,19,26)",backgroundColor:ink(o)}});
+ const shape=(name,steps,figures)=>klinecharts.registerOverlay({name,totalStep:steps,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:figures});
+ const plain=(x,y,text,color,size=11)=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:"middle"},styles:{color,size,family:FONT,backgroundColor:"transparent",borderSize:0,paddingLeft:0,paddingRight:0,paddingTop:0,paddingBottom:0}});
+ const wave=(l,rules)=>({coordinates:c,overlay:o})=>{
+  const raw=o.styles?.line?.color,col=!raw||raw.toLowerCase()===String.fromCharCode(35)+"c9a7ff"?"rgb(242,193,78)":raw;
+  const v=o.points.map(p=>p.value),bad={},red="rgb(214,69,106)";
+  const side=i=>c.length>1&&c[i].y<c[i?i-1:1].y?-1:1;
+  if(rules&&c.length>2){
+   const d=Math.sign(v[1]-v[0]),len=i=>Math.abs(v[i]-v[i-1]);
+   if((v[2]-v[0])*d<=0)bad[2]="คลื่น 2 หลุดจุดเริ่ม";
+   if(c.length>4&&(v[4]-v[1])*d<=0)bad[4]="คลื่น 4 ทับเขตคลื่น 1";
+   if(c.length>5&&len(3)<len(1)&&len(3)<len(5))bad[3]="คลื่น 3 สั้นสุด";
+  }
+  const out=c.length>1?[{type:"line",attrs:{coordinates:c},styles:{color:col,size:o.styles?.line?.size||1.5}}]:[];
+  c.forEach((p,i)=>{
+   const s=side(i),mark=bad[i]?red:col;
+   out.push({type:"circle",ignoreEvent:true,attrs:{x:p.x,y:p.y+s*15,r:9},styles:{style:"stroke_fill",color:"rgb(19,23,34)",borderColor:mark,borderSize:1}},plain(p.x,p.y+s*15,l[i],mark));
+   if(bad[i])out.push(plain(p.x,p.y+s*34,bad[i],red));
+   const base=i>1?Math.abs(v[i-1]-v[i-2]):0;
+   if(base)out.push(plain((p.x+c[i-1].x)/2+22,(p.y+c[i-1].y)/2,(Math.abs(v[i]-v[i-1])/base*100).toFixed(1)+"%","rgb(160,166,180)",10));
+  });
+  if(rules&&c.length>5&&!Object.keys(bad).length)out.push(plain(c[5].x,c[5].y+side(5)*34,"ผ่าน 3 กฎ ✓",col));
+  return out;
+ };
+ klinecharts.registerOverlay({name:"elliott",totalStep:7,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:wave("012345",true)});
+ [["waveABC","0ABC"],["waveWXY","0WXY"],["waveWXYXZ",["0","W","X","Y","X","Z"]],["waveABCDE","0ABCDE"]].forEach(([name,l])=>shape(name,l.length+1,wave(l)));
   shape("path",6,({coordinates:c})=>{
    if(c.length<2)return [];
    const a=c[c.length-2],b=c[c.length-1],g=Math.atan2(b.y-a.y,b.x-a.x),tip=s=>({x:b.x-12*Math.cos(g+s),y:b.y-12*Math.sin(g+s)});
