@@ -28,7 +28,7 @@ function zones(){
 }
 var zoneTags=[];
 function zoneSlots(ys,py){
- const taken=[[py-12,py+32]],out=[];
+ const taken=[[py-12,py+(document.querySelector(".cd2:not([hidden]):not(.head2)")?32:12)]],out=[];
  ys.map((y,i)=>i).sort((a,b)=>Math.abs(ys[a]-py)-Math.abs(ys[b]-py)).forEach(i=>{
   let y=ys[i];const dir=y<py?-1:1;
   for(let hit;(hit=taken.find(([a,b])=>y+11>a&&y-11<b));)y=dir<0?hit[0]-11:hit[1]+11;
