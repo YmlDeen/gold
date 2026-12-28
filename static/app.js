@@ -2343,3 +2343,142 @@ const c=$("chart"),o={capture:true,passive:true};
 c.addEventListener("touchstart",()=>window.gTouch=true,o);
 ["touchend","touchcancel"].forEach(n=>c.addEventListener(n,()=>window.gTouch=false,o));
 })();
+
+;/* wheel-v1 */(()=>{
+const css=document.createElement("style");
+css.textContent=`
+[id=bar] [id=tfbtn]{display:none!important}
+.wheel{flex:1.4 1 0;min-width:0;height:54px;overflow-y:auto;scroll-snap-type:y mandatory;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;padding:0;-webkit-mask-image:linear-gradient(transparent,black 35%,black 65%,transparent);mask-image:linear-gradient(transparent,black 35%,black 65%,transparent)}
+.wheel::-webkit-scrollbar{display:none}
+.wheel div{height:18px;line-height:18px;scroll-snap-align:center;text-align:center;font-size:12px;white-space:nowrap;color:rgb(120,126,142)}
+.wheel div.sel{font-size:14px;font-weight:700;color:rgb(235,236,240)}
+.wheel::before,.wheel::after{content:"";display:block;height:18px}
+:root:fullscreen .wheel{display:none}
+.tfback{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
+.tfsheet{width:100%;max-height:75vh;overflow:auto;padding:8px 14px 16px;background:rgb(22,26,35);border-radius:18px 18px 0 0}
+.tfsheet h4{margin:12px 0 4px;font-size:12px;font-weight:500;color:rgb(130,137,155)}
+.tfsheet .row{display:flex;gap:0;border-bottom:1px solid rgb(39,45,59)}
+.tfsheet .row button{background:none;border-radius:0;min-height:44px;text-align:left;font-weight:400}
+.tfsheet .row button.on{box-shadow:none;background:none;color:rgb(242,193,78);font-weight:700}
+.tfsheet .row .star{width:48px;flex:0 0 48px;text-align:center;color:rgb(242,193,78)}
+`;
+document.head.append(css);
+const names={m:" นาที",h:" ชม.",D:" วัน",W:" สัปดาห์",M:" เดือน"};
+const label=b=>b.textContent.slice(0,-1)+names[b.textContent.slice(-1)];
+const wheel=document.createElement("div");wheel.className="wheel";
+const items=tfs.map(b=>{const d=document.createElement("div");d.textContent=label(b);wheel.append(d);return d});
+$("bar").insertBefore(wheel,$("tfbtn"));
+const at=()=>Math.max(0,tfs.findIndex(b=>b.dataset.v==view));
+let touching=false,moving=false,timer=0,shown=-1;
+const sync=()=>{
+ const i=at();
+ if(touching||moving||!wheel.clientHeight)return;
+ if(i!==shown||Math.abs(wheel.scrollTop-i*18)>2){shown=i;wheel.scrollTop=i*18}
+ items.forEach((d,k)=>d.classList.toggle("sel",k===i));
+};
+const settle=()=>{
+ clearTimeout(timer);
+ timer=setTimeout(()=>{
+  if(touching)return;
+  moving=false;
+  const i=Math.min(tfs.length-1,Math.max(0,Math.round(wheel.scrollTop/18)));
+  if(i!==at()){shown=i;tfs[i].click()}
+  sync();
+ },160);
+};
+wheel.addEventListener("touchstart",()=>{touching=true;moving=true},{passive:true});
+["touchend","touchcancel"].forEach(n=>wheel.addEventListener(n,()=>{touching=false;settle()},{passive:true}));
+wheel.addEventListener("scroll",()=>{
+ const i=Math.round(wheel.scrollTop/18);
+ items.forEach((d,k)=>d.classList.toggle("sel",k===i));
+ if(i!==at()){moving=true;settle()}
+},{passive:true});
+let back=null;
+const close=()=>{if(back){back.remove();back=null}};
+const open=()=>{
+ close();
+ back=document.createElement("div");back.className="tfback";
+ const sheet=document.createElement("div");sheet.className="tfsheet";back.append(sheet);
+ back.onclick=e=>{if(e.target===back)close()};
+ const group=(title,list)=>{
+  if(!list.length)return;
+  const h=document.createElement("h4");h.textContent=title;sheet.append(h);
+  list.forEach(b=>{
+   const row=document.createElement("div"),pick=document.createElement("button"),star=document.createElement("button"),v=b.dataset.v;
+   row.className="row";star.className="star";
+   pick.textContent=label(b);pick.classList.toggle("on",v==view);
+   star.textContent=fav.includes(v)?"★":"☆";
+   pick.onclick=()=>{b.click();close();setTimeout(sync,0)};
+   star.onclick=()=>{fav=fav.includes(v)?fav.filter(x=>x!==v):[...fav,v];try{localStorage.gold_fav=JSON.stringify(fav)}catch(e){}tfdraw();open()};
+   row.append(pick,star);sheet.append(row);
+  });
+ };
+ const by=s=>tfs.filter(b=>s.includes(b.textContent.slice(-1)));
+ group("โปรด",tfs.filter(b=>fav.includes(b.dataset.v)));
+ group("นาที",by("m"));group("ชั่วโมง",by("h"));group("วันขึ้นไป",by("DWM"));
+ document.body.append(back);
+};
+wheel.onclick=open;
+setInterval(sync,500);sync();
+})();
+
+;/* sheet-v1 */(()=>{
+const css=document.createElement("style");
+css.textContent=`
+[id=tbox] .dhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+[id=tbox] .dhead h4{margin:0;white-space:nowrap;font-size:17px}
+[id=tbox] .dhead small{font-size:11px;opacity:.6;margin-left:6px}
+[id=dclose]{flex:0 0 40px!important;width:40px!important;height:40px;min-height:0;padding:0}
+[id=tbox] .dtabs{display:flex;gap:4px;overflow-x:auto;margin:8px 0;scrollbar-width:none}
+[id=tbox] .dtabs button{flex:1 0 auto!important;width:auto!important;min-height:36px;padding:0 10px;white-space:nowrap}
+[id=tbox] h5{margin:14px 0 6px;font-size:12px;font-weight:500;color:rgb(130,137,155)}
+[id=tbox] .dstyle{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+[id=tbox] .dstyle>*{width:100%!important;min-width:0;margin:0}
+[id=dtext],[id=dapply],[id=dpreset]{grid-column:1/-1}
+[id=tbox] .dfoot{display:block!important}
+[id=tbox] .drow{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+[id=tbox] .drow button{width:100%!important;min-width:0;margin:0;padding:0 4px;min-height:44px;font-size:13px}
+`;
+document.head.append(css);
+const box=$("tbox"),style=box.querySelector(".dstyle"),foot=box.querySelector(".dfoot");
+const head=t=>{const h=document.createElement("h5");h.textContent=t;return h};
+style.before(head("สไตล์เส้นและข้อความ"));
+style.append($("dtext"),$("dcolor"),$("dwidth"),$("dapply"),$("dpreset"));
+const row=ids=>{const d=document.createElement("div");d.className="drow";d.style.setProperty("--n",ids.length);d.append(...ids.map($));return d};
+foot.append(head("ตัวช่วย"),row(["magnet","loupe","lock"]),head("แก้ไข"),row(["undo","redo","del","clear"]));
+})();
+
+;/* sheet-v2 */(()=>{
+const css=document.createElement("style");
+css.textContent=`
+[data-page=scan] .seg,.trow{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+[data-page=scan] .seg button,.trow button{width:100%!important;min-width:0;margin:0}
+.trow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.trow button{min-height:48px;padding:4px 6px;font-size:13px}
+.trow button:only-child{grid-column:1/-1}
+`;
+document.head.append(css);
+const page=n=>document.querySelector("[data-page="+n+"]");
+const find=(p,re)=>[...p.querySelectorAll("button")].find(b=>re.test(b.textContent.trim()));
+const scan=()=>{
+ const p=page("scan"),sup=find(p,/^Super$/),cfg1=find(p,/^ตั้งค่า Super$/),news=find(p,/^ข่าว$/),div=find(p,/^RSI Div$/),cfg2=find(p,/^ตั้งค่า RSI Div$/);
+ if(sup&&cfg1){sup.after(cfg1);if(news)cfg1.after(news)}
+ if(div&&cfg2){div.after(cfg2);div.style.gridColumnStart="1"}
+};
+let done=false;
+const trade=()=>{
+ const p=page("trade"),mark=p.querySelector("h3");
+ if(done||!mark)return;
+ const group=(title,list)=>{
+  list=list.filter(Boolean);if(!list.length)return;
+  const h=document.createElement("h3"),d=document.createElement("div");
+  h.textContent=title;d.className="trow";d.append(...list);mark.before(h,d)};
+ const news=find(p,/ตารางข่าว/),replay=find(p,/Replay/),hist=find(p,/ประวัติออร์เดอร์/);
+ group("คำนวณ lot",[$("planbtn"),$("levelsbtn")]);
+ group("ซ้อมและประวัติ",[replay,hist]);
+ group("ข่าว",[news]);
+ done=true;
+};
+$("scanbtn").addEventListener("click",scan);
+$("tradebtn").addEventListener("click",trade);
+})();
