@@ -1,3 +1,4 @@
+const FONT="'IBM Plex Sans Thai',sans-serif";
 
 const $=i=>document.getElementById(i),F=["bal","risk","buf","offset","levels"];
 const COL=["#ffdde4","#dcecff","#dff5e3","#efe2fb","#ffe8d4"];
@@ -332,7 +333,7 @@ async function initChart(){
  klinecharts.registerIndicator({name:"PDHL",shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,bounding,xAxis,yAxis})=>{
   if(d.length<2||gap(d)>=864e5)return true;
   const day=t=>Math.floor((t+off(t,"America/New_York")+252e5)/864e5),week=t=>Math.floor((day(t)+3)/7);
-  ctx.save();ctx.font="10px sans-serif";ctx.textAlign="right";ctx.lineWidth=1;ctx.setLineDash([4,3]);
+  ctx.save();ctx.font="10px "+FONT;ctx.textAlign="right";ctx.lineWidth=1;ctx.setLineDash([4,3]);
   [[day,"PDH","PDL","deepskyblue"],[week,"PWH","PWL","orange"]].forEach(([id,hn,ln,color])=>{
    const cur=id(d[d.length-1].timestamp);let i=d.length-1;
    while(i>=0&&id(d[i].timestamp)===cur)i--;
@@ -342,7 +343,7 @@ async function initChart(){
    if(i<0)return;
    const x=Math.max(0,xAxis.convertToPixel(start));
    [[hn,hi],[ln,lo]].forEach(([n,v])=>{const y=Math.round(yAxis.convertToPixel(v))+.5,t=n+"  "+v.toFixed(2);
-    ctx.save();ctx.font="500 10px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.save();ctx.font="500 10px "+FONT;ctx.textAlign="center";ctx.textBaseline="middle";
     const w=Math.ceil(ctx.measureText(t).width)+12,left=bounding.width-w-4;
     ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=1;ctx.setLineDash([2,4]);ctx.globalAlpha=.6;
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(left-4,y);ctx.stroke();ctx.setLineDash([]);
@@ -353,7 +354,7 @@ async function initChart(){
  klinecharts.registerIndicator({name:"SESS",shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,visibleRange,bounding,barSpace,xAxis})=>{
   if(d.length<2||gap(d)>36e5)return true;
   ctx.save();ctx.globalAlpha=.7;
-  ctx.globalAlpha=1;ctx.font="500 10px 'sans-serif',sans-serif";ctx.textBaseline="middle";ctx.textAlign="left";
+  ctx.globalAlpha=1;ctx.font="500 10px "+FONT;ctx.textBaseline="middle";ctx.textAlign="left";
   const from=Math.max(0,visibleRange.from),to=Math.min(d.length,visibleRange.to),half=barSpace.bar/2;
   [["Asia/Tokyo",9,18,"242,193,78","โตเกียว"],["Europe/London",8,17,"66,165,245","ลอนดอน"],["America/New_York",8,17,"255,112,88","นิวยอร์ก"]].forEach(([tz,a,b,rgb,name],k)=>{
    const y=bounding.height-46+k*15;let s=null,e=0;
@@ -368,7 +369,7 @@ async function initChart(){
   ctx.restore();return true}});
  klinecharts.registerIndicator({name:"KZ",shortName:"KZ",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,visibleRange,bounding,barSpace,xAxis})=>{
   if(d.length<2||gap(d)>36e5)return true;
-  ctx.save();ctx.font="10px sans-serif";ctx.textBaseline="middle";ctx.textAlign="left";
+  ctx.save();ctx.font="10px "+FONT;ctx.textBaseline="middle";ctx.textAlign="left";
   const from=Math.max(0,visibleRange.from),to=Math.min(d.length,visibleRange.to),half=barSpace.bar/2;
   [[20,24,"242,193,78","Asia KZ"],[2,5,"66,165,245","London KZ"],[7,10,"255,112,88","NY KZ"],[10,12,"170,176,190","LDN Close"]].forEach(([a,b,rgb,name])=>{
    let from0=null,e=0;
@@ -381,7 +382,7 @@ async function initChart(){
   ctx.restore();return true}});
  klinecharts.registerIndicator({name:"SWEEP",shortName:"Sweep",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,xAxis,yAxis})=>{
   if(d.length<20)return true;
-  ctx.save();ctx.font="10px sans-serif";ctx.textBaseline="middle";ctx.textAlign="center";ctx.setLineDash([2,3]);
+  ctx.save();ctx.font="10px "+FONT;ctx.textBaseline="middle";ctx.textAlign="center";ctx.setLineDash([2,3]);
   findSweeps(d).slice(-6).forEach(m=>{
    const y=yAxis.convertToPixel(m.p),x=xAxis.convertToPixel(m.to);
    ctx.strokeStyle=ctx.fillStyle=m.up?"rgb(249,70,110)":"rgb(45,192,142)";
@@ -390,7 +391,7 @@ async function initChart(){
   ctx.restore();return true}});
  const ind=(name,paint)=>klinecharts.registerIndicator({name,shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,bounding,xAxis,yAxis})=>{
   if(d.length<20)return true;
-  ctx.save();ctx.font="10px sans-serif";ctx.textBaseline="middle";ctx.textAlign="right";ctx.lineWidth=1;
+  ctx.save();ctx.font="10px "+FONT;ctx.textBaseline="middle";ctx.textAlign="right";ctx.lineWidth=1;
   paint(ctx,d,i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width,bounding.height);
   ctx.restore();return true}});
  const seg=(ctx,x1,x2,y,c,text,dash)=>{ctx.strokeStyle=ctx.fillStyle=c;ctx.setLineDash(dash||[4,3]);ctx.beginPath();ctx.moveTo(Math.max(0,x1),y);ctx.lineTo(x2,y);ctx.stroke();if(text)ctx.fillText(text,x2-2,y-7)};
@@ -755,7 +756,7 @@ function registerExtra(){
  const used=[],put=(ctx,t,x,y,dir)=>{const w=ctx.measureText(t).width;for(let k=0;k<5&&used.some(u=>Math.abs(u.x-x)<(u.w+w)/2+2&&Math.abs(u.y-y)<12);k++)y+=12*dir;used.push({x,y,w});ctx.fillText(t,x,y)};
  const painter=paint=>({ctx,kLineDataList:d,xAxis,yAxis,bounding})=>{
   if(d.length<10)return true;
-  ctx.save();ctx.font="11px 'sans-serif',sans-serif";ctx.textAlign="center";ctx.lineWidth=1;used.length=0;
+  ctx.save();ctx.font="11px "+FONT;ctx.textAlign="center";ctx.lineWidth=1;used.length=0;
   paint(ctx,null,i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width,d);
   ctx.restore();return true
  };
@@ -784,7 +785,7 @@ function registerExtra(){
   list.forEach(z=>{let inside=true;z.tests=0;
    for(let k=z.known+1;k<=n;k++){const now=d[k].low<=z.top&&d[k].high>=z.bottom;if(now&&!inside)z.tests++;inside=now}});
   const price=d[n].close,dist=z=>Math.abs((z.top+z.bottom)/2-price),used=[];
-  ctx.font="10px sans-serif";ctx.textBaseline="middle";ctx.textAlign="right";ctx.lineWidth=1;
+  ctx.font="10px "+FONT;ctx.textBaseline="middle";ctx.textAlign="right";ctx.lineWidth=1;
   [1,-1].flatMap(v=>list.filter(z=>z.side===v).sort((p,q)=>dist(p)-dist(q)).slice(0,2)).forEach(z=>{
    const c=z.side>0?"45,192,142":"249,70,110",left=Math.max(0,x(z.i)),top=y(z.top),h=Math.max(3,y(z.bottom)-top);
    ctx.fillStyle="rgba("+c+","+(z.tests?.09:.2)+")";ctx.fillRect(left,top,width-left,h);
@@ -794,7 +795,7 @@ function registerExtra(){
    ctx.fillText((z.side>0?"Demand ":"Supply ")+stars+(z.tests?" · ทดสอบ "+z.tests:" · สด")+"  "+z.bottom.toFixed(1)+"–"+z.top.toFixed(1),width-4,ty)});
  });
  add("PAT",(ctx,r,x,y,width,d)=>{
-  const taken=[];ctx.font="10px sans-serif";ctx.textBaseline="middle";
+  const taken=[];ctx.font="10px "+FONT;ctx.textBaseline="middle";
   cPat(d).filter(m=>{const px=x(m.i);return px>0&&px<width}).sort((a,b)=>b.score-a.score||b.i-a.i).forEach(m=>{
    if(taken.length>=8)return;
    const text=m.name+(m.score>=7?" ★★★":m.score>=6?" ★★":" ★"),w=ctx.measureText(text).width+10;
@@ -999,16 +1000,18 @@ const paint=()=>{
 };
 setInterval(paint,2000);
 const font=()=>{
-  if(!kc)return;
-  const t={family:"sans-serif"};
-  kc.setStyles({xAxis:{tickText:t},yAxis:{tickText:t},candle:{priceMark:{last:{text:t}}},crosshair:{horizontal:{text:t},vertical:{text:t}}});
+  if(!kc){setTimeout(font,500);return}
+  const t={family:FONT};
+  kc.setStyles({xAxis:{tickText:t},yAxis:{tickText:t},candle:{tooltip:{text:t},priceMark:{high:{textFamily:FONT},low:{textFamily:FONT},last:{text:t}}},indicator:{lastValueMark:{text:t},tooltip:{text:t}},crosshair:{horizontal:{text:t},vertical:{text:t}},overlay:{text:t,rectText:t}});
+  kc.resize();
 };
-document.fonts.load("12px 'sans-serif'").then(()=>setTimeout(font,800));
+font();
+if(document.fonts)Promise.all([400,500,600].map(w=>document.fonts.load(w+" 12px "+FONT,"กขA0"))).then(font).catch(()=>{});
 })();
 
 /* ui-v4 */
 ;(()=>{
-const F="sans-serif",run=()=>{
+const F=FONT,run=()=>{
   if(!kc){setTimeout(run,500);return}
   const text={family:F,size:11,marginLeft:8,marginRight:0,marginTop:6,marginBottom:0};
   kc.setStyles({candle:{tooltip:{text,custom:[{title:"O ",value:"{open}"},{title:"H ",value:"{high}"},{title:"L ",value:"{low}"},{title:"C ",value:"{close}"}]},
@@ -2059,7 +2062,7 @@ function srDraw({ctx,indicator,visibleRange,bounding,xAxis,yAxis}){
   line("k","#2196f3",1);line("d","#ff5252",1);
   line("ma",(a,b)=>b>=a?"#26a65b":"#a83232",3);line("rsi","#ffffff",1.5);
   const style={"Bull":["#00ff40",3],"H Bull":["#2e8b47",1.5],"Bear":["#ff1020",3],"H Bear":["#b03a3a",1.5]};
-  ctx.font="11px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.font="11px "+FONT;ctx.textAlign="center";ctx.textBaseline="middle";
   r.forEach(row=>row.divs.forEach(v=>{
     if(v.b<from||v.a>to)return;const [color,w]=style[v.type],low=v.type.endsWith("Bull"),px=x(v.b),py=y(v.vb)+(low?14:-14);
     seg(x(v.a),y(v.va),px,y(v.vb),color,w);
@@ -2148,7 +2151,7 @@ function ymDraw({ctx,indicator,visibleRange,barSpace,xAxis,yAxis}){
     poly([[x(i-1),y(a[k1])],[x(i),y(b[k1])],[x(i),y(b[k2])],[x(i-1),y(a[k2])]],typeof color==="function"?color(b):color)}};
   const tag=(i,v,text,color,below)=>{const px=x(i),py=y(v)+(below?16:-16);ctx.fillStyle=color;ctx.fillRect(px-14,py-8,28,16);ctx.fillStyle="#000";ctx.fillText(text,px,py)};
   const dot=(px,py,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.arc(px,py,4,0,7);ctx.fill()};
-  ctx.save();ctx.setLineDash([]);ctx.font="11px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.save();ctx.setLineDash([]);ctx.font="11px "+FONT;ctx.textAlign="center";ctx.textBaseline="middle";
   if(g.bbOn){band("bu","bl","rgba(194,234,252,.05)");line("bu","#1de9b6",1);line("bl","#1de9b6",1);line("bm","#00e5ff",1)}
   if(g.cdcOn){
     if(g.bars)for(let i=from;i<to;i++){const o=r[i],b=o.bar,px=x(i),top=y(Math.max(b.open,b.close)),bot=y(Math.min(b.open,b.close));
@@ -2676,7 +2679,7 @@ setInterval(push,2000);
 if(!kc)return;
 klinecharts.registerIndicator({name:"SRZ",shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,bounding,yAxis})=>{
  if(!showZone||window.gReplay)return true;
- ctx.save();ctx.font="11px sans-serif";ctx.textAlign="left";ctx.textBaseline="alphabetic";
+ ctx.save();ctx.font="11px "+FONT;ctx.textAlign="left";ctx.textBaseline="alphabetic";
  found.filter(l=>!l.inside||l.side==="buy").forEach(l=>{
   const z=l.z,top=yAxis.convertToPixel(z.hi),h=Math.max(6,yAxis.convertToPixel(z.lo)-top),c=l.side==="buy"?"45,192,142":"249,70,110";
   ctx.fillStyle="rgba("+c+","+Math.min(.1+z.score*.03,.3)+")";ctx.fillRect(0,top+(yAxis.convertToPixel(z.lo)-top-h)/2,bounding.width,h);
