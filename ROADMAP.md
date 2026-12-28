@@ -2,23 +2,15 @@ ROADMAP (อัปเดต 2026-12-28)
 ===========================
 commit หลายงานก่อน แล้วค่อย build
 
-ตอนนี้
-------
-1. รวม block ต่อท้าย app.js และลบ code ตาย (branch แยก) รวม code SMC และ SD เดิมที่ไม่ได้ใช้
-
-ถัดไป
------
-- คลื่น: เลือกระดับคลื่น, จบเส้นก่อนครบจุด
-- timeframe แยกต่อ indicator (แบบยังไม่อนุมัติ)
-3. แจ้งเตือนข่าวใน APK แม้ปิดจอ (ส่วนราคาเสร็จแล้ว)
-4. news actual: กรอกเอง และ backfill จาก previous
-5. วัดส่วนต่างราคา gold-api กับ Twelve Data จาก price_diff.csv
-
 ไว้ทีหลัง
 ---------
-6. backtest lab (มี backtest.js สำหรับโซน SD แล้ว)
-7. ย้ายข้อมูลและ journal เข้า sqlite3
-8. รวมปฏิทินวันหยุดฝั่ง JS กับ Python
+- backtest lab (มี backtest.js สำหรับโซน SD แล้ว)
+- timeframe แยกต่อ indicator (แบบยังไม่อนุมัติ)
+- วัดส่วนต่างราคา gold-api กับ Twelve Data จาก price_diff.csv (ยังไม่ยืนยันผล)
+
+ตัดออก
+------
+- ย้ายข้อมูลเข้า sqlite3
 
 พักไว้
 ------
