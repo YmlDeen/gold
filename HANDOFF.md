@@ -9,7 +9,8 @@ APK: GitHub Actions apk, artifact gold-apk (:8765)
 - backtest โซน SD 15min และ 1h (เข้าตอนแตะครั้งแรก): ภาพรวมไม่ดีกว่าสุ่ม
 - Design เป้าหมาย: ทั้งแอปเป็นชุดเดียวกัน รอบ 1 ใช้ font IBM Plex Sans Thai, รอบ 2 รวม style ของ sheet (block sheet-unify ท้าย app.css) เช็ก git log ว่า commit แล้ว
 - รอบ 2 ยังไม่ได้ดูภาพหน้าแผนเทรด
-- รอบ 3: font บน canvas ใช้ค่า FONT ต้นไฟล์ app.js ยังไม่ได้ดูภาพบนเครื่อง
+- font UI: Choco cooky (static/choco.ttf เจ้าของโปรเจกต์ยืนยันว่าได้รับอนุญาตแล้ว) ยังไม่ได้ดูบนเครื่อง
+- รอบ 3: ทั้ง UI, กราฟ และตัวเลขใช้ Choco cooky
 - ผู้ใช้ยืนยันว่าผ่านทั้งหมด (2026-12-28), code commit 1595bbb
 - หลังจากนั้น (ยังไม่ build APK): ปุ่ม 44px, smoke.js (check.py เรียกให้), backtest.js, แก้บั๊กตอนเปิดแอป, ลบ code ตาย
 - backtest โซน SD 15min และ 1h (เข้าตอนแตะครั้งแรก): ภาพรวมไม่ดีกว่าสุ่ม
