@@ -581,9 +581,9 @@ async function initChart(){
   if(axis!=="x"||Math.hypot(p.clientX-sx,p.clientY-sy)>10){last=0;return}
   if(Date.now()-last<350){resetX();last=0}else last=Date.now()},{capture:true,passive:true});
  $("chart").addEventListener("dblclick",e=>{if(onAxis(e)==="x")resetX()});
- let free=false,pan=null;
+ let free=false,pan=null;try{free=localStorage.gold_free==="1"}catch(e){}$("free").classList.toggle("on",free);
  const yc=()=>kc.getDrawPaneById("candle_pane").getAxisComponent();
- $("free").onclick=()=>{free=!free;$("free").classList.toggle("on",free);if(!free){yc().setAutoCalcTickFlag(true);kc.setStyles({});kc.scrollToRealTime()}};
+ $("free").onclick=()=>{free=!free;try{localStorage.gold_free=free?"1":"0"}catch(e){}$("free").classList.toggle("on",free);if(!free){yc().setAutoCalcTickFlag(true);kc.setStyles({});kc.scrollToRealTime()}};
  window.addEventListener("touchstart",e=>{pan=null;
   if(!free||pending||e.touches.length!==1||!$("chart").contains(e.target)||e.target.closest("#tools")||onAxis(e.touches[0]))return;
   pan={p:ev(e.touches[0]),t:Date.now(),go:false}},{capture:true,passive:true});
