@@ -1,4 +1,4 @@
-const FONT="'IBM Plex Sans Thai',sans-serif";
+const FONT="'Choco cooky','IBM Plex Sans Thai',sans-serif";
 
 const $=i=>document.getElementById(i),F=["bal","risk","buf","offset","levels"];
 const COL=["#ffdde4","#dcecff","#dff5e3","#efe2fb","#ffe8d4"];
@@ -24,8 +24,34 @@ function zones(){
  g.filter(z=>z.lo<=now&&now<=z.hi).forEach(z=>found.unshift({side:"buy",price:now,z,inside:true},{side:"sell",price:now,z,inside:true}));
  kc.removeOverlay({groupId:"zone"});
  if(!showZone)return;
- found.filter(l=>!l.inside||l.side==="buy").forEach(l=>tag("zone",l.price,(l.inside?"ในแนว ":l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(0),l.side==="buy"?"#1f8a55":"#d6456a",()=>{openPlan(l);return true}))
+ found.filter(l=>!l.inside||l.side==="buy").forEach((l,i)=>zoneTag(i,l.price,(l.inside?"ใน ":l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(0),l.side==="buy"?"#1f8a55":"#d6456a",()=>{openPlan(l);return true}))
 }
+var zoneTags=[];
+function zoneSlots(ys,py){
+ const taken=[[py-12,py+32]],out=[];
+ ys.map((y,i)=>i).sort((a,b)=>Math.abs(ys[a]-py)-Math.abs(ys[b]-py)).forEach(i=>{
+  let y=ys[i];const dir=y<py?-1:1;
+  for(let hit;(hit=taken.find(([a,b])=>y+11>a&&y-11<b));)y=dir<0?hit[0]-11:hit[1]+11;
+  taken.push([y-11,y+11]);out[i]=y;
+ });
+ return out;
+}
+function zoneTag(i,value,text,color,onClick){
+ zoneTags.length=i;zoneTags.push({value,text,color});
+ kc.createOverlay({name:"zoneTag",groupId:"zone",lock:true,points:[{value}],extendData:i,onClick});
+}
+klinecharts.registerOverlay({name:"zoneTag",totalStep:2,needDefaultPointFigure:false,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
+ createPointFigures:({overlay,coordinates,bounding})=>{
+  const t=zoneTags[overlay.extendData];
+  return t?{type:"line",attrs:{coordinates:[{x:0,y:coordinates[0].y},{x:bounding.width,y:coordinates[0].y}]},styles:{style:"dashed",color:t.color}}:[];
+ },
+ createYAxisFigures:({overlay,bounding,yAxis})=>{
+  const i=overlay.extendData,t=zoneTags[i],list=kc.getDataList(),last=list[list.length-1];
+  if(!t||!last)return [];
+  const y=zoneSlots(zoneTags.map(z=>yAxis.convertToPixel(z.value)),yAxis.convertToPixel(last.close))[i],left=yAxis.isFromZero();
+  return {type:"text",attrs:{x:left?0:bounding.width,y,text:t.text,align:left?"left":"right",baseline:"middle"},styles:{color:"white",backgroundColor:t.color}};
+ }
+});
 function tag(group,value,text,color,onClick){
  const o={name:"simpleTag",groupId:group,lock:true,points:[{value}],extendData:text,styles:{line:{color,style:"dashed"},text:{backgroundColor:color}}};
  if(onClick)o.onClick=onClick;
@@ -2680,10 +2706,11 @@ if(!kc)return;
 klinecharts.registerIndicator({name:"SRZ",shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,bounding,yAxis})=>{
  if(!showZone||window.gReplay)return true;
  ctx.save();ctx.font="11px "+FONT;ctx.textAlign="left";ctx.textBaseline="alphabetic";
- found.filter(l=>!l.inside||l.side==="buy").forEach(l=>{
+ let used=-99;
+ found.filter(l=>!l.inside||l.side==="buy").sort((a,b)=>b.z.hi-a.z.hi).forEach(l=>{
   const z=l.z,top=yAxis.convertToPixel(z.hi),h=Math.max(6,yAxis.convertToPixel(z.lo)-top),c=l.side==="buy"?"45,192,142":"249,70,110";
   ctx.fillStyle="rgba("+c+","+Math.min(.1+z.score*.03,.3)+")";ctx.fillRect(0,top+(yAxis.convertToPixel(z.lo)-top-h)/2,bounding.width,h);
-  ctx.fillStyle="rgb("+c+")";ctx.fillText("★".repeat(z.score>=6?3:z.score>=4?2:1)+(z.t?" สวิง "+z.t:" "+z.n[0]),6,top-3);
+  ctx.fillStyle="rgb("+c+")";ctx.fillText("★".repeat(z.score>=6?3:z.score>=4?2:1)+(z.t?" สวิง "+z.t:" "+z.n[0]),6,used=Math.max(top-3,used+15));
  });
  ctx.restore();return true}});
 kc.createIndicator("SRZ",true,{id:"candle_pane"});
