@@ -1292,9 +1292,9 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   info.hidden = true;
   $('mode').before(info);
 
-  const SPEEDS = [[1000, '1x'], [400, '2.5x'], [150, '7x']];
+  const SPEEDS = [[2000, '0.5x'], [1000, '1x'], [500, '2x'], [200, '5x'], [100, '10x']];
   const SPREADS = [0, 0.2, 0.5];
-  let data = [], i = 0, timer = null, speed = 0, spread = 1;
+  let data = [], i = 0, timer = null, speed = 1, spread = 1;
   let orders = [], trades = [], selected = null, serial = 0;
   let lot = 0.01, auto = false, waiting = false, balance = 1000, startBalance = 1000;
 
@@ -1827,6 +1827,21 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   sellButton.style.cssText = 'flex:2;background:#ef5350;color:#fff';
   buyButton.style.cssText = 'flex:2;background:#2f86ff;color:#fff';
 
+  rows[0].classList.add('rp-trade');
+  rows[1].classList.add('rp-ctl');
+  bar.classList.add('rp-bar');
+  rows[2].classList.add('rp-more');
+  rows[3].classList.add('rp-more');
+  button(rows[1], '◀', () => {
+    if (orders.length || trades.length) {
+      tell('มีไม้แล้ว ถอยไม่ได้');
+      return;
+    }
+    if (loading) return;
+    pause();
+    tell('');
+    jump(Math.max(30, i - 1));
+  });
   const playButton = button(rows[1], '▶', () => {
     if (timer) {
       pause();
@@ -1844,16 +1859,6 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
       pause();
       playButton.onclick();
     }
-  });
-  button(rows[1], 'วาด', () => {
-    if (busy()) return;
-    pause();
-    if ($('tools').hidden) {
-      tell('เปิด "ปุ่มวาด" ในตั้งค่าก่อน');
-      return;
-    }
-    tell('');
-    $('tmain').click();
   });
   const moreButton = button(rows[1], 'อื่นๆ', () => {
     rows[2].hidden = rows[3].hidden = !rows[2].hidden;
