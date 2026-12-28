@@ -26,6 +26,32 @@ async function showPast(){
  draw();
 }
 const move=v=>v===undefined?"-":(v>0?"▲ +":v<0?"▼ ":"")+v.toFixed(2);
+let mine={};
+try{mine=JSON.parse(localStorage.gold_actual)||{}}catch(e){}
+const keyOf=e=>e.title+"|"+Date.parse(e.date);
+function actual(e){
+ if(mine[keyOf(e)])return[mine[keyOf(e)],"กรอกเอง"];
+ const t=Date.parse(e.date);
+ const later=old.concat(week,data.events,past||[]).filter(x=>x.title===e.title&&x.previous&&Date.parse(x.date)>t&&Date.parse(x.date)-t<45*864e5).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))[0];
+ return later?[later.previous,"จากครั้งก่อนของรอบถัดไป"]:null;
+}
+function numRow(e,b){
+ if(e.impact==="Holiday"||!(e.forecast||e.previous))return;
+ const past_=Date.parse(e.date)<=Date.now(),a=past_?actual(e):null,manual=!!mine[keyOf(e)];
+ const grid=el("div");grid.className="news-nums";
+ const cell=(label,value)=>{const c=el("div");c.append(el("small",label),el("span",value||"-"));grid.append(c);return c};
+ cell("คาด",e.forecast);cell("ครั้งก่อน",e.previous);
+ const c=cell(a&&!manual?"จริง (ย้อน)":past_?"จริง ✎":"จริง",a?a[0]:past_?"-":"รอ");
+ if(past_){c.className="edit";c.onclick=ev=>{
+  ev.stopPropagation();
+  const v=prompt("ค่าจริงของ "+e.title+" (เว้นว่างเพื่อลบ)",mine[keyOf(e)]||"");
+  if(v===null)return;
+  if(v.trim())mine[keyOf(e)]=v.trim();else delete mine[keyOf(e)];
+  try{localStorage.gold_actual=JSON.stringify(mine)}catch(x){}
+  const y=box.scrollTop;draw();box.scrollTop=y;
+ }}
+ b.append(grid);
+}
 function drawPast(){
  box.textContent="";
  const btn=(text,fn)=>{const b=el("button",text,"min-height:44px;flex:1");b.onclick=fn;return b};
@@ -42,14 +68,13 @@ function drawPast(){
   top.append(el("span",fmt(e.date,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})),el("span",label,"padding:1px 10px;border-radius:6px;color:#14161c;background:"+color));
   b.append(top,el("div",e.title),el("div","15น. "+move(e.m15)+"  ·  1ชม. "+move(e.m60),"font-size:14px;color:#8fe3ef"));
   if(e.m60===undefined)b.append(el("div","ยังไม่มีแท่งราคาช่วงนั้น เปิดกราฟ 15m สักครั้ง","font-weight:400;font-size:12px;color:#ffab66"));
-  info.append(el("div","คาด "+(e.forecast||"-")+" · ครั้งก่อน "+(e.previous||"-")));
   explain(e.title).forEach(x=>info.append(el("div",x)));
   const same=past.filter(x=>x.title===e.title&&x.date<e.date).slice(0,6);
   if(same.length){info.append(el("div","ครั้งก่อนๆ","margin-top:6px;color:#f2c14e"));same.forEach(x=>info.append(el("div",fmt(x.date,{day:"numeric",month:"short"})+": "+move(x.m15)+" / "+move(x.m60))))}
   const st=past.filter(x=>x.title===e.title&&x.m60!==undefined);
   if(st.length)info.append(el("div","สถิติ 1ชม. จาก "+st.length+" ครั้ง: ขึ้น "+st.filter(x=>x.m60>0).length+" ลง "+st.filter(x=>x.m60<0).length+" · ขยับเฉลี่ย "+(st.reduce((s,x)=>s+Math.abs(x.m60),0)/st.length).toFixed(2),"margin-top:6px;color:rgb(242,193,78)"));
   info.hidden=true;b.onclick=()=>info.hidden=!info.hidden;
-  b.append(info);box.append(b);
+  numRow(e,b);b.append(info);box.append(b);
  });
 }
 function draw(){
@@ -75,13 +100,12 @@ function draw(){
   const top=el("div","","display:flex;justify-content:space-between;align-items:center;font-size:13px");
   top.append(el("span",e.impact==="Holiday"?"ทั้งวัน":fmt(e.date,{hour:"2-digit",minute:"2-digit"})),el("span",label,"padding:1px 10px;border-radius:6px;color:#14161c;background:"+color));
   b.append(top,el("div",e.title));
-  if(e.forecast||e.previous)b.append(el("div","คาด "+(e.forecast||"-")+" · ครั้งก่อน "+(e.previous||"-"),"font-weight:400;font-size:13px"));
   info.append(el("div","คำอธิบาย","font-weight:700;color:#f2c14e"));
   (e.impact==="Holiday"?["ธนาคารปิด สภาพคล่องต่ำ ราคาอาจแกว่งผิดปกติ"]:explain(e.title)).forEach(x=>info.append(el("div",x)));
   info.hidden=!all;
   b.onclick=()=>info.hidden=!info.hidden;
   if(e.impact!=="Holiday"&&new Date(e.date)<now)b.style.opacity=".75";
-  b.append(info);box.append(b);
+  numRow(e,b);b.append(info);box.append(b);
  });
 }
 const open=el("button","ตารางข่าว USD");
@@ -93,7 +117,7 @@ const big=e=>e.impact==="High"||e.impact==="Medium";
 let showLine=true,week=[],old=[];
 try{showLine=localStorage.gold_newsline!=="0"}catch(e){}
 const next=el("button","","padding:6px 10px;font-size:13px;text-align:left;flex:none");
-next.hidden=true;next.onclick=()=>open.onclick();
+next.className="news-next";next.hidden=true;next.onclick=()=>open.onclick();
 $("msg").after(next);
 const sw=el("button","ข่าว");
 $("ema").parentElement.append(sw);
