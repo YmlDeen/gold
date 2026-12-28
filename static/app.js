@@ -1640,6 +1640,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     selected = null;
     kc.removeOverlay({ groupId: 'replay' });
     window.gReplay = false;
+    kc.removeOverlay({ groupId: 'rpcut' });
     window.gDrawSandbox(false);
     bar.hidden = true;
     picker(false);
@@ -1677,6 +1678,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   const switchTf = async v => {
     if (v === tf) return;
     pause();
+    cut(null);
     const mine = ++token, from = tf;
     loading = true;
     tell('กำลังโหลด...');
@@ -1779,11 +1781,8 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     const found = kc.convertFromPixel([{ x: e.clientX - rect.left, y: e.clientY - rect.top }], { paneId: 'candle_pane' });
     const index = (Array.isArray(found) ? found[0] : found).dataIndex;
     if (index === undefined) return;
-    picker(false);
-    note = '';
-    session = [];
-    jump(Math.max(30, Math.min(data.length, index + 1)));
-    tell('');
+    cut(Math.max(29, Math.min(data.length - 1, index)));
+    tell('แตะแท่งอื่นเพื่อเปลี่ยน หรือกดเริ่มตรงนี้');
   }, true);
 
   const start = () => {
@@ -1891,6 +1890,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
 
   const picker = on => {
     picking = on;
+    cut(null);
     banner.hidden = !on;
     list.hidden = rows[0].hidden = rows[1].hidden = on;
     rows[2].hidden = rows[3].hidden = true;
@@ -1901,6 +1901,36 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     picker(false);
     jump(i);
   });
+
+  klinecharts.registerOverlay({
+    name: 'rpCut', totalStep: 2, needDefaultPointFigure: false, needDefaultXAxisFigure: false, needDefaultYAxisFigure: false,
+    createPointFigures: ({ coordinates: c, bounding: b }) => {
+      if (!c.length) return [];
+      const x = c[0].x + 4;
+      return [
+        { type: 'rect', ignoreEvent: true, attrs: { x, y: 0, width: Math.max(0, b.width - x), height: b.height }, styles: { style: 'fill', color: 'rgba(13,16,23,.72)' } },
+        { type: 'line', ignoreEvent: true, attrs: { coordinates: [{ x, y: 0 }, { x, y: b.height }] }, styles: { color: 'rgb(242,193,78)', size: 2 } }
+      ];
+    }
+  });
+  let chosen = null;
+  const goButton = button(banner, 'เริ่มตรงนี้', () => {
+    const k = chosen;
+    if (k === null) return;
+    picker(false);
+    note = '';
+    session = [];
+    jump(k + 1);
+    tell('');
+  });
+  const cut = k => {
+    chosen = k;
+    goButton.disabled = k === null;
+    goButton.style.opacity = k === null ? .4 : 1;
+    kc.removeOverlay({ groupId: 'rpcut' });
+    if (k !== null) kc.createOverlay({ name: 'rpCut', groupId: 'rpcut', lock: true, points: [{ timestamp: data[k].timestamp, value: data[k].close }] });
+  };
+  banner.classList.add('rp-go');
 
   const startPage = el('div', 'position:fixed;left:0;right:0;bottom:0;z-index:40;background:#161a23;border-radius:16px 16px 0 0;padding:14px;display:none;flex-direction:column;gap:8px', document.body);
   const closeStart = () => { startPage.style.display = 'none'; };
@@ -2544,7 +2574,7 @@ const tick2=()=>{
  try{if(news)news.hidden=localStorage.gold_newsline==="0"}catch(e){}
  const m=/^(\d+)(min|h|day|week|month)$/.exec(view==="132"?"1day":view),t=m?m[1]*{min:60,h:3600,day:86400,week:604800,month:2592000}[m[2]]:0;
  const list=kc?kc.getDataList():[],k=list[list.length-1];
- cd.hidden=off||!t||!k||!$("timer").classList.contains("on")||closed(new Date());
+ cd.hidden=window.gReplay||off||!t||!k||!$("timer").classList.contains("on")||closed(new Date());
  if(cd.hidden)return;
  const now=Math.floor(Date.now()/1000);let r=t-now%t;if(t>3600){let end=k.timestamp/1000+t;if(m[2]==="month"){const d=new Date(k.timestamp+252e5);d.setUTCMonth(d.getUTCMonth()+Number(m[1]),1);d.setUTCHours(0,0,0,0);end=d/1000-25200}if(end<=now)end+=Math.ceil((now-end+1)/t)*t;r=Math.floor(end-now)}
  const dd=Math.floor(r/86400),hh=Math.floor(r%86400/3600),z=n=>String(n).padStart(2,"0"),mm=z(Math.floor(r%3600/60));cd.textContent=dd?dd+"ว "+z(hh)+":"+mm:hh?hh+":"+mm+":"+z(r%60):mm+":"+z(r%60);
