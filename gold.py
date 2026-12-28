@@ -236,6 +236,8 @@ def intraday(tf, offline=False):
         key = config()["key"]
         if not key:
             raise ValueError("ยังไม่มี key ไปที่ ตั้งค่า")
+        if time.time() < COOL[0]:
+            raise ValueError("ติดลิมิต API รอถึง " + time.strftime("%H:%M", time.localtime(COOL[0])))
         j = get_json(f"https://api.twelvedata.com/time_series?symbol=XAU/USD&interval={tf}&outputsize=5000&timezone=Asia/Bangkok",
                      {"Authorization": "apikey " + key})
         if j.get("status") == "error":
@@ -250,10 +252,17 @@ def intraday(tf, offline=False):
         GAPS[tf] = note
         return {"bars": bars, "gap": note}
     except Exception as e:
+        msg = str(e)
+        if "429" in msg or "API credits" in msg:
+            now = time.time()
+            COOL[0] = now + (86400 - now % 86400 if "for the day" in msg else 65)
         old = read_json(saved, None)
         if old:
             return {"bars": old, "warning": f"ใช้ข้อมูลเก่าถึง {old[-1]['datetime']} ({e})"}
         raise
+
+
+COOL = [0]
 
 
 def log_diff(price, at):

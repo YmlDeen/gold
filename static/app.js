@@ -2537,12 +2537,12 @@ const cd=document.createElement("span");cd.className="cd2";
 const tick2=()=>{
  const news=document.querySelector(".price .news");
  try{if(news)news.hidden=localStorage.gold_newsline==="0"}catch(e){}
- const t={"1min":60,"5min":300,"15min":900,"30min":1800,"1h":3600}[view];
+ const m=/^(\d+)(min|h|day|week|month)$/.exec(view),t=m?m[1]*{min:60,h:3600,day:86400,week:604800,month:2592000}[m[2]]:0;
  const list=kc?kc.getDataList():[],k=list[list.length-1];
  cd.hidden=off||!t||!k||!$("timer").classList.contains("on")||closed(new Date());
  if(cd.hidden)return;
- const r=t-Math.floor(Date.now()/1000)%t;
- cd.textContent=String(Math.floor(r/60)).padStart(2,"0")+":"+String(r%60).padStart(2,"0");
+ const now=Math.floor(Date.now()/1000);let r=t-now%t;if(t>3600){let end=k.timestamp/1000+t;if(m[2]==="month"){const d=new Date(k.timestamp+432e5);d.setUTCMonth(d.getUTCMonth()+Number(m[1]),1);d.setUTCHours(0,0,0,0);end=d/1000}if(end<=now)end+=Math.ceil((now-end+1)/t)*t;r=Math.floor(end-now)}
+ const dd=Math.floor(r/86400),hh=Math.floor(r%86400/3600),z=n=>String(n).padStart(2,"0"),mm=z(Math.floor(r%3600/60));cd.textContent=dd?dd+"ว "+z(hh)+":"+mm:hh?hh+":"+mm+":"+z(r%60):mm+":"+z(r%60);
  let y,a;
  try{y=kc.convertToPixel({value:k.close},{paneId:"candle_pane",absolute:true}).y;a=kc.getSize("candle_pane","yAxis")}catch(e){}
  const onAxis=!!a&&y>=0&&y<=a.height;
