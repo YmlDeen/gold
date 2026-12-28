@@ -14,6 +14,7 @@ git add -u
 git add static android .github release.sh
 git diff --cached --quiet || git commit -m "${1:-update}"
 git push
+gh workflow run apk
 
 sha=$(git rev-parse HEAD)
 id=""
