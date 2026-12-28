@@ -2274,13 +2274,15 @@ price.firstChild.textContent="XAUUSD";
 page.prepend(mode);
 const make=(tag,cls)=>{const e=document.createElement(tag);e.className=cls;price.append(e);return e};
 const ohlc=make("span","ohlc"),news=make("button","news");
-let hover=null,events=[],stale=false,failed=false;
+let hover=null,events=[],stale=false,failed=false,legendTop=-1;
 const bar=()=>{
  price.dataset.on=priceFail?"2":off||closed(new Date())?"0":"1";
  let wanted=true;try{wanted=JSON.parse(localStorage.gold_show).ohlc!==0&&JSON.parse(localStorage.gold_show).ohlc!==false}catch(e){}
  const l=kc?kc.getDataList():[],k=window.gTouch&&hover||l[l.length-1];
  ohlc.hidden=!wanted||!k;
  if(k)ohlc.textContent="O "+k.open.toFixed(2)+"  H "+k.high.toFixed(2)+"  L "+k.low.toFixed(2)+"  C "+k.close.toFixed(2);
+ const top=Math.max(0,Math.round(price.getBoundingClientRect().bottom-$("chart").getBoundingClientRect().top));
+ if(kc&&top!==legendTop){legendTop=top;kc.setStyles({candle:{tooltip:{offsetTop:top}}})}
 };
 const count=()=>{
  const now=Date.now(),e=events.find(x=>(x.impact==="High"||x.impact==="Medium")&&Date.parse(x.date)>now);
@@ -2295,7 +2297,7 @@ const load=async()=>{
  count();
 };
 news.onclick=()=>{const b=[...document.querySelectorAll("button")].find(x=>x.textContent==="ตารางข่าว USD");if(b)b.click()};
-const quiet=()=>{if(kc)kc.setStyles({candle:{tooltip:{showRule:"none"}},indicator:{tooltip:{offsetTop:70}}})};
+const quiet=()=>{if(kc)kc.setStyles({candle:{tooltip:{showRule:"none"}},indicator:{tooltip:{offsetTop:2}}})};
 $("ohlc").addEventListener("click",()=>{quiet();bar()});
 if(kc){quiet();kc.subscribeAction("onCrosshairChange",d=>{hover=d&&d.kLineData||null;bar()})}
 setInterval(bar,1000);setInterval(count,30000);setInterval(load,600000);bar();load();
