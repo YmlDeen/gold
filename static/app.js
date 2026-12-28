@@ -210,6 +210,58 @@ async function initChart(){
   const flock=fbtn("",()=>$("lock").onclick());
  fbtn("ลบ",()=>$("del").onclick());
  fbtn("✕ ปิด",()=>{sel=-1;render()});
+ /* pal-v1 */
+ const cl=fbtn("โคลน",()=>{
+  const it=items[sel];if(!it)return;
+  const q=kc.convertFromPixel([{x:0,y:100},{x:0,y:130}],{paneId:"candle_pane"}),d=Math.abs(q[0].value-q[1].value)||1;
+  const c=JSON.parse(JSON.stringify(it));c.lock=false;c.pts.forEach(p=>p.v-=d);
+  change([...items,c]);sel=items.length-1;paintLock();say("โคลนแล้ว ✓");
+ });
+ fl.insertBefore(cl,cl.previousSibling);
+ const H=String.fromCharCode(35);
+ const base=["ffffff dbdbdb b8b8b8 9c9c9c 808080 636363 464646 222222 0f0f0f 000000",
+ "f23645 ff9800 ffeb3b 4caf50 089981 00bcd4 2962ff 673ab7 9c27b0 e91e63",
+ "fccbcd ffe0b2 fff9c4 c8e6c9 ace5dc b2ebf2 bbd9fb d1c4e9 e1bee7 f8bbd0",
+ "faa1a4 ffcc80 fff59d a5d6a7 70ccbd 80deea 90bff9 b39ddb ce93d8 f48fb1",
+ "f77c80 ffb74d fff176 81c784 42bda8 4dd0e1 5b9cf6 9575cd ba68c8 f06292",
+ "f7525f ffa726 ffee58 66bb6a 22ab94 26c6da 3179f5 7e57c2 ab47bc ec407a",
+ "b22833 f57c00 fbc02d 388e3c 056656 0097a7 1848cc 512da8 7b1fa2 c2185b",
+ "801922 e65100 f57f17 1b5e20 00332a 006064 0c3299 311b92 4a148c 880e4f"].join(" ").split(" ");
+ const css=document.createElement("style");
+ css.textContent=".pal{position:fixed;z-index:40;width:max-content;max-width:calc(100vw - 16px);overflow:auto;padding:10px;border-radius:14px;background:rgb(22,26,35);border:1px solid rgb(52,58,74);box-shadow:0 8px 24px rgba(0,0,0,.6)}.pal .g{display:grid;grid-template-columns:repeat(10,24px);gap:5px}.pal button{width:24px;height:24px;min-height:0;padding:0;border-radius:5px;border:1px solid rgb(60,66,82)}.pal .t{display:flex;gap:6px;align-items:center;margin-top:8px}.pal .t button{width:auto;height:32px;padding:0 10px;font-size:12px}.pal .t input{width:44px;height:32px;padding:2px}.pal hr{border:0;border-top:1px solid rgb(60,66,82);margin:8px 0}";
+ const pal=document.createElement("div");pal.className="pal";pal.hidden=true;document.body.append(css,pal);
+ let mine=[],erase=false,pick="d4af37";
+ try{mine=JSON.parse(localStorage.gold_colors)||[]}catch(e){}
+ const keep=()=>{try{localStorage.gold_colors=JSON.stringify(mine)}catch(e){}};
+ const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text)e.textContent=text;return e};
+ const use=c=>{pal.hidden=true;patch(it=>{if(c)it.color=H+c;else delete it.color})};
+ const sw=(box,c,fn)=>{const b=tag("button");b.style.background=H+c;b.onclick=fn||(()=>use(c));box.append(b)};
+ const paint=()=>{
+  pal.textContent="";
+  const g=tag("div","g"),m=tag("div","g"),t=tag("div","t"),inp=tag("input");
+  base.forEach(c=>sw(g,c));
+  mine.forEach(c=>sw(m,c,()=>{if(!erase)return use(c);mine=mine.filter(x=>x!==c);keep();paint()}));
+  inp.type="color";inp.value=H+pick;inp.oninput=()=>pick=inp.value.slice(1);
+  const add=tag("button","","บันทึกสี");add.onclick=()=>{if(!mine.includes(pick)){mine.push(pick);keep()}erase=false;paint()};
+  const del=tag("button","",erase?"เสร็จ":"ลบสี");del.onclick=()=>{erase=!erase;paint()};
+  const def=tag("button","","ปกติ");def.onclick=()=>use("");
+  t.append(inp,add,del,def);
+  pal.append(g,tag("hr"),m);
+  if(erase)pal.append(tag("div","","แตะสีที่จะลบ"));
+  pal.append(t);
+ };
+ const place=()=>{
+  const r=fl.getBoundingClientRect(),below=innerHeight-r.bottom-12,above=r.top-12,h=pal.scrollHeight+2,down=below>=h||below>=above;
+  pal.style.maxHeight=(down?below:above)+"px";
+  pal.style.top=(down?r.bottom+6:Math.max(6,r.top-6-Math.min(h,above)))+"px";
+  pal.style.left=Math.max(8,Math.min(r.left+r.width/2-pal.offsetWidth/2,innerWidth-pal.offsetWidth-8))+"px";
+ };
+ fl.addEventListener("click",e=>{
+  if(!e.target.classList.contains("swmain")){pal.hidden=true;return}
+  e.stopPropagation();pal.hidden=!pal.hidden;erase=false;
+  if(!pal.hidden){paint();place()}
+ },true);
+ new MutationObserver(()=>{if(fl.hidden)pal.hidden=true}).observe(fl,{attributes:true,attributeFilter:["hidden"]});
  function paintFloat(){
   const it=items[sel];fl.hidden=!(sel>=0&&it);if(fl.hidden)return;
   fset.hidden=it.type!=="fibonacciLine";fset.textContent={neo:"NeoWave",harm:"Harmonic",abcd:"AB=CD"}[it.preset]||"NeoWave";
@@ -270,7 +322,7 @@ async function initChart(){
    memo[k]=Date.UTC(p.year,p.month-1,p.day,p.hour)-h*36e5}
   return memo[k]};
  const gap=d=>{let m=Infinity;for(let i=Math.max(1,d.length-20);i<d.length;i++)m=Math.min(m,d[i].timestamp-d[i-1].timestamp);return m};
- klinecharts.registerIndicator({name:"PDHL",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,bounding,xAxis,yAxis})=>{
+ klinecharts.registerIndicator({name:"PDHL",shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,bounding,xAxis,yAxis})=>{
   if(d.length<2||gap(d)>=864e5)return true;
   const day=t=>Math.floor((t+off(t,"America/New_York")+252e5)/864e5),week=t=>Math.floor((day(t)+3)/7);
   ctx.save();ctx.font="10px sans-serif";ctx.textAlign="right";ctx.lineWidth=1;ctx.setLineDash([4,3]);
@@ -282,7 +334,14 @@ async function initChart(){
    while(i>=0&&id(d[i].timestamp)===prev){hi=Math.max(hi,d[i].high);lo=Math.min(lo,d[i].low);i--}
    if(i<0)return;
    const x=Math.max(0,xAxis.convertToPixel(start));
-   [[hn,hi],[ln,lo]].forEach(([n,v])=>{const y=yAxis.convertToPixel(v);ctx.strokeStyle=ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bounding.width,y);ctx.stroke();ctx.fillText(n+" "+v.toFixed(2),bounding.width-4,y-3)})});
+   [[hn,hi],[ln,lo]].forEach(([n,v])=>{const y=Math.round(yAxis.convertToPixel(v))+.5,t=n+"  "+v.toFixed(2);
+    ctx.save();ctx.font="500 10px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    const w=Math.ceil(ctx.measureText(t).width)+12,left=bounding.width-w-4;
+    ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=1;ctx.setLineDash([2,4]);ctx.globalAlpha=.6;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(left-4,y);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,left,y-8,w,16,8);
+    ctx.globalAlpha=1;ctx.fillStyle="rgb(20,23,32)";ctx.fill();ctx.globalAlpha=.6;ctx.stroke();
+    ctx.globalAlpha=1;ctx.fillStyle=color;ctx.fillText(t,left+w/2,y+.5);ctx.restore()})});
   ctx.restore();return true}});
  klinecharts.registerIndicator({name:"SESS",shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,visibleRange,bounding,barSpace,xAxis})=>{
   if(d.length<2||gap(d)>36e5)return true;
@@ -2097,3 +2156,190 @@ setInterval(gKeep,700);
     if(b&&!b.classList.contains("on"))b.click();
   },300);
 }
+
+;/* head-v4 */(()=>{
+const head=document.querySelector(".head"),mode=$("mode");
+const age=s=>s<3600?Math.floor(s/60)+" น.":s<86400?Math.floor(s/3600)+" ชม.":Math.floor(s/86400)+" วัน";
+const status=()=>{
+ const s=priceAt?Math.max(0,Date.now()/1000-priceAt):0,old=off||priceFail||s>180;
+ mode.dataset.short="● "+(priceFail?"ดึงไม่ได้":old&&priceAt?age(s):off?"ออฟไลน์":closed(new Date())?"ปิด":"สด");
+ document.body.classList.toggle("stale",old);
+};
+new MutationObserver(status).observe(mode,{childList:true});
+setInterval(status,15000);status();
+const known="#px,#mode,#menu,#msg,#home,#panel,#sheet,#alhit,#chart,#tfbar,#bar,.head,.price";
+const find=()=>{
+ const box=[...document.querySelectorAll("main>*,#home>*,.head>*")].find(e=>!e.matches(known)&&e.textContent.includes("อีก"));
+ if(!box)return false;
+ box.removeAttribute("style");box.classList.add("nchip");head.append(box);
+ const far=()=>box.classList.toggle("far",box.textContent.includes("วัน"));
+ new MutationObserver(far).observe(box,{childList:true,subtree:true,characterData:true});far();
+ return true;
+};
+const wait=setInterval(()=>{if(find())clearInterval(wait)},500);
+})();
+
+;/* mini-v1 */(()=>{
+const bar=$("fbar"),all=[...bar.children],colors=all.slice(0,6);
+colors.forEach(b=>{b.classList.add("sw");b.addEventListener("click",()=>bar.classList.remove("pick"))});
+all[all.length-1].classList.add("x");
+const main=document.createElement("button");main.className="swmain";main.setAttribute("aria-label","สี");
+main.onclick=()=>bar.classList.toggle("pick");bar.prepend(main);
+new MutationObserver(()=>{if(bar.hidden)bar.classList.remove("pick")}).observe(bar,{attributes:true,attributeFilter:["hidden"]});
+})();
+
+;/* drag-v1 */(()=>{
+const drag=(el,ok)=>{
+ let x=0,y=0,s=null,moved=false;
+ el.style.touchAction="none";
+ el.addEventListener("pointerdown",e=>{moved=false;if(ok())s={px:e.clientX,py:e.clientY,x,y,r:el.getBoundingClientRect()}});
+ addEventListener("pointermove",e=>{
+  if(!s)return;
+  const dx=e.clientX-s.px,dy=e.clientY-s.py;
+  if(!moved&&Math.hypot(dx,dy)<8)return;
+  moved=true;
+  x=s.x+Math.min(Math.max(dx,-s.r.left),innerWidth-s.r.right);
+  y=s.y+Math.min(Math.max(dy,-s.r.top),innerHeight-s.r.bottom);
+  el.style.translate=x+"px "+y+"px";
+ });
+ const end=()=>s=null;
+ addEventListener("pointerup",end);addEventListener("pointercancel",end);
+ el.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+ const reset=()=>{x=y=0;s=null;el.style.translate=""};
+ addEventListener("resize",reset);document.addEventListener("fullscreenchange",reset);
+};
+drag($("fbar"),()=>true);
+drag($("bar"),()=>!!document.fullscreenElement);
+})();
+
+;/* tv-v1 */(()=>{
+const css=document.createElement("style");
+css.textContent=`
+body{background:linear-gradient(180deg,rgb(29,34,45),rgb(7,8,11)) fixed}
+main{position:relative;padding:0!important;gap:0!important}
+main [id=home]{gap:0}
+main [id=chart]{margin:0;border-radius:0;background:linear-gradient(180deg,rgb(29,34,45),rgb(8,9,12))}
+main>.head{position:absolute;top:6px;left:10px;right:80px;z-index:12;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0;background:none;pointer-events:none}
+main>.head::after{display:none}
+main>.head .price{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;max-width:230px;font-size:12px}
+main>.head .price b{display:inline;margin:0;font-size:18px}
+main>.head .price [id=chg]{display:block;flex-basis:100%;font-size:12px}
+main>.head .price::after{content:attr(data-age);flex-basis:100%;font-size:11px;color:rgb(242,193,78)}
+main>.head .nchip{pointer-events:auto;margin:0;font-size:11px;min-height:26px;background:rgba(35,39,51,.85)}
+[id=bar]{padding:4px 2px calc(4px + env(safe-area-inset-bottom,0px));gap:0!important;background:rgb(8,9,12);border-top:1px solid rgb(35,39,51)}
+[id=bar] [id=mode],[id=bar] [id=menu]{flex:1 1 0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:54px!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none!important;border:0!important;font-size:0!important}
+[id=bar] [id=mode]::before{content:"";width:13px!important;height:13px!important;margin:4px;border-radius:50%;background:currentColor}
+[id=bar] [id=mode]::after{content:attr(data-label);font-size:11px;color:rgb(230,230,234)}
+[id=bar] [id=menu]::after{content:"ตั้งค่า";font-size:11px}
+:root:fullscreen [id=bar]{padding:0;background:none;border:0}
+:root:fullscreen [id=bar] [id=mode],:root:fullscreen [id=bar] [id=menu]{display:none!important}
+`;
+document.head.append(css);
+const bar=$("bar"),mode=$("mode"),price=document.querySelector(".price");
+bar.insertBefore(mode,$("full"));bar.insertBefore($("menu"),$("full"));
+const show=()=>{
+ const s=priceAt?Math.max(0,Date.now()/1000-priceAt):0;
+ mode.dataset.label=priceFail?"ดึงไม่ได้":off?"ออฟไลน์":closed(new Date())?"ตลาดปิด":s>180?"ราคาเก่า":"ออนไลน์";
+ price.dataset.age=priceAt&&(off||priceFail||s>180)?"ราคาเมื่อ "+new Date(priceAt*1000).toLocaleString("th-TH",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+};
+new MutationObserver(show).observe(mode,{childList:true});
+setInterval(show,15000);show();
+if(kc){
+ const up="rgb(38,166,154)",dn="rgb(239,83,80)";
+ kc.setStyles({candle:{bar:{upColor:up,downColor:dn,upBorderColor:up,downBorderColor:dn,upWickColor:up,downWickColor:dn},tooltip:{offsetTop:84}}});
+ kc.setBarSpace(9);kc.resize();
+}
+})();
+
+;/* hdr-v1 */(()=>{
+const css=document.createElement("style");
+css.textContent=`
+main [id=chart]{margin:0!important}
+main>.head{right:66px}
+main>.head .price{max-width:none;column-gap:6px;row-gap:3px;align-items:center}
+main>.head .price::before{content:"";width:8px;height:8px;border-radius:50%;background:rgb(170,174,184)}
+main>.head .price[data-on="1"]::before{background:rgb(45,192,142);box-shadow:0 0 6px rgb(45,192,142)}
+main>.head .price[data-on="2"]::before{background:rgb(249,70,110)}
+main>.head .price b{font-size:16px}
+main>.head .price [id=chg]{display:inline!important;flex-basis:auto!important}
+main>.head .price::after{order:2}
+main>.head .price .ohlc{order:1;flex-basis:100%;font-size:11px;color:rgb(170,176,190);white-space:nowrap;font-variant-numeric:tabular-nums}
+main>.head .price .news{order:3;width:auto;max-width:100%;min-height:26px;margin-top:2px;padding:3px 10px;border-radius:13px;background:rgba(35,39,51,.85);color:rgb(154,163,184);font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto}
+.head .nchip{display:none!important}
+[data-page="set"] [id=mode]{width:100%!important;min-height:44px;margin:0 0 8px;background:rgb(28,33,45);border-radius:12px;font-size:14px}
+`;
+document.head.append(css);
+const price=document.querySelector(".price"),mode=$("mode"),page=document.querySelector('[data-page="set"]');
+price.firstChild.textContent="XAUUSD";
+page.prepend(mode);
+const make=(tag,cls)=>{const e=document.createElement(tag);e.className=cls;price.append(e);return e};
+const ohlc=make("span","ohlc"),news=make("button","news");
+let hover=null,events=[],stale=false,failed=false;
+const bar=()=>{
+ price.dataset.on=priceFail?"2":off||closed(new Date())?"0":"1";
+ let wanted=true;try{wanted=JSON.parse(localStorage.gold_show).ohlc!==0&&JSON.parse(localStorage.gold_show).ohlc!==false}catch(e){}
+ const l=kc?kc.getDataList():[],k=window.gTouch&&hover||l[l.length-1];
+ ohlc.hidden=!wanted||!k;
+ if(k)ohlc.textContent="O "+k.open.toFixed(2)+"  H "+k.high.toFixed(2)+"  L "+k.low.toFixed(2)+"  C "+k.close.toFixed(2);
+};
+const count=()=>{
+ const now=Date.now(),e=events.find(x=>(x.impact==="High"||x.impact==="Medium")&&Date.parse(x.date)>now);
+ if(!e){news.textContent=failed?"ดึงข่าวไม่ได้":"ไม่มีข่าวแดง/ส้มที่เหลือ"+(stale?" (ข้อมูลเก่า)":"");news.style.color="";return}
+ const m=Math.ceil((Date.parse(e.date)-now)/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60);
+ const left=d?d+" วัน "+h+" ชม.":h?h+" ชม. "+m%60+" น.":m+" น.";
+ news.textContent=(stale?"⚠ ":"● ")+e.title+" อีก "+left;
+ news.style.color=d?"":e.impact==="High"?"rgb(229,72,77)":"rgb(240,140,46)";
+};
+const load=async()=>{
+ try{const j=await api("/api/news");events=j.events.slice().sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));stale=j.stale;failed=false}catch(e){failed=true}
+ count();
+};
+news.onclick=()=>{const b=[...document.querySelectorAll("button")].find(x=>x.textContent==="ตารางข่าว USD");if(b)b.click()};
+const quiet=()=>{if(kc)kc.setStyles({candle:{tooltip:{showRule:"none"}},indicator:{tooltip:{offsetTop:70}}})};
+$("ohlc").addEventListener("click",()=>{quiet();bar()});
+if(kc){quiet();kc.subscribeAction("onCrosshairChange",d=>{hover=d&&d.kLineData||null;bar()})}
+setInterval(bar,1000);setInterval(count,30000);setInterval(load,600000);bar();load();
+})();
+
+;/* cd-v1 */(()=>{
+const css=document.createElement("style");
+css.textContent=`
+[id=cdbox]{display:none!important}
+.cd2{position:absolute;z-index:8;pointer-events:none;padding:1px 0;border-radius:0 0 4px 4px;font:12px sans-serif;text-align:center;color:white;background:rgb(55,62,80);font-variant-numeric:tabular-nums}
+.cd2.head2{position:static;padding:0 6px;border-radius:6px}
+`;
+document.head.append(css);
+const cd=document.createElement("span");cd.className="cd2";
+const tick2=()=>{
+ const news=document.querySelector(".price .news");
+ try{if(news)news.hidden=localStorage.gold_newsline==="0"}catch(e){}
+ const t={"1min":60,"5min":300,"15min":900,"30min":1800,"1h":3600}[view];
+ const list=kc?kc.getDataList():[],k=list[list.length-1];
+ cd.hidden=!t||!k||!$("timer").classList.contains("on")||closed(new Date());
+ if(cd.hidden)return;
+ const r=t-Math.floor(Date.now()/1000)%t;
+ cd.textContent=String(Math.floor(r/60)).padStart(2,"0")+":"+String(r%60).padStart(2,"0");
+ let y,a;
+ try{y=kc.convertToPixel({value:k.close},{paneId:"candle_pane",absolute:true}).y;a=kc.getSize("candle_pane","yAxis")}catch(e){}
+ const onAxis=!!a&&y>=0&&y<=a.height;
+ cd.classList.toggle("head2",!onAxis);
+ const home=onAxis?$("chart"):document.querySelector(".price");
+ if(cd.parentNode!==home)home.append(cd);
+ if(onAxis){cd.style.left=a.left+"px";cd.style.width=a.width+"px";cd.style.top=(y+11)+"px"}
+ else cd.style.left=cd.style.width=cd.style.top="";
+};
+setInterval(tick2,250);tick2();
+})();
+
+;/* ohlc-fix1 */(()=>{
+if(!kc)return;
+const set=kc.setStyles.bind(kc),hide=()=>set({candle:{tooltip:{showRule:"none"}}});
+kc.setStyles=o=>{set(o);hide()};
+hide();
+})();
+
+;/* touch-fix1 */(()=>{
+const c=$("chart"),o={capture:true,passive:true};
+c.addEventListener("touchstart",()=>window.gTouch=true,o);
+["touchend","touchcancel"].forEach(n=>c.addEventListener(n,()=>window.gTouch=false,o));
+})();

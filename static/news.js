@@ -1,13 +1,6 @@
 (()=>{
-const RULES=[
-[/unemployment|jobless/i,"คนว่างงาน/ขอสวัสดิการ","dn"],
-[/non-farm|adp|jolts/i,"การจ้างงาน","up"],
-[/cpi|pce|ppi|average hourly/i,"เงินเฟ้อ/ค่าจ้าง","up"],
-[/gdp|retail sales|pmi|confidence|sentiment|durable|home sales|housing starts|building permits|hpi/i,"ความแข็งแรงของเศรษฐกิจ","up"],
-[/trade balance/i,"ดุลการค้า ติดลบน้อยลงถือว่าดี","up"],
-[/fomc|federal funds|fed chair/i,"นโยบายดอกเบี้ย Fed ให้ดูว่าส่งสัญญาณเข้มหรือผ่อนคลาย",""],
-[/inventories|statistical bulletin/i,"สต็อกสินค้า/พลังงาน ผลต่อทองน้อย",""],
-[/crude oil|natural gas/i,"สต็อกพลังงาน ผลต่อทองน้อย",""]];
+let RULES=[];
+fetch("/news_rules.json").then(r=>r.json()).then(list=>RULES=list.map(r=>[new RegExp(r.match,"i"),r.text,r.dir])).catch(()=>say("อ่าน news_rules.json ไม่ได้"));
 const DOWN="ดอลลาร์มักแข็ง ทองมักถูกกด",UP="ดอลลาร์มักอ่อน ทองมักได้แรงหนุน";
 function explain(title){
  const r=RULES.find(x=>x[0].test(title));
@@ -93,4 +86,44 @@ const open=el("button","ตารางข่าว USD");
 open.onclick=()=>{box.hidden=false;past=null;load(false)};
 $("levelsbtn").after(open);
 document.body.append(box);
+const big=e=>e.impact==="High"||e.impact==="Medium";
+let showLine=true,week=[],old=[];
+try{showLine=localStorage.gold_newsline!=="0"}catch(e){}
+const next=el("button","","padding:6px 10px;font-size:13px;text-align:left;flex:none");
+next.hidden=true;next.onclick=()=>open.onclick();
+$("msg").after(next);
+const sw=el("button","ข่าว");
+$("ema").parentElement.append(sw);
+sw.onclick=()=>{showLine=!showLine;try{localStorage.gold_newsline=showLine?"1":"0"}catch(e){}paint();if(showLine)refresh()};
+function paint(){
+ sw.classList.toggle("on",showLine);
+ const now=Date.now(),e=showLine&&week.find(x=>big(x)&&Date.parse(x.date)>now);
+ next.hidden=!e;
+ if(e){
+  const m=Math.ceil((Date.parse(e.date)-now)/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);
+  next.textContent="● "+e.title+" อีก "+(d?d+" วัน "+h+" ชม.":h?h+" ชม. "+m%60+" น.":m+" น.");
+  next.style.color=IMPACT[e.impact][0];
+ }
+ if(!kc)return;
+ kc.removeOverlay({groupId:"news"});
+ const bars=kc.getDataList();
+ if(!showLine||bars.length<2||bars[1].timestamp-bars[0].timestamp>=864e5)return;
+ const seen=new Set();
+ old.concat(week).filter(big).forEach(x=>{
+  const t=Date.parse(x.date);
+  if(t>now||t<bars[0].timestamp)return;
+  let i=bars.length-1;while(i>0&&bars[i].timestamp>t)i--;
+  const at=bars[i].timestamp;
+  if(seen.has(at))return;
+  seen.add(at);
+  kc.createOverlay({name:"verticalStraightLine",groupId:"news",lock:true,points:[{timestamp:at,value:bars[i].close}],styles:{line:{style:"dashed",color:IMPACT[x.impact][0],size:1}}});
+ });
+}
+async function refresh(){
+ if(!showLine)return;
+ try{week=(await api("/api/news")).events;old=(await api("/api/news?history=1")).events}catch(e){}
+ paint();
+}
+setInterval(paint,15000);setInterval(refresh,600000);
+setTimeout(refresh,2000);paint();
 })();

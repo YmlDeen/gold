@@ -226,3 +226,45 @@ main [data-page="set"] .seg #free{display:flex!important;justify-content:space-b
 #fbar button:nth-child(n+7){grid-column:span 1}
 #fbar button:last-child{grid-column:span 2}
 #fbar button[hidden]{display:none}
+
+/* head-v4 */
+@media (orientation:portrait){
+.head{flex-wrap:wrap;gap:4px 8px}
+.head::after{content:"";order:8;flex-basis:100%;height:0;margin-top:-4px}
+.head .price{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap;font-size:11px}
+.head .price b{display:inline;margin:0;font-size:24px}
+.head .price #chg{display:inline;font-size:12px}
+.head #mode{margin-left:auto;padding:0 4px;min-height:36px;font-size:0}
+.head #mode::after{content:attr(data-short);font-size:12px}
+.head #menu{width:36px;height:36px;padding:0}
+.head .nchip{order:9;position:static;flex:0 1 auto;width:auto;max-width:100%;min-height:28px;margin:0 auto 0 0;padding:3px 10px;border-radius:14px;font-size:12px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .nchip[hidden]{display:none}
+.head .nchip.far,.head .nchip.far *{color:#9aa3b8!important}
+}
+body.stale #px{color:#8b93a7}
+
+/* full-v1 */
+:root:fullscreen main{padding:0;gap:0}
+:root:fullscreen .head,:root:fullscreen #tfbar,:root:fullscreen #msg:empty{display:none!important}
+:root:fullscreen #home{gap:0}
+:root:fullscreen #chart{margin:0}
+:root:fullscreen #bar{position:fixed;left:10px;bottom:40px;z-index:12;display:flex;gap:10px}
+:root:fullscreen #bar #tfbtn,:root:fullscreen #bar #scanbtn,:root:fullscreen #bar #tradebtn{display:none}
+:root:fullscreen #bar #tmain,:root:fullscreen #bar #full{flex:0 0 48px;width:48px;height:48px;min-height:48px;padding:0;border-radius:24px;border:1px solid #2c3345;background:rgba(27,31,41,.85);font-size:0}
+:root:fullscreen #bar #tmain[hidden]{display:none}
+:root:fullscreen #bar #full{opacity:.45}
+:root:fullscreen #bar button.on{clip-path:none}
+
+/* mini-v1 */
+#fbar{left:50%;right:auto;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;width:max-content;max-width:calc(100vw - 16px);padding:3px 6px;border-radius:22px;background:rgba(22,26,35,.94);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#fbar button{width:auto;min-width:40px;min-height:36px;height:36px;padding:0 8px;border:0;border-radius:18px;background:transparent;font-size:12px}
+#fbar .sw,#fbar .swmain{width:28px;min-width:28px;height:28px;min-height:28px;margin:4px;padding:0;border-radius:50%}
+#fbar .swmain{background:conic-gradient(#f92855,#f2c14e,#2dc08e,#42a5f5,#f92855)}
+#fbar .sw{display:none}
+#fbar .sw:first-of-type{font-size:9px;border:1px solid #5a6276}
+#fbar.pick .sw{display:block}
+#fbar.pick button:not(.sw):not(.swmain){display:none}
+#fbar .x{font-size:0}
+#fbar .x::after{content:"\2715";font-size:15px}
+:root:fullscreen #bar{left:8px;bottom:36px;gap:6px}
+:root:fullscreen #bar #tmain,:root:fullscreen #bar #full{flex:0 0 40px;width:40px;height:40px;min-height:40px}

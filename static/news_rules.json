@@ -1,0 +1,10 @@
+[
+ {"match": "unemployment|jobless", "text": "คนว่างงาน/ขอสวัสดิการ", "dir": "dn"},
+ {"match": "non-farm|adp|jolts", "text": "การจ้างงาน", "dir": "up"},
+ {"match": "cpi|pce|ppi|average hourly", "text": "เงินเฟ้อ/ค่าจ้าง", "dir": "up"},
+ {"match": "gdp|retail sales|pmi|confidence|sentiment|durable|home sales|housing starts|building permits|hpi", "text": "ความแข็งแรงของเศรษฐกิจ", "dir": "up"},
+ {"match": "trade balance", "text": "ดุลการค้า ติดลบน้อยลงถือว่าดี", "dir": "up"},
+ {"match": "fomc|federal funds|fed chair", "text": "นโยบายดอกเบี้ย Fed ให้ดูว่าส่งสัญญาณเข้มหรือผ่อนคลาย", "dir": ""},
+ {"match": "inventories|statistical bulletin", "text": "สต็อกสินค้า/พลังงาน ผลต่อทองน้อย", "dir": ""},
+ {"match": "crude oil|natural gas", "text": "สต็อกพลังงาน ผลต่อทองน้อย", "dir": ""}
+]

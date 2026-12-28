@@ -18,7 +18,7 @@ DEFAULTS = {"key": "", "bal": "500", "risk": "1", "buf": "4", "offset": "0", "le
 PERIODS = [("เมื่อวาน", 1), ("1 สัปดาห์", 5), ("1 เดือน", 22), ("3 เดือน", 66), ("6 เดือน", 132)]
 
 STATIC = os.path.join(HOME_DIR, "static")
-FILES = {"/news.js": ("news.js", "application/javascript"), "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "application/javascript"), "/sw.js": ("sw.js", "application/javascript"),
+FILES = {"/news_rules.json": ("news_rules.json", "application/json"), "/news.js": ("news.js", "application/javascript"), "/app.css": ("app.css", "text/css"), "/app.js": ("app.js", "application/javascript"), "/sw.js": ("sw.js", "application/javascript"),
          "/manifest.json": ("manifest.json", "application/manifest+json"), "/icon.svg": ("icon.svg", "image/svg+xml")}
 
 
