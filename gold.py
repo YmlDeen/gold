@@ -43,7 +43,8 @@ def clean_drawings(items):
     out = []
     for d in items:
         kind, pts = d["type"], d["pts"]
-        if len(pts) != SHAPES[kind]:
+        wave = kind.startswith(("wave", "elliott"))
+        if not (2 if wave else SHAPES[kind]) <= len(pts) <= SHAPES[kind]:
             raise ValueError("ข้อมูลเส้นไม่ถูกต้อง")
         out.append({"type": kind, "pts": [{"t": None if p.get("t") is None else int(p["t"]), "v": float(p["v"])} for p in pts]})
         if d.get("role") in ("stop", "tp", "sr", "zone"):
@@ -55,7 +56,7 @@ def clean_drawings(items):
             out[-1]["color"] = c
         if d.get("width") in (1, 3, 4):
             out[-1]["width"] = d["width"]
-        if d.get("preset") in ("neo", "harm", "abcd"):
+        if d.get("preset") in ("neo", "harm", "abcd", "d1", "d2", "d3"):
             out[-1]["preset"] = d["preset"]
         if d.get("lock"):
             out[-1]["lock"] = True

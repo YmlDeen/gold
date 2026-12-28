@@ -177,6 +177,7 @@ function registerRuler(){
  const wave=(l,rules)=>({coordinates:c,overlay:o})=>{
   const raw=o.styles?.line?.color,col=!raw||raw.toLowerCase()===String.fromCharCode(35)+"c9a7ff"?"rgb(242,193,78)":raw;
   const v=o.points.map(p=>p.value),bad={},red="rgb(214,69,106)";
+  const tag=i=>{const t=String(l[i]);if(t==="0")return t;if(o.extendData==="d2")return "("+t+")";if(o.extendData==="d3")return({"1":"i","2":"ii","3":"iii","4":"iv","5":"v"})[t]||t.toLowerCase();return t};
   const side=i=>c.length>1&&c[i].y<c[i?i-1:1].y?-1:1;
   if(rules&&c.length>2){
    const d=Math.sign(v[1]-v[0]),len=i=>Math.abs(v[i]-v[i-1]);
@@ -187,7 +188,8 @@ function registerRuler(){
   const out=c.length>1?[{type:"line",attrs:{coordinates:c},styles:{color:col,size:o.styles?.line?.size||1.5}}]:[];
   c.forEach((p,i)=>{
    const s=side(i),mark=bad[i]?red:col;
-   out.push({type:"circle",ignoreEvent:true,attrs:{x:p.x,y:p.y+s*15,r:9},styles:{style:"stroke_fill",color:"rgb(19,23,34)",borderColor:mark,borderSize:1}},plain(p.x,p.y+s*15,l[i],mark));
+   out.push({type:"circle",ignoreEvent:true,attrs:{x:p.x,y:p.y+s*15,r:9},styles:{style:"stroke_fill",color:"rgb(19,23,34)",borderColor:mark,borderSize:1}},plain(p.x,p.y+s*15,tag(i),mark));
+   if(o.extendData==="d1")out.push({type:"circle",ignoreEvent:true,attrs:{x:p.x,y:p.y+s*15,r:12},styles:{style:"stroke",borderColor:mark,borderSize:1}});
    if(bad[i])out.push(plain(p.x,p.y+s*34,bad[i],red));
    const base=i>1?Math.abs(v[i-1]-v[i-2]):0;
    if(base)out.push(plain((p.x+c[i-1].x)/2+22,(p.y+c[i-1].y)/2,(Math.abs(v[i]-v[i-1])/base*100).toFixed(1)+"%","rgb(160,166,180)",10));
@@ -197,6 +199,7 @@ function registerRuler(){
  };
  klinecharts.registerOverlay({name:"elliott",totalStep:7,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:wave("012345",true)});
  [["waveABC","0ABC"],["waveWXY","0WXY"],["waveWXYXZ",["0","W","X","Y","X","Z"]],["waveABCDE","0ABCDE"]].forEach(([name,l])=>shape(name,l.length+1,wave(l)));
+ [["elliott","012345"],["waveABC","0ABC"],["waveWXY","0WXY"],["waveWXYXZ",["0","W","X","Y","X","Z"]],["waveABCDE","0ABCDE"]].forEach(([name,l])=>{for(let n=2;n<l.length;n++)shape(name+"_"+n,n+1,wave(l,name==="elliott"))});
   shape("path",6,({coordinates:c})=>{
    if(c.length<2)return [];
    const a=c[c.length-2],b=c[c.length-1],g=Math.atan2(b.y-a.y,b.x-a.x),tip=s=>({x:b.x-12*Math.cos(g+s),y:b.y-12*Math.sin(g+s)});
@@ -281,7 +284,7 @@ async function initChart(){
  const pts=o=>o.points.map(p=>({t:o.name==="horizontalStraightLine"||o.name==="zoneBand"?null:toTime(p),v:p.value}));
  const buttons=()=>{$("undo").disabled=!undo.length;$("redo").disabled=!redo.length};
  const save=()=>stash?null:loaded?api("/api/drawings",items).catch(e=>say(e.message)):say("ยังโหลดเส้นเดิมไม่สำเร็จ จึงไม่เซฟ");
- const options=(type,role,st={})=>({name:type,mode:"normal",magnet:true,extendData:(type==="fibonacciLine"?st.preset:st.text)||"",styles:{line:{color:st.color||ROLE[role]||"#c9a7ff",size:st.width||2}},onRightClick:()=>true});
+ const options=(type,role,st={})=>({name:type,mode:"normal",magnet:true,extendData:(type==="fibonacciLine"||/^(wave|elliott)/.test(type)?st.preset:st.text)||"",styles:{line:{color:st.color||ROLE[role]||"#c9a7ff",size:st.width||2}},onRightClick:()=>true});
   const style=()=>{const s={},t=$("dtext").value.trim(),c=$("dcolor").value,w=+$("dwidth").value;if(t)s.text=t;if(c)s.color=c;if(w!==2)s.width=w;if($("dpreset").value)s.preset=$("dpreset").value;return s};
   let mem={};try{mem=JSON.parse(localStorage.gold_toolmem)||{}}catch(e){}
   const remember=(k,x)=>{const m={};["color","width","preset"].forEach(n=>{if(x[n])m[n]=x[n]});mem[k]=m;try{localStorage.gold_toolmem=JSON.stringify(mem)}catch(e){}};
@@ -371,7 +374,7 @@ async function initChart(){
   items.forEach((it,i)=>{
    if(!ready&&it.type!=="horizontalStraightLine")return;
    const before=JSON.stringify(it);
-   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role,it),{lock:!!it.lock,visible:!!S.lines,
+   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role,it),{...(/^(wave|elliott)/.test(it.type)&&it.pts.length<(/^elliott|XZ|ABCDE/.test(it.type)?6:4)?{name:it.type+"_"+it.pts.length}:{}),lock:!!it.lock,visible:!!S.lines,
     points:it.pts.map(p=>p.t===null?{value:p.v}:{dataIndex:toIndex(p.t),value:p.v}),
     onSelected:()=>{sel=i;paintLock();return false},onDeselected:()=>{if(sel===i)sel=-1;paintLock();return false},
     onPressedMoveEnd:e=>{
@@ -387,6 +390,17 @@ async function initChart(){
  const cancel=()=>{if(pending){kc.removeOverlay({id:pending});pending=null;hint="";pick();say("")}};
  const change=next=>{undo.push(items);if(undo.length>50)undo.shift();redo=[];items=next;sel=-1;render();save();buttons()};
  const travel=(from,to)=>{cancel();if(!from.length)return;to.push(items);items=from.pop();sel=-1;render();save();buttons()};
+ let waveEnd=null;
+ const degSel=document.createElement("select");degSel.id="ddeg";degSel.style.gridColumn="1/-1";
+ [["","คลื่น: Minor 1 A"],["d1","คลื่น: Primary วงคู่"],["d2","คลื่น: Intermediate (1) (A)"],["d3","คลื่น: Minute i a"]].forEach(([v,t])=>{const e=document.createElement("option");e.value=v;e.textContent=t;degSel.append(e)});
+ $("dpreset").after(degSel);
+ degSel.onchange=()=>{const at=sel,it=items[at];if(!it||!/^(wave|elliott)/.test(it.type))return;const n={...it};delete n.preset;if(degSel.value)n.preset=degSel.value;change(items.map((x,i)=>i===at?n:x));say("เปลี่ยนระดับคลื่นแล้ว ✓")};
+ const endBtn=document.createElement("button");endBtn.textContent="✓ จบเส้น";endBtn.className="wave-done";endBtn.hidden=true;document.body.append(endBtn);
+ setInterval(()=>{endBtn.hidden=!(waveEnd&&pending&&pending===waveEnd.id)},200);
+ endBtn.onclick=()=>{const f=waveEnd,o=f&&kc.getOverlayById(pending);if(!o){say("จบเส้นไม่ได้");return}
+  const got=o.points.slice(0,o.currentStep-1);if(got.length<2){say("แตะอย่างน้อย 2 จุดก่อน");return}
+  const made={type:f.type,role:f.role,pts:pts({name:f.type,points:got}),...f.st};
+  kc.removeOverlay({id:pending});pending=null;waveEnd=null;hint="";pick();remember(f.k,made);change([...items,made]);say(stash?"":"บันทึกแล้ว ✓")};
  window.gDrawSandbox=on=>{
    if(on===!!stash)return;
    cancel();$("tbox").hidden=true;$("tmain").classList.remove("on");
@@ -398,9 +412,10 @@ async function initChart(){
   if(!kc.getDataList().length){say("รอกราฟโหลดก่อน");return}
   if(!S.lines){S.lines=1;apply()}
   const k=role||type,st={...(k==="fibonacciLine"?{preset:"neo"}:{}),...mem[k],...style()};["dcolor","dpreset"].forEach(n=>$(n).value="");$("dwidth").value="2";$("dtext").value="";if(type==="note"&&!st.text){say("พิมพ์ข้อความในช่องก่อน แล้วเลือกเครื่องมือข้อความ");$("tbox").hidden=false;return}
+   waveEnd=null;if(/^(wave|elliott)/.test(type)){delete st.preset;if($("ddeg").value)st.preset=$("ddeg").value;waveEnd={type,role,st,k}}
    pending=kc.createOverlay(Object.assign(options(type,role,st),{onDrawEnd:e=>{
    const made={type,role,pts:pts(e.overlay),...st},id=e.overlay.id;pending=null;hint="";pick();say(stash?"":"บันทึกแล้ว ✓");
-   setTimeout(()=>{kc.removeOverlay({id});remember(k,made);change([...items,made])},0);return false}}));
+   setTimeout(()=>{kc.removeOverlay({id});remember(k,made);change([...items,made])},0);return false}}));if(waveEnd)waveEnd.id=pending;
   hint=type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const memo={},zf={};
@@ -2702,7 +2717,7 @@ document.head.append(css);
 const box=$("tbox"),style=box.querySelector(".dstyle"),foot=box.querySelector(".dfoot");
 const head=t=>{const h=document.createElement("h5");h.textContent=t;return h};
 style.before(head("สไตล์เส้นและข้อความ"));
-style.append($("dtext"),$("dcolor"),$("dwidth"),$("dapply"),$("dpreset"));
+style.append($("dtext"),$("dcolor"),$("dwidth"),$("dapply"),$("dpreset"),$("ddeg"));
 const row=ids=>{const d=document.createElement("div");d.className="drow";d.style.setProperty("--n",ids.length);d.append(...ids.map($));return d};
 foot.append(head("ตัวช่วย"),row(["magnet","loupe","lock"]),head("แก้ไข"),row(["undo","redo","del","clear"]));
 })();
