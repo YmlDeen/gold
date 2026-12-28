@@ -38,6 +38,11 @@ public class MainActivity extends Activity {
             public void sync(String list, float offset) {
                 getSharedPreferences("alerts", 0).edit().putString("list", list).putFloat("offset", offset).apply();
             }
+
+            @JavascriptInterface
+            public void syncNews(String json) {
+                schedule(json);
+            }
         }, "GoldApp");
         if (android.os.Build.VERSION.SDK_INT >= 33)
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
@@ -94,6 +99,34 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (full != null) web.evaluateJavascript("document.exitFullscreen()", null);
         else super.onBackPressed();
+    }
+
+    private void schedule(String json) {
+        try {
+            org.json.JSONArray list = new org.json.JSONArray(json);
+            android.app.AlarmManager am = getSystemService(android.app.AlarmManager.class);
+            android.content.SharedPreferences p = getSharedPreferences("news", 0);
+            for (int n = 0; n < p.getInt("count", 0); n++) am.cancel(alarm(n, ""));
+            boolean exact = android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+            for (int n = 0; n < list.length(); n++) {
+                org.json.JSONObject e = list.getJSONObject(n);
+                long at = e.getLong("t") - 900000;
+                if (at <= System.currentTimeMillis()) continue;
+                android.app.PendingIntent pi = alarm(n, "อีก 15 นาที: " + e.getString("title"));
+                if (android.os.Build.VERSION.SDK_INT < 23) am.setExact(0, at, pi);
+                else if (exact) am.setExactAndAllowWhileIdle(0, at, pi);
+                else am.setAndAllowWhileIdle(0, at, pi);
+            }
+            p.edit().putInt("count", list.length()).apply();
+        } catch (Exception e) {
+            android.util.Log.w("gold", e);
+        }
+    }
+
+    private android.app.PendingIntent alarm(int n, String text) {
+        android.content.Intent i = new android.content.Intent(this, NewsReceiver.class).putExtra("id", 2000 + n).putExtra("text", text);
+        return android.app.PendingIntent.getBroadcast(this, 2000 + n, i,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
     }
 
     private void copy(String path) throws IOException {

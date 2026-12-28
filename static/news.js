@@ -122,7 +122,14 @@ $("msg").after(next);
 const sw=el("button","ข่าว");
 $("ema").parentElement.append(sw);
 sw.onclick=()=>{showLine=!showLine;try{localStorage.gold_newsline=showLine?"1":"0"}catch(e){}paint();if(showLine)refresh()};
+let synced="";
+function syncNews(){
+ if(!window.GoldApp||!GoldApp.syncNews||(showLine&&!week.length))return;
+ const s=JSON.stringify(showLine?week.filter(x=>x.impact==="High"&&Date.parse(x.date)>Date.now()).map(x=>({t:Date.parse(x.date),title:x.title})):[]);
+ if(s!==synced){synced=s;GoldApp.syncNews(s)}
+}
 function paint(){
+ syncNews();
  sw.classList.toggle("on",showLine);
  const now=Date.now(),e=showLine&&week.find(x=>big(x)&&Date.parse(x.date)>now);
  next.hidden=!e;
