@@ -2537,7 +2537,7 @@ const cd=document.createElement("span");cd.className="cd2";
 const tick2=()=>{
  const news=document.querySelector(".price .news");
  try{if(news)news.hidden=localStorage.gold_newsline==="0"}catch(e){}
- const m=/^(\d+)(min|h|day|week|month)$/.exec(view),t=m?m[1]*{min:60,h:3600,day:86400,week:604800,month:2592000}[m[2]]:0;
+ const m=/^(\d+)(min|h|day|week|month)$/.exec(view==="132"?"1day":view),t=m?m[1]*{min:60,h:3600,day:86400,week:604800,month:2592000}[m[2]]:0;
  const list=kc?kc.getDataList():[],k=list[list.length-1];
  cd.hidden=off||!t||!k||!$("timer").classList.contains("on")||closed(new Date());
  if(cd.hidden)return;
