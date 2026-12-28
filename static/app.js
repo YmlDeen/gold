@@ -230,7 +230,7 @@ async function initChart(){
  const css=document.createElement("style");
  css.textContent=".pal{position:fixed;z-index:40;width:max-content;max-width:calc(100vw - 16px);overflow:auto;padding:10px;border-radius:14px;background:rgb(22,26,35);border:1px solid rgb(52,58,74);box-shadow:0 8px 24px rgba(0,0,0,.6)}.pal .g{display:grid;grid-template-columns:repeat(10,24px);gap:5px}.pal button{width:24px;height:24px;min-height:0;padding:0;border-radius:5px;border:1px solid rgb(60,66,82)}.pal .t{display:flex;gap:6px;align-items:center;margin-top:8px}.pal .t button{width:auto;height:32px;padding:0 10px;font-size:12px}.pal .t input{width:44px;height:32px;padding:2px}.pal hr{border:0;border-top:1px solid rgb(60,66,82);margin:8px 0}";
  const pal=document.createElement("div");pal.className="pal";pal.hidden=true;document.body.append(css,pal);
- let mine=[],erase=false,pick="d4af37";
+ let mine=[],erase=false,palHex="d4af37";
  try{mine=JSON.parse(localStorage.gold_colors)||[]}catch(e){}
  const keep=()=>{try{localStorage.gold_colors=JSON.stringify(mine)}catch(e){}};
  const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text)e.textContent=text;return e};
@@ -241,8 +241,8 @@ async function initChart(){
   const g=tag("div","g"),m=tag("div","g"),t=tag("div","t"),inp=tag("input");
   base.forEach(c=>sw(g,c));
   mine.forEach(c=>sw(m,c,()=>{if(!erase)return use(c);mine=mine.filter(x=>x!==c);keep();paint()}));
-  inp.type="color";inp.value=H+pick;inp.oninput=()=>pick=inp.value.slice(1);
-  const add=tag("button","","บันทึกสี");add.onclick=()=>{if(!mine.includes(pick)){mine.push(pick);keep()}erase=false;paint()};
+  inp.type="color";inp.value=H+palHex;inp.oninput=()=>palHex=inp.value.slice(1);
+  const add=tag("button","","บันทึกสี");add.onclick=()=>{if(!mine.includes(palHex)){mine.push(palHex);keep()}erase=false;paint()};
   const del=tag("button","",erase?"เสร็จ":"ลบสี");del.onclick=()=>{erase=!erase;paint()};
   const def=tag("button","","ปกติ");def.onclick=()=>use("");
   t.append(inp,add,del,def);
@@ -2482,3 +2482,4 @@ const trade=()=>{
 $("scanbtn").addEventListener("click",scan);
 $("tradebtn").addEventListener("click",trade);
 })();
+
