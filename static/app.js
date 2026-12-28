@@ -310,14 +310,11 @@ async function initChart(){
  });
  fl.insertBefore(cl,cl.previousSibling);
  const H=String.fromCharCode(35);
- const base=["ffffff dbdbdb b8b8b8 9c9c9c 808080 636363 464646 222222 0f0f0f 000000",
- "f23645 ff9800 ffeb3b 4caf50 089981 00bcd4 2962ff 673ab7 9c27b0 e91e63",
- "fccbcd ffe0b2 fff9c4 c8e6c9 ace5dc b2ebf2 bbd9fb d1c4e9 e1bee7 f8bbd0",
- "faa1a4 ffcc80 fff59d a5d6a7 70ccbd 80deea 90bff9 b39ddb ce93d8 f48fb1",
- "f77c80 ffb74d fff176 81c784 42bda8 4dd0e1 5b9cf6 9575cd ba68c8 f06292",
- "f7525f ffa726 ffee58 66bb6a 22ab94 26c6da 3179f5 7e57c2 ab47bc ec407a",
- "b22833 f57c00 fbc02d 388e3c 056656 0097a7 1848cc 512da8 7b1fa2 c2185b",
- "801922 e65100 f57f17 1b5e20 00332a 006064 0c3299 311b92 4a148c 880e4f"].join(" ").split(" ");
+ const base=["ffffff fccbcd ffe0b2 fff9c4 c8e6c9 b2ebf2 bbd9fb e1bee7",
+"b8b8b8 f77c80 ffb74d fff176 81c784 4dd0e1 5b9cf6 ba68c8",
+"808080 f23645 ff9800 ffeb3b 4caf50 00bcd4 2962ff 9c27b0",
+"464646 b22833 f57c00 fbc02d 388e3c 0097a7 1848cc 7b1fa2",
+"000000 801922 e65100 f57f17 1b5e20 006064 0c3299 4a148c"].join(" ").split(" ");
  const pal=document.createElement("div");pal.className="pal";pal.hidden=true;document.body.append(pal);
  let mine=[],erase=false,palHex="d4af37";
  try{mine=JSON.parse(localStorage.gold_colors)||[]}catch(e){}
@@ -328,7 +325,7 @@ async function initChart(){
  const paint=()=>{
   pal.textContent="";
   const g=tag("div","g"),m=tag("div","g"),t=tag("div","t"),inp=tag("input");
-  for(let i=0;i<10;i++)for(let j=0;j<8;j++)sw(g,base[j*10+i]);
+  base.forEach(c=>sw(g,c));
   mine.forEach(c=>sw(m,c,()=>{if(!erase)return use(c);mine=mine.filter(x=>x!==c);keep();paint()}));
   inp.type="color";inp.value=H+palHex;inp.oninput=()=>palHex=inp.value.slice(1);
   const add=tag("button","","บันทึกสี");add.onclick=()=>{if(!mine.includes(palHex)){mine.push(palHex);keep()}erase=false;paint()};
