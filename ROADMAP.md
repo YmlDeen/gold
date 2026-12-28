@@ -4,6 +4,7 @@ commit หลายงานก่อน แล้วค่อย build
 
 ตอนนี้
 ------
+0. Design รอบ 3: font บนตัวกราฟ (canvas) แกนราคา เวลา ชื่อตลาด ผ่าน kc.setStyles และ ctx.font
 1. รวม block ต่อท้าย app.js และลบ code ตาย (branch แยก) รวม code SMC และ SD เดิมที่ไม่ได้ใช้
 
 ถัดไป
