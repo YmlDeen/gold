@@ -46,6 +46,8 @@ function drawPast(){
   explain(e.title).forEach(x=>info.append(el("div",x)));
   const same=past.filter(x=>x.title===e.title&&x.date<e.date).slice(0,6);
   if(same.length){info.append(el("div","ครั้งก่อนๆ","margin-top:6px;color:#f2c14e"));same.forEach(x=>info.append(el("div",fmt(x.date,{day:"numeric",month:"short"})+": "+move(x.m15)+" / "+move(x.m60))))}
+  const st=past.filter(x=>x.title===e.title&&x.m60!==undefined);
+  if(st.length)info.append(el("div","สถิติ 1ชม. จาก "+st.length+" ครั้ง: ขึ้น "+st.filter(x=>x.m60>0).length+" ลง "+st.filter(x=>x.m60<0).length+" · ขยับเฉลี่ย "+(st.reduce((s,x)=>s+Math.abs(x.m60),0)/st.length).toFixed(2),"margin-top:6px;color:rgb(242,193,78)"));
   info.hidden=true;b.onclick=()=>info.hidden=!info.hidden;
   b.append(info);box.append(b);
  });

@@ -762,9 +762,12 @@ try{paper=JSON.parse(localStorage.gold_paper)||[]}catch(e){}
 function notify(body){try{if(Notification.permission==="granted")navigator.serviceWorker.ready.then(r=>r.showNotification("gold",{body}))}catch(e){}}
 function askNotify(){try{if(Notification.permission==="default")Notification.requestPermission()}catch(e){}}
 function savePaper(){try{localStorage.gold_paper=JSON.stringify(paper)}catch(e){}drawPaper()}
+function rText(list){
+ const r=list.filter(Number.isFinite);
+ return r.length?" · R เฉลี่ย "+(r.reduce((x,y)=>x+y,0)/r.length).toFixed(2)+" ("+r.length+" ไม้)":""}
 function drawPaper(){
  const done=paper.filter(x=>x.pl!==undefined),win=done.filter(x=>x.pl>0).length,sum=done.reduce((a,x)=>a+x.pl,0);
- $("paper").textContent=done.length?"ชนะ "+win+"/"+done.length+" ("+Math.round(win/done.length*100)+"%) · รวม $"+sum.toFixed(2):paper.length?"":"ยังไม่มีไม้ เปิดได้จากคิด lot";
+ $("paper").textContent=done.length?"ชนะ "+win+"/"+done.length+" ("+Math.round(win/done.length*100)+"%) · รวม $"+sum.toFixed(2)+rText(done.map(x=>x.pl/(Math.abs(x.e-x.s)*x.lot*100))):paper.length?"":"ยังไม่มีไม้ เปิดได้จากคิด lot";
  paper.slice().reverse().forEach(x=>{const b=document.createElement("button");
   b.textContent=(x.buy?"BUY ":"SELL ")+x.lot.toFixed(2)+" @ "+x.e.toFixed(2)+" · "+(x.pl!==undefined?"$"+x.pl.toFixed(2):(x.open?"ถืออยู่":"รอราคา ✕"))+(x.gap?" · ตรวจไม่ครบ":"");
   b.onclick=()=>{if(x.pl!==undefined)return;if(x.open){say("ไม้ที่ถืออยู่ลบไม่ได้");return}if(confirm("ยกเลิกไม้ที่รอราคา?")){paper=paper.filter(y=>y!==x);savePaper()}};$("paper").append(b)})}
@@ -1171,7 +1174,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     const pl = profit(o, price, size);
     balance += pl;
     trades.push(pl);
-    const record = { buy: o.buy, lot: size, e: o.e, x: price, te: o.te, tx: data[i - 1].timestamp, pl, tf: view };
+    const record = { buy: o.buy, lot: size, e: o.e, x: price, te: o.te, tx: data[i - 1].timestamp, pl, tf: view, r: pl / (o.risk * size * 100) };
     history.push(record);
     session.push(record);
     saveHistory();
@@ -1224,6 +1227,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
       const side = (value - base) * dirOf(o);
       if (key === 's' ? side < 0 : side > 0) o[key] = value;
       else tell(key === 's' ? 'SL ต้องอยู่ฝั่งขาดทุน' : 'TP ต้องอยู่ฝั่งกำไร');
+      if (o.pending) o.risk = Math.abs(o.e - o.s);
     }
     lines();
     paint();
@@ -1335,6 +1339,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
       }
     }
     const o = { id: ++serial, buy, e, s: e - d * 2 * a, t: e + d * 4 * a, lot: size, pending: waiting, up: e > close(), te: data[i - 1].timestamp };
+    o.risk = Math.abs(o.e - o.s);
     orders.push(o);
     selected = o;
     waiting = false;
@@ -1354,6 +1359,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
       return;
     }
     const o = { id: ++serial, buy: p.buy, e, s: p.s, t: p.t, lot: p.lot, pending, up: e > close(), te: data[i - 1].timestamp };
+    o.risk = Math.abs(o.e - o.s);
     orders.push(o);
     selected = o;
     lines();
@@ -1690,7 +1696,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     page.style.display = 'block';
     const total = history.reduce((a, t) => a + t.pl, 0);
     el('div', 'font-size:18px;font-weight:600;margin-bottom:4px', page).textContent = 'ประวัติออร์เดอร์';
-    el('div', 'color:#f2c14e;margin-bottom:8px', page).textContent = history.length + ' รายการ · รวม ' + money(total);
+    el('div', 'color:#f2c14e;margin-bottom:8px', page).textContent = history.length + ' รายการ · รวม ' + money(total) + (history.length ? ' · ชนะ ' + Math.round(history.filter(t => t.pl > 0).length / history.length * 100) + '%' : '') + rText(history.map(t => t.r));
     const top = el('div', 'margin-bottom:8px', page);
     top.className = 'seg';
     button(top, 'ปิดหน้านี้', hidePage);
