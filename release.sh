@@ -28,9 +28,10 @@ gh run watch "$id" --exit-status || { gh run view "$id" --log-failed | tail -40;
 
 d=$(mktemp -d)
 gh run download "$id" -n gold-apk -D "$d"
-cp "$d/app-debug.apk" ~/storage/downloads/gold.apk
+apk=$(ls "$d"/gold-*.apk)
+cp "$apk" ~/storage/downloads/
 
-if ! out=$(adb install -r "$d/app-debug.apk" 2>&1); then
+if ! out=$(adb install -r "$apk" 2>&1); then
   echo "$out"
   [[ $out == *UPDATE_INCOMPATIBLE* ]] || exit 1
   # กุญแจเปลี่ยน: สำรองข้อมูลแอพ ลบ ลงใหม่ แล้วคืนข้อมูล
@@ -40,7 +41,7 @@ if ! out=$(adb install -r "$d/app-debug.apk" 2>&1); then
   tar -tf "$bak" | grep config.json >/dev/null || { echo "สำรองไม่สำเร็จ ไม่ลบแอพ"; exit 1; }
   echo "สำรองไว้ที่ $bak"
   adb uninstall $PKG
-  adb install "$d/app-debug.apk"
+  adb install "$apk"
   adb shell am start -n $PKG/.MainActivity
   sleep 8
   adb shell am force-stop $PKG

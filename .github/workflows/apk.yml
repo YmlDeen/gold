@@ -25,7 +25,8 @@ jobs:
         run: |
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/gold.p12"
           KS_FILE="$RUNNER_TEMP/gold.p12" gradle -p android assembleDebug
+          mv android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/gold-1.${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
         with:
           name: gold-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/gold-*.apk
