@@ -10,12 +10,16 @@ function zones(){
  [[P,"Pivot"],[2*P-y.low,"R1"],[2*P-y.high,"S1"],[P+y.high-y.low,"R2"],[P-y.high+y.low,"S2"]].forEach(x=>add(x[0]+offset,x[1]));
  const r=Math.floor(now/50)*50;[r-50,r,r+50,r+100].forEach(p=>add(p,"เลขกลม"));
  mine.split("\n").forEach(l=>{const m=l.trim().match(/^([\d.]+)\s*(.*)$/);if(m&&+m[1])add(+m[1],m[2]||"แนวของคุณ")});
+ const bars=kc.getDataList().slice(-400),step=bars.length>30?Math.max(2,.5*atrOf(bars,bars.length-1)):4;
+ if(bars.length>30)structure(bars,1.5).swings.forEach(w=>add(w.p,"สวิง"));
  a.sort((x,z)=>x.p-z.p);
  const g=[];a.forEach(l=>{const z=g[g.length-1];
-  if(z&&l.p-z.lo<=4){z.hi=l.p;if(!z.n.includes(l.n))z.n.push(l.n)}else g.push({lo:l.p,hi:l.p,n:[l.n]})});
+  const hit=l.n==="สวิง"?1:0;if(z&&l.p-z.lo<=step){z.hi=l.p;z.t+=hit;if(!z.n.includes(l.n))z.n.push(l.n)}else g.push({lo:l.p,hi:l.p,t:hit,n:[l.n]})});
+ g.forEach(z=>z.score=Math.min(z.t,4)+z.n.reduce((v,m)=>v+(m==="สวิง"?0:m==="เลขกลม"?.5:m==="Pivot"||/^[RS]\d$/.test(m)?1:2),0));
  groups=g;
- found=[...g.filter(z=>z.lo>now).slice(0,2).map(z=>({side:"sell",price:z.lo,z})).reverse(),
-        ...g.filter(z=>z.hi<now).slice(-2).map(z=>({side:"buy",price:z.hi,z})).reverse()];
+ const strong=g.filter(z=>z.score>=2);
+ found=[...strong.filter(z=>z.lo>now).slice(0,2).map(z=>({side:"sell",price:z.lo,z})).reverse(),
+        ...strong.filter(z=>z.hi<now).slice(-2).map(z=>({side:"buy",price:z.hi,z})).reverse()];
  g.filter(z=>z.lo<=now&&now<=z.hi).forEach(z=>found.unshift({side:"buy",price:now,z,inside:true},{side:"sell",price:now,z,inside:true}));
  kc.removeOverlay({groupId:"zone"});
  if(!showZone)return;
@@ -177,9 +181,9 @@ async function initChart(){
  if(!window.klinecharts){say("โหลดกราฟไม่ได้ เช็กอินเทอร์เน็ตแล้วรีเฟรช");return}
  registerRuler();registerExtra();registerZone();
  kc=klinecharts.init("chart");kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
- const keys=["struct","smc","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess"];
- let S={log:0,struct:0,smc:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null;
- try{const v=JSON.parse(localStorage.gold_show);Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]})}catch(e){}
+ const keys=["struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess","kz","sweep"];
+ let S={kz:0,sweep:0,log:0,struct:0,ob:0,fvg:0,brk:0,liq:0,pdz:0,ote:0,sbul:0,nyo:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null;
+ try{const v=JSON.parse(localStorage.gold_show);Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]});if(v.smc)S.ob=S.fvg=1}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  const line=c=>({color:c,size:1,style:"solid",smooth:false,dashedValue:[2,2]});
  let items=[],ids=[],undo=[],redo=[],sel=-1,pending=null,loaded=false,stash=null;
@@ -362,6 +366,93 @@ async function initChart(){
     if(hr>=a&&hr<b){if(s===null)s=i;e=i}else flush()}
    flush()});
   ctx.restore();return true}});
+ klinecharts.registerIndicator({name:"KZ",shortName:"KZ",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,visibleRange,bounding,barSpace,xAxis})=>{
+  if(d.length<2||gap(d)>36e5)return true;
+  ctx.save();ctx.font="10px sans-serif";ctx.textBaseline="middle";ctx.textAlign="left";
+  const from=Math.max(0,visibleRange.from),to=Math.min(d.length,visibleRange.to),half=barSpace.bar/2;
+  [[20,24,"242,193,78","Asia KZ"],[2,5,"66,165,245","London KZ"],[7,10,"255,112,88","NY KZ"],[10,12,"170,176,190","LDN Close"]].forEach(([a,b,rgb,name])=>{
+   let from0=null,e=0;
+   const flush=()=>{if(from0===null)return;const x=xAxis.convertToPixel(from0)-half,w=xAxis.convertToPixel(e)+half-x;
+    ctx.fillStyle="rgba("+rgb+",.07)";ctx.fillRect(x,0,w,bounding.height);ctx.fillStyle="rgb("+rgb+")";
+    if(w>ctx.measureText(name).width+4)ctx.fillText(name,x+2,bounding.height-58);from0=null};
+   for(let i=from;i<to;i++){const t=d[i].timestamp,hr=Math.floor((t+off(t,"America/New_York"))/36e5)%24;
+    if(hr>=a&&hr<b){if(from0===null)from0=i;e=i}else flush()}
+   flush()});
+  ctx.restore();return true}});
+ klinecharts.registerIndicator({name:"SWEEP",shortName:"Sweep",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,xAxis,yAxis})=>{
+  if(d.length<20)return true;
+  ctx.save();ctx.font="10px sans-serif";ctx.textBaseline="middle";ctx.textAlign="center";ctx.setLineDash([2,3]);
+  findSweeps(d).slice(-6).forEach(m=>{
+   const y=yAxis.convertToPixel(m.p),x=xAxis.convertToPixel(m.to);
+   ctx.strokeStyle=ctx.fillStyle=m.up?"rgb(249,70,110)":"rgb(45,192,142)";
+   ctx.beginPath();ctx.moveTo(xAxis.convertToPixel(m.from),y);ctx.lineTo(x,y);ctx.stroke();
+   ctx.fillText("✕ Sweep",x,yAxis.convertToPixel(m.tip)+(m.up?-9:10))});
+  ctx.restore();return true}});
+ const ind=(name,paint)=>klinecharts.registerIndicator({name,shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,bounding,xAxis,yAxis})=>{
+  if(d.length<20)return true;
+  ctx.save();ctx.font="10px sans-serif";ctx.textBaseline="middle";ctx.textAlign="right";ctx.lineWidth=1;
+  paint(ctx,d,i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width,bounding.height);
+  ctx.restore();return true}});
+ const seg=(ctx,x1,x2,y,c,text,dash)=>{ctx.strokeStyle=ctx.fillStyle=c;ctx.setLineDash(dash||[4,3]);ctx.beginPath();ctx.moveTo(Math.max(0,x1),y);ctx.lineTo(x2,y);ctx.stroke();if(text)ctx.fillText(text,x2-2,y-7)};
+ [["OB","ob","0,160,255","255,160,0",4],["FVG","fvg","45,192,142","249,70,110",90],["BRK","brk","201,167,255","201,167,255",176]].forEach(([name,key,up,dn,pad])=>ind(name,(ctx,d,x,y,w)=>{
+  blocks(d)[key].forEach(z=>{const c=z.side>0?up:dn,left=Math.max(0,x(z.i)),top=y(z.top),h=Math.max(2,y(z.bottom)-top);
+   ctx.fillStyle="rgba("+c+","+(z.hit?.08:.18)+")";ctx.fillRect(left,top,w-left,h);
+   ctx.strokeStyle="rgba("+c+",.8)";ctx.setLineDash(z.hit?[4,3]:[]);ctx.strokeRect(left,top,w-left,h);
+   ctx.fillStyle="rgb("+c+")";ctx.fillText((z.side>0?"▲ ":"▼ ")+name+(z.hit?" แตะแล้ว":""),w-pad,top+h/2)})}));
+ ind("LIQ",(ctx,d,x,y,w)=>{
+  /* eq-v2 */
+  const sw=structure(d,1).swings,n=d.length-1,found=[];
+  sw.forEach((m,k)=>{
+   const tol=.35*atrOf(d,m.i);
+   const prev=sw.slice(0,k).filter(q=>q.up===m.up&&m.i-q.i<=60).reverse().find(q=>Math.abs(q.p-m.p)<=tol);
+   if(!prev)return;
+   const p=m.up?Math.max(m.p,prev.p):Math.min(m.p,prev.p),past=b=>m.up?b.high>p:b.low<p;
+   if(d.slice(prev.i+1,m.i).some(past))return;
+   let end=m.i+1;while(end<n&&!past(d[end]))end++;
+   found.push({from:prev.i,mid:m.i,end,p,up:m.up,taken:end<n});
+  });
+  const used=[];
+  [true,false].flatMap(up=>{const l=found.filter(z=>z.up===up);return l.filter(z=>!z.taken).slice(-3).concat(l.filter(z=>z.taken).slice(-1))}).forEach(z=>{
+   const c=z.up?"249,70,110":"45,192,142",py=y(z.p),x2=z.taken?x(z.end):w;
+   if(x2<0||x(z.from)>w)return;
+   ctx.strokeStyle=ctx.fillStyle="rgba("+c+","+(z.taken?.45:1)+")";ctx.lineWidth=z.taken?1:1.5;ctx.setLineDash(z.taken?[2,3]:[]);
+   ctx.beginPath();ctx.moveTo(Math.max(0,x(z.from)),py);ctx.lineTo(x2,py);ctx.stroke();
+   [z.from,z.mid].forEach(k=>{ctx.beginPath();ctx.arc(x(k),py,2.5,0,7);ctx.fill()});
+   let ty=py+(z.up?-8:9);while(used.some(u=>Math.abs(u-ty)<11))ty+=z.up?-11:11;used.push(ty);
+   ctx.fillText((z.up?"EQH ":"EQL ")+z.p.toFixed(1)+(z.taken?" กวาดแล้ว":" $$$"),Math.min(x2,w)-4,ty);
+  });
+ });
+ ind("PD",(ctx,d,x,y,w)=>{
+  const rev=[...structure(d,2).swings].reverse(),hi=rev.find(m=>m.up),lo=rev.find(m=>!m.up);
+  if(!hi||!lo)return;
+  const left=Math.max(0,x(Math.min(hi.i,lo.i))),top=y(hi.p),mid=y((hi.p+lo.p)/2),bot=y(lo.p);
+  ctx.fillStyle="rgba(249,70,110,.07)";ctx.fillRect(left,top,w-left,mid-top);
+  ctx.fillStyle="rgba(45,192,142,.07)";ctx.fillRect(left,mid,w-left,bot-mid);
+  ctx.textAlign="left";ctx.fillStyle="rgb(249,70,110)";ctx.fillText("Premium",left+4,top+8);
+  ctx.fillStyle="rgb(45,192,142)";ctx.fillText("Discount",left+4,bot-8);
+  ctx.textAlign="right";seg(ctx,left,w,mid,"rgb(170,176,190)","EQ "+((hi.p+lo.p)/2).toFixed(1));
+ });
+ ind("OTE",(ctx,d,x,y,w)=>{
+  const r=structure(d,2),n=d.length-1,g=r.guard,t=r.trend;
+  if(!t||!g)return;
+  let m=g.i;for(let k=g.i;k<n;k++)if(t>0?d[k].high>d[m].high:d[k].low<d[m].low)m=k;
+  const end=t>0?d[m].high:d[m].low,at=f=>end-(end-g.p)*f,left=Math.max(0,x(g.i));
+  ctx.fillStyle="rgba(242,193,78,.12)";ctx.fillRect(left,Math.min(y(at(.62)),y(at(.79))),w-left,Math.abs(y(at(.79))-y(at(.62))));
+  [.62,.705,.79].forEach(f=>seg(ctx,left,w,y(at(f)),"rgb(242,193,78)","OTE "+(f*100)+"% "+at(f).toFixed(1)));
+ });
+ const hour=t=>Math.floor((t+off(t,"America/New_York"))/36e5)%24;
+ ind("SB",(ctx,d,x,y,w,height)=>{
+  if(gap(d)>36e5)return;
+  d.forEach((b,i)=>{const hr=hour(b.timestamp),px=x(i);
+   if((hr!==3&&hr!==10&&hr!==14)||px<0||px>w)return;
+   const step=x(i+1)-px;ctx.fillStyle="rgba(201,167,255,.14)";ctx.fillRect(px-step/2,0,step,height);
+   if(!i||hour(d[i-1].timestamp)!==hr){ctx.textAlign="left";ctx.fillStyle="rgb(201,167,255)";ctx.fillText("SB",px,height-72)}});
+ });
+ ind("NYO",(ctx,d,x,y,w)=>{
+  if(gap(d)>36e5)return;
+  const open=[];d.forEach((b,i)=>{if(hour(b.timestamp)===0&&(!i||hour(d[i-1].timestamp)!==0))open.push(i)});
+  open.slice(-3).forEach((i,k,a)=>seg(ctx,x(i),k<a.length-1?x(a[k+1]):w,y(d[i].open),"rgb(170,176,190)","NY Open "+d[i].open.toFixed(1)));
+ });
  const apply=()=>{
   kc.removeIndicator("candle_pane","MA");
   const n=[],c=[];
@@ -371,7 +462,7 @@ async function initChart(){
   if(S.rsi&&!pane)pane=kc.createIndicator({name:"RSI",calcParams:[14]},false,{height:90});
   if(!S.rsi&&pane){kc.removeIndicator(pane,"RSI");pane=null}
   kc.removeIndicator("candle_pane","EMA");
-  [["struct","STRUCT"],["smc","SMC"],["sd","SD"],["pat","PAT"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
+  [["struct","STRUCT"],["ob","OB"],["fvg","FVG"],["brk","BRK"],["liq","LIQ"],["pdz","PD"],["ote","OTE"],["sbul","SB"],["nyo","NYO"],["sd","SD"],["pat","PAT"],["kz","KZ"],["sweep","SWEEP"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
   if(S.ema)kc.createIndicator({name:"EMA",calcParams:[9,21],styles:{lines:[line("deepskyblue"),line("gold")]}},true,{id:"candle_pane"});
   if(S.macd&&!pane2)pane2=kc.createIndicator({name:"MACD",calcParams:[12,26,9]},false,{height:90});
   if(!S.macd&&pane2){kc.removeIndicator(pane2,"MACD");pane2=null}
@@ -434,7 +525,7 @@ async function initChart(){
    try{localStorage.gold_prev=JSON.stringify(prev)}catch(e){}
    if(showZone)$("zone").click();
   }else{
-   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["ema","macd","struct","smc"].includes(k)?0:1));
+   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["ema","macd","struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","kz","sweep"].includes(k)?0:1));
    if(!prev||prev.zone)$("zone").click();
   }
   apply();
@@ -596,31 +687,98 @@ function sdAll(d){
 function sdPick(all,t){return [1,-1].flatMap(s=>all.filter(z=>z.side===s&&z.known<t&&z.dead>=t).slice(-2))}
 function sdZones(d){return sdPick(sdAll(d),d.length-1)}
 function patterns(d,zones){
- const n=d.length-1,out=[],last={"1":-9,"-1":-9};
- for(let i=8;i<n;i++){
-  const c=d[i],p=d[i-1],q=d[i-2],a=atrOf(d,i),r=c.high-c.low,b=Math.abs(c.close-c.open);
-  if(r<.6*a)continue;
-  const up=c.high-Math.max(c.open,c.close),dn=Math.min(c.open,c.close)-c.low,prior=d.slice(i-8,i);
+ const n=d.length-1,out=[],body=k=>Math.abs(k.close-k.open);
+ for(let i=10;i<n;i++){
+  const c=d[i],p=d[i-1],q=d[i-2],a=atrOf(d,i),r=c.high-c.low,b=body(c),pb=body(p),qb=body(q);
+  if(!a||r<.6*a)continue;
+  const up=c.high-Math.max(c.open,c.close),dn=Math.min(c.open,c.close)-c.low,prior=d.slice(i-10,i-1);
+  let best=null;
   for(const side of [1,-1]){
-   const ext=side>0?Math.min(c.low,p.low)<=Math.min(...prior.map(k=>k.low)):Math.max(c.high,p.high)>=Math.max(...prior.map(k=>k.high));
-   const inZone=sdPick(zones,i+1).some(z=>z.side===side&&z.i+3<i&&c.low<=z.top&&c.high>=z.bottom);
-   if(!ext&&!inZone)continue;
-   const green=side*(c.close-c.open)>0,pb=Math.abs(p.close-p.open),qb=Math.abs(q.close-q.open);
-   let name="";
-   if(side*(q.close-q.open)<0&&qb>.5*a&&pb<.4*qb&&green&&side*(c.close-(q.open+q.close)/2)>0)name=side>0?"Morning Star":"Evening Star";
-   else if(green&&side*(p.close-p.open)<0&&b>pb&&side*(c.close-p.open)>=0&&side*(p.close-c.open)>=-.1*a)name=side>0?"Bull Engulfing":"Bear Engulfing";
-   else if((side>0?dn:up)>=.55*r&&(side>0?up:dn)<=.25*r)name=side>0?"Hammer":"Shooting Star";
-   else if(b<=.1*r)name="Doji";
-   if(!name||i-last[side]<4)continue;
-   if(i<n-1){if(!(side>0?d[i+1].close>c.high:d[i+1].close<c.low))continue}else name+=" ?";
-   last[side]=i;out.push({i,side,name,p:side>0?c.low:c.high});
+   const g=k=>side*(k.close-k.open)>0,low=k=>side>0?k.low:-k.high;
+   const ext=Math.min(low(c),low(p))<=Math.min(...prior.map(low));
+   const trend=side*(prior[0].close-p.close)>a;
+   const zone=sdPick(zones,i+1).some(z=>z.side===side&&z.i+3<i&&c.low<=z.top&&c.high>=z.bottom);
+   let name="",w=0;
+   if(g(c)&&g(p)&&g(q)&&Math.min(b,pb,qb)>.5*a&&side*(c.close-p.close)>0&&side*(p.close-q.close)>0){name=side>0?"3 Soldiers":"3 Crows";w=2}
+   else if(g(c)&&!g(q)&&qb>.5*a&&pb<.4*qb&&side*(c.close-(q.open+q.close)/2)>0){name=side>0?"Morning Star":"Evening Star";w=3}
+   else if(g(c)&&!g(p)&&b>pb&&side*(c.close-p.open)>=0&&side*(p.close-c.open)>=-.1*a){name=side>0?"Bull Engulfing":"Bear Engulfing";w=2}
+   else if((side>0?dn:up)>=.6*r&&(side>0?up:dn)<=.2*r){name=side>0?"Hammer":"Shooting Star";w=2}
+   else if(g(c)&&!g(p)&&pb>.6*a&&side*(c.close-(p.open+p.close)/2)>0){name=side>0?"Piercing":"Dark Cloud";w=1}
+   else if(ext&&Math.abs(low(c)-low(p))<=.1*a&&g(c)&&!g(p)){name=side>0?"Tweezer Bottom":"Tweezer Top";w=1}
+   if(!name||(!ext&&!zone)||(!trend&&!zone&&w<3))continue;
+   const next=i<n-1?d[i+1]:null,ok=next&&side*(next.close-(side>0?c.high:c.low))>0;
+   const score=w+(ext?1:0)+(trend?1:0)+(zone?2:0)+(ok?1:0)+(r>1.3*a?1:0);
+   if(score<4||(next&&!ok&&score<6))continue;
+   if(!best||score>best.score)best={i,side,score,name:name+(next?"":" ?"),p:side>0?c.low:c.high};
   }
+  if(!best)continue;
+  const last=out[out.length-1];
+  if(last&&i-last.i<4){if(best.score>last.score)out[out.length-1]=best}else out.push(best);
  }
  return out;
 }
+function structure(d,mult){
+ const n=d.length-1,swings=[],breaks=[];
+ let dir=1,h=0,l=0,hi=null,lo=null,trend=0,guard=null;
+ const push=(i,up,known)=>{
+  const p=up?d[i].high:d[i].low,prev=up?hi:lo,near=prev&&Math.abs(p-prev.p)<=.2*atrOf(d,i);
+  const s={i,p,up,known,text:!prev?"":near?(up?"EQH":"EQL"):up?(p>prev.p?"HH":"LH"):(p>prev.p?"HL":"LL")};
+  swings.push(s);if(up)hi=s;else lo=s;
+ };
+ const extreme=(from,to,side)=>{let m=from;for(let k=from;k<=to;k++)if(side>0?d[k].low<d[m].low:d[k].high>d[m].high)m=k;return{i:m,p:side>0?d[m].low:d[m].high}};
+ const broke=(s,j,side,name)=>{breaks.push({from:s.i,to:j,p:s.p,side,name});trend=side;guard=extreme(s.i,j,side)};
+ for(let j=1;j<n;j++){
+  const k=d[j],c=k.close;
+  if(trend&&guard&&trend*(c-guard.p)<0){broke(guard,j,-trend,"CHoCH");if(hi&&c>hi.p)hi.done=1;if(lo&&c<lo.p)lo.done=1}
+  else{
+   if(trend>=0&&hi&&!hi.done&&c>hi.p){hi.done=1;broke(hi,j,1,"BOS")}
+   if(trend<=0&&lo&&!lo.done&&c<lo.p){lo.done=1;broke(lo,j,-1,"BOS")}
+  }
+  const need=mult*atrOf(d,j);
+  if(dir>0){if(k.high>=d[h].high)h=j;else if(d[h].high-k.low>=need){push(h,true,j);dir=-1;l=j}}
+  else{if(k.low<=d[l].low)l=j;else if(k.high-d[l].low>=need){push(l,false,j);dir=1;h=j}}
+ }
+ return{swings,breaks,trend,guard};
+}
+function blocks(d){
+ const n=d.length-1,r=structure(d,2),ob=[],brk=[],fvg=[];
+ r.breaks.forEach(b=>{
+  let m=b.from;for(let k=b.from;k<=b.to;k++)if(b.side>0?d[k].low<d[m].low:d[k].high>d[m].high)m=k;
+  for(let k=m;k>=Math.max(0,m-5);k--){const c=d[k];if(b.side*(c.close-c.open)>=0)continue;
+   let z={i:k,side:b.side,top:c.high,bottom:c.low},flip=false,dead=false;
+   for(let j=b.to+1;j<n&&!dead;j++){const q=d[j],lost=z.side>0?q.close<z.bottom:q.close>z.top;
+    if(lost){if(flip)dead=true;else{flip=true;z={i:j,side:-z.side,top:z.top,bottom:z.bottom}}}
+    else if(z.side>0?q.low<=z.top:q.high>=z.bottom)z.hit=true}
+   if(!dead)(flip?brk:ob).push(z);
+   break}
+ });
+ for(let j=2;j<n;j++){
+  const a=d[j-2],c=d[j],min=.25*atrOf(d,j);
+  const side=c.low-a.high>min?1:a.low-c.high>min?-1:0;
+  if(!side)continue;
+  const z={i:j-2,side,top:side>0?c.low:a.low,bottom:side>0?a.high:c.high};
+  for(let k=j+1;k<n&&z.top>z.bottom;k++){
+   if(side>0&&d[k].low<z.top){z.top=d[k].low;z.hit=true}
+   if(side<0&&d[k].high>z.bottom){z.bottom=d[k].high;z.hit=true}}
+  if(z.top>z.bottom)fvg.push(z);
+ }
+ const now=d[n].close,dist=z=>Math.abs((z.top+z.bottom)/2-now);
+ const near=l=>[1,-1].flatMap(v=>l.filter(z=>z.side===v).sort((x,y)=>dist(x)-dist(y)).slice(0,2));
+ return{ob:near(ob),brk:near(brk),fvg:near(fvg)};
+}
+function findSweeps(d){
+ const n=d.length-1,out=[];
+ structure(d,2).swings.forEach(w=>{
+  for(let k=w.known+1;k<n;k++){const b=d[k],over=w.up?b.high>w.p:b.low<w.p;
+   if(!over)continue;
+   if(w.up?b.close<w.p:b.close>w.p)out.push({from:w.i,to:k,p:w.p,up:w.up,tip:w.up?b.high:b.low});
+   break}
+ });
+ return out.sort((a,b)=>a.to-b.to);
+}
 function registerExtra(){
  const memo=fn=>{let k,v;return d=>{const b=d[d.length-1],n=[d.length,d[0].timestamp,d[0].close,b.timestamp,b.high,b.low,b.close].join();if(n!==k){k=n;v=fn(d)}return v}};
- const cAnalyze=memo(analyze),cSd=memo(sdZones),cPat=memo(d=>patterns(d,sdAll(d)));
+ const cAnalyze=memo(analyze),cSd=memo(sdZones),cPat=memo(d=>patterns(d,sdAll(d))),cStr=memo(d=>structure(d,2));
  const UP="rgb(45,192,142)",DOWN="rgb(249,40,85)";
  const used=[],put=(ctx,t,x,y,dir)=>{const w=ctx.measureText(t).width;for(let k=0;k<5&&used.some(u=>Math.abs(u.x-x)<(u.w+w)/2+2&&Math.abs(u.y-y)<12);k++)y+=12*dir;used.push({x,y,w});ctx.fillText(t,x,y)};
  const painter=paint=>({ctx,kLineDataList:d,xAxis,yAxis,bounding})=>{
@@ -630,29 +788,52 @@ function registerExtra(){
   ctx.restore();return true
  };
  const add=(name,paint)=>klinecharts.registerIndicator({name,shortName:name,figures:[],calc:d=>d.map(()=>({})),draw:painter(paint)});
- add("STRUCT",(ctx,r,x,y)=>{
-  r.marks.forEach(m=>{ctx.fillStyle=m.up?DOWN:UP;put(ctx,m.text,x(m.i),y(m.p)+(m.up?-6:14),m.up?-1:1)});
-  ctx.setLineDash([4,3]);
-  r.breaks.slice(-6).forEach(b=>{const c=b.side>0?UP:DOWN;ctx.strokeStyle=ctx.fillStyle=c;
+ add("STRUCT",(ctx,a,x,y,width,d)=>{
+  ctx.textBaseline="alphabetic";
+  const r=cStr(d),col=side=>side>0?UP:DOWN;
+  ctx.strokeStyle="rgba(170,176,190,.55)";ctx.beginPath();
+  r.swings.forEach((m,k)=>k?ctx.lineTo(x(m.i),y(m.p)):ctx.moveTo(x(m.i),y(m.p)));ctx.stroke();
+  r.swings.forEach(m=>{ctx.fillStyle=m.up?DOWN:UP;put(ctx,m.text,x(m.i),y(m.p)+(m.up?-7:15),m.up?-1:1)});
+  r.breaks.slice(-4).forEach(b=>{ctx.strokeStyle=ctx.fillStyle=col(b.side);ctx.setLineDash(b.name==="BOS"?[4,3]:[]);ctx.lineWidth=b.name==="BOS"?1:2;
    ctx.beginPath();ctx.moveTo(x(b.from),y(b.p));ctx.lineTo(x(b.to),y(b.p));ctx.stroke();
-   put(ctx,b.name,(x(b.from)+x(b.to))/2,y(b.p)+(b.side>0?-4:12),b.side>0?-1:1)});
+   put(ctx,b.name,(x(b.from)+x(b.to))/2,y(b.p)+(b.side>0?-5:13),b.side>0?-1:1)});
+  if(!r.trend||!r.guard)return;
+  const gy=y(r.guard.p);ctx.setLineDash([2,3]);ctx.lineWidth=1.5;ctx.strokeStyle=ctx.fillStyle=col(-r.trend);
+  ctx.beginPath();ctx.moveTo(Math.max(0,x(r.guard.i)),gy);ctx.lineTo(width,gy);ctx.stroke();ctx.textAlign="right";
+  ctx.fillText((r.trend>0?"ขาขึ้น · เปลี่ยนเมื่อปิดใต้ ":"ขาลง · เปลี่ยนเมื่อปิดเหนือ ")+r.guard.p.toFixed(2),width-4,gy+(r.trend>0?14:-6));
  });
- add("SMC",(ctx,r,x,y,width)=>{
-  const used=[];
-  const box=(z,fill,label)=>{const left=x(z.i),top=y(z.top),h=Math.max(1,y(z.bottom)-top);
-   ctx.fillStyle=fill;ctx.fillRect(left,top,width-left,h);ctx.fillStyle="white";ctx.textAlign="right";let lx=width-4;const ty=top+h/2+4;while(used.some(u=>u[0]===lx&&Math.abs(u[1]-ty)<12))lx-=32;used.push([lx,ty]);ctx.fillText(label,lx,ty)};
-  r.fvgs.forEach(z=>box(z,z.side>0?"rgba(45,192,142,.14)":"rgba(249,40,85,.14)","FVG"));
-  r.obs.forEach(z=>box(z,z.side>0?"rgba(0,160,255,.14)":"rgba(255,160,0,.14)","OB"));
- });
- add("SD",(ctx,r,x,y,width,d)=>{
-  cSd(d).forEach(z=>{const c=z.side>0?"45,192,142":"249,40,85",left=x(z.i),top=y(z.top),h=Math.max(1,y(z.bottom)-top);
-   ctx.fillStyle="rgba("+c+",.12)";ctx.fillRect(left,top,width-left,h);
-   ctx.strokeStyle="rgba("+c+",.7)";ctx.strokeRect(left,top,width-left,h);
-   ctx.fillStyle="rgb("+c+")";ctx.textAlign="left";ctx.fillText(z.side>0?"Demand":"Supply",Math.max(left,4)+3,top+12)});
+ add("SD",(ctx,a,x,y,width,d)=>{
+  const n=d.length-1,list=[];
+  sdAll(d).filter(z=>z.known<n&&z.dead>=n).forEach(z=>{
+   const next=d.slice(z.i+1,z.i+7).map(b=>b.close),power=z.side*((z.side>0?Math.max(...next):Math.min(...next))-(z.side>0?z.bottom:z.top))/atrOf(d,z.i);
+   const m=list.find(o=>o.side===z.side&&z.bottom<=o.top&&z.top>=o.bottom);
+   if(m){m.top=Math.max(m.top,z.top);m.bottom=Math.min(m.bottom,z.bottom);m.power=Math.max(m.power,power);m.i=Math.min(m.i,z.i);m.known=Math.max(m.known,z.known)}
+   else list.push({...z,power})});
+  list.forEach(z=>{let inside=true;z.tests=0;
+   for(let k=z.known+1;k<=n;k++){const now=d[k].low<=z.top&&d[k].high>=z.bottom;if(now&&!inside)z.tests++;inside=now}});
+  const price=d[n].close,dist=z=>Math.abs((z.top+z.bottom)/2-price),used=[];
+  ctx.font="10px sans-serif";ctx.textBaseline="middle";ctx.textAlign="right";ctx.lineWidth=1;
+  [1,-1].flatMap(v=>list.filter(z=>z.side===v).sort((p,q)=>dist(p)-dist(q)).slice(0,2)).forEach(z=>{
+   const c=z.side>0?"45,192,142":"249,70,110",left=Math.max(0,x(z.i)),top=y(z.top),h=Math.max(3,y(z.bottom)-top);
+   ctx.fillStyle="rgba("+c+","+(z.tests?.09:.2)+")";ctx.fillRect(left,top,width-left,h);
+   ctx.fillStyle="rgb("+c+")";ctx.fillRect(left,z.side>0?top:top+h-2,width-left,2);
+   let ty=top+h/2;while(used.some(u=>Math.abs(u-ty)<13))ty+=13;used.push(ty);
+   const stars="★".repeat(z.power>=4?3:z.power>=3?2:1);
+   ctx.fillText((z.side>0?"Demand ":"Supply ")+stars+(z.tests?" · ทดสอบ "+z.tests:" · สด")+"  "+z.bottom.toFixed(1)+"–"+z.top.toFixed(1),width-4,ty)});
  });
  add("PAT",(ctx,r,x,y,width,d)=>{
-  cPat(d).forEach(m=>{ctx.fillStyle=m.side>0?"rgb(45,192,142)":"rgb(249,40,85)";
-   put(ctx,m.name,x(m.i),y(m.p)+(m.side>0?18:-10),m.side>0?1:-1)});
+  const taken=[];ctx.font="10px sans-serif";ctx.textBaseline="middle";
+  cPat(d).filter(m=>{const px=x(m.i);return px>0&&px<width}).sort((a,b)=>b.score-a.score||b.i-a.i).forEach(m=>{
+   if(taken.length>=8)return;
+   const text=m.name+(m.score>=7?" ★★★":m.score>=6?" ★★":" ★"),w=ctx.measureText(text).width+10;
+   const px=x(m.i),tip=y(m.p)+m.side*4,cx=Math.min(Math.max(px,w/2+2),width-w/2-2),cy=tip+m.side*20;
+   if(taken.some(t=>Math.abs(t.x-cx)<(t.w+w)/2+4&&Math.abs(t.y-cy)<20))return;
+   taken.push({x:cx,y:cy,w});
+   const c=m.side>0?"rgb(45,192,142)":"rgb(249,40,85)";
+   ctx.strokeStyle=ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(px,tip);ctx.lineTo(cx,cy-m.side*8);ctx.stroke();
+   ctx.beginPath();ctx.arc(px,tip,2.5,0,7);ctx.fill();
+   ctx.fillStyle="rgba(17,19,26,.85)";ctx.fillRect(cx-w/2,cy-8,w,16);ctx.strokeRect(cx-w/2,cy-8,w,16);ctx.fillStyle=c;ctx.fillText(text,cx,cy);
+  });
  });
  const fibDraw=(x,width,yAxis,base,range,levels,tag)=>levels.flatMap(r=>{
   const v=base+range*r,y=yAxis.convertToPixel(v);
@@ -2530,4 +2711,33 @@ const push=()=>{const s=JSON.stringify(alerts)+offset;if(s!==sent){sent=s;GoldAp
 window.goldFired=list=>{alerts=alerts.filter(a=>!list.includes(a.p));saveAlerts();push()};
 document.addEventListener("click",()=>setTimeout(push,100),true);
 setInterval(push,2000);
+})();
+
+;/* srz-v1 */(()=>{
+if(!kc)return;
+klinecharts.registerIndicator({name:"SRZ",shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,bounding,yAxis})=>{
+ if(!showZone||window.gReplay)return true;
+ ctx.save();ctx.font="11px sans-serif";ctx.textAlign="left";ctx.textBaseline="alphabetic";
+ found.filter(l=>!l.inside||l.side==="buy").forEach(l=>{
+  const z=l.z,top=yAxis.convertToPixel(z.hi),h=Math.max(6,yAxis.convertToPixel(z.lo)-top),c=l.side==="buy"?"45,192,142":"249,70,110";
+  ctx.fillStyle="rgba("+c+","+Math.min(.1+z.score*.03,.3)+")";ctx.fillRect(0,top+(yAxis.convertToPixel(z.lo)-top-h)/2,bounding.width,h);
+  ctx.fillStyle="rgb("+c+")";ctx.fillText("★".repeat(z.score>=6?3:z.score>=4?2:1)+(z.t?" สวิง "+z.t:" "+z.n[0]),6,top-3);
+ });
+ ctx.restore();return true}});
+kc.createIndicator("SRZ",true,{id:"candle_pane"});
+})();
+
+;/* ui-scan2 */(()=>{
+const css=document.createElement("style");
+css.textContent=`
+[data-page=scan] h3{margin:10px 2px 4px!important;font-size:12px;color:#f2c14e}
+[data-page=scan] .seg{gap:6px!important;margin:0!important}
+[data-page=scan] .seg button{height:44px!important;min-height:44px!important;padding:0 4px!important;font-size:13px!important;line-height:1.2;border-radius:10px!important;overflow:hidden}
+#clrall{width:100%;min-height:44px;margin:12px 0 0;border-radius:10px;font-size:13px}
+`;
+document.head.append(css);
+const p=document.querySelector("[data-page=scan]"),b=document.createElement("button");
+b.id="clrall";b.textContent="ปิด indicator ทั้งหมด";
+b.onclick=()=>p.querySelectorAll(".seg button.on").forEach(x=>{if(x.id!=="line"&&x.id!=="log")x.click()});
+p.append(b);
 })();
