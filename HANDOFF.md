@@ -48,3 +48,4 @@ LESSONS
 - node --check is not enough, call indicator draw too (smoke.js does)
 - Test on localhost:8000 with fresh localStorage too
 - New names in appended blocks of app.js must not clash with existing ones
+- Do not use gsave while untracked files exist
