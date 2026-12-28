@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 PKG=com.ymldeen.gold
 
+python check.py
+
 if ! adb get-state >/dev/null 2>&1; then
   read -rp "เปิดแก้ไขข้อบกพร่องผ่าน Wi-Fi แล้วใส่พอร์ตหน้าหลัก: " port
   adb connect 127.0.0.1:$port
@@ -14,13 +16,15 @@ git add -u
 git add static android .github release.sh
 git diff --cached --quiet || git commit -m "${1:-update}"
 git push
+old=$(gh run list --workflow apk -L 1 --json databaseId -q '.[0].databaseId')
 gh workflow run apk
 
 sha=$(git rev-parse HEAD)
 id=""
 for _ in $(seq 20); do
-  id=$(gh run list --commit "$sha" -L 1 --json databaseId -q '.[0].databaseId')
-  [ -n "$id" ] && break
+  id=$(gh run list --workflow apk --commit "$sha" -L 1 --json databaseId -q '.[0].databaseId')
+  [ -n "$id" ] && [ "$id" != "$old" ] && break
+  id=""
   sleep 3
 done
 [ -n "$id" ] || { echo "ไม่เจอ build"; exit 1; }
