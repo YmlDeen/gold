@@ -5,9 +5,10 @@ APK: GitHub Actions apk, artifact gold-apk (:8765)
 งานต่อไป: ROADMAP.md · ก่อนแก้ UI อ่าน DESIGN.md
 
 ## สถานะ
-- ล่าสุด: 773b947 แก้เส้นใหม่ไม่บันทึก และ full screen ใน APK (ทดสอบผ่าน)
-- ยังไม่ยืนยัน: หน้าวาดส่วนล่าง (ตัวช่วย, แก้ไข)
-- news history: เช็คหลัง 2026-12-28 21:30 (เปิดกราฟ 15m ก่อน)
+- ล่าสุด: APK 1.17 (b34a2a4)
+- เพิ่มแล้ว: แก้ข่าวชนกัน, กรองแท่งตลาดปิด, ตรวจไม้รอราคาย้อนหลัง, DST, R เฉลี่ย, สถิติข่าว, export/import, แตะกราฟปิดเมนู
+- ยืนยันบนเครื่อง: แจ้งเตือนราคา, export, แผงวาดขึ้นครบ
+- ยังไม่ยืนยัน: แตะกราฟปิดเมนู, ปุ่มตัวช่วยและแก้ไข, สถิติข่าว, ไม้รอราคาย้อนหลัง, import
 
 ## Code
 - UI ใหม่เป็น block ต่อท้าย static/app.js (ค้นด้วย marker เช่น wheel-v1, sheet-v2)
@@ -32,8 +33,9 @@ APK: GitHub Actions apk, artifact gold-apk (:8765)
 - เปิดหรือปิด server: gold (สลับกัน)
 - ตรวจ: python check.py
 - บันทึก: git commit -am "ข้อความ" และ git push (ไม่ build)
-- build APK: gh workflow run apk
-- build และลงเครื่อง: ./release.sh "ข้อความ"
+- build แล้วโหลดเอง (ใช้เน็ตมือถือได้): git push && gh workflow run apk แล้วโหลด gold-apk จาก GitHub Actions
+- build และลงเครื่องอัตโนมัติ (ต้องต่อ WiFi): ./release.sh "ข้อความ"
+- commit สะสมหลายงานก่อน build และ build เมื่อสั่งเท่านั้น
 - แพ็กโค้ด: git archive HEAD -o ~/storage/downloads/gold.zip
 
 บทเรียน
