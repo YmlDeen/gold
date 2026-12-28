@@ -235,7 +235,7 @@ async function initChart(){
  "b22833 f57c00 fbc02d 388e3c 056656 0097a7 1848cc 512da8 7b1fa2 c2185b",
  "801922 e65100 f57f17 1b5e20 00332a 006064 0c3299 311b92 4a148c 880e4f"].join(" ").split(" ");
  const css=document.createElement("style");
- css.textContent=".pal{position:fixed;z-index:40;width:max-content;max-width:calc(100vw - 16px);overflow:auto;padding:10px;border-radius:14px;background:rgb(22,26,35);border:1px solid rgb(52,58,74);box-shadow:0 8px 24px rgba(0,0,0,.6)}.pal .g{display:grid;grid-template-columns:repeat(10,24px);gap:5px}.pal button{width:24px;height:24px;min-height:0;padding:0;border-radius:5px;border:1px solid rgb(60,66,82)}.pal .t{display:flex;gap:6px;align-items:center;margin-top:8px}.pal .t button{width:auto;height:32px;padding:0 10px;font-size:12px}.pal .t input{width:44px;height:32px;padding:2px}.pal hr{border:0;border-top:1px solid rgb(60,66,82);margin:8px 0}";
+ css.textContent=".pal{position:fixed;z-index:40;width:max-content;max-width:calc(100vw - 16px);overflow:auto;padding:4px;border-radius:14px;background:rgb(22,26,35);border:1px solid rgb(52,58,74);box-shadow:0 8px 24px rgba(0,0,0,.6)}.pal .g{display:grid;grid-template-columns:repeat(8,minmax(0,44px));gap:0;width:352px;max-width:calc(100vw - 26px)}.pal button{width:100%;height:44px;min-height:0;padding:0;border-radius:9px;border:3px solid rgb(22,26,35);box-shadow:inset 0 0 0 1px rgb(60,66,82)}.pal .t{display:flex;gap:6px;align-items:center;margin-top:8px}.pal .t button{width:auto;height:44px;padding:0 10px;font-size:12px}.pal .t input{width:44px;height:44px;padding:2px}.pal hr{border:0;border-top:1px solid rgb(60,66,82);margin:8px 0}";
  const pal=document.createElement("div");pal.className="pal";pal.hidden=true;document.body.append(css,pal);
  let mine=[],erase=false,palHex="d4af37";
  try{mine=JSON.parse(localStorage.gold_colors)||[]}catch(e){}
@@ -246,7 +246,7 @@ async function initChart(){
  const paint=()=>{
   pal.textContent="";
   const g=tag("div","g"),m=tag("div","g"),t=tag("div","t"),inp=tag("input");
-  base.forEach(c=>sw(g,c));
+  for(let i=0;i<10;i++)for(let j=0;j<8;j++)sw(g,base[j*10+i]);
   mine.forEach(c=>sw(m,c,()=>{if(!erase)return use(c);mine=mine.filter(x=>x!==c);keep();paint()}));
   inp.type="color";inp.value=H+palHex;inp.oninput=()=>palHex=inp.value.slice(1);
   const add=tag("button","","บันทึกสี");add.onclick=()=>{if(!mine.includes(palHex)){mine.push(palHex);keep()}erase=false;paint()};
@@ -2445,7 +2445,7 @@ main>.head .price b{font-size:16px}
 main>.head .price [id=chg]{display:inline!important;flex-basis:auto!important}
 main>.head .price::after{order:2}
 main>.head .price .ohlc{order:1;flex-basis:100%;font-size:11px;color:rgb(170,176,190);white-space:nowrap;font-variant-numeric:tabular-nums}
-main>.head .price .news{order:3;width:auto;max-width:100%;min-height:26px;margin-top:2px;padding:3px 10px;border-radius:13px;background:rgba(35,39,51,.85);color:rgb(154,163,184);font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto}
+main>.head .price .news{order:3;width:auto;max-width:100%;box-sizing:border-box;min-height:44px;margin:-7px 0 -9px;border:solid transparent;border-width:9px 0;background-clip:padding-box;padding:3px 10px;border-radius:13px/22px;background:rgba(35,39,51,.85);color:rgb(154,163,184);font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto}
 .head .nchip{display:none!important}
 [data-page="set"] [id=mode]{width:100%!important;min-height:44px;margin:0 0 8px;background:rgb(28,33,45);border-radius:12px;font-size:14px}
 `;
