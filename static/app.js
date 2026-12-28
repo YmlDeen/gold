@@ -527,7 +527,7 @@ addEventListener("resize",()=>setTimeout(()=>{if(kc)kc.resize()},200));
 $("full").onclick=async()=>{try{
  if(document.fullscreenElement){await document.exitFullscreen();return}
  await document.documentElement.requestFullscreen();await screen.orientation.lock("landscape")
-}catch(e){say("หมุนจอเองได้เลย")}};
+}catch(e){if(location.port!=="8765")say("หมุนจอเองได้เลย")}};
 const label=()=>{
  const f={hour:"2-digit",minute:"2-digit"};if(off){f.day="numeric";f.month="numeric"}
  const at=priceAt?" · "+new Date(priceAt*1000).toLocaleString("th-TH",f):"",shut=closed(new Date());

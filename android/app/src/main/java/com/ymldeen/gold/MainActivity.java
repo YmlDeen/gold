@@ -1,13 +1,19 @@
 package com.ymldeen.gold;
 
 import android.app.Activity;
+import android.content.pm.ActivityInfo;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.*;
+import android.widget.FrameLayout;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 import java.io.*;
 
 public class MainActivity extends Activity {
+    private WebView web;
+    private View full;
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -21,15 +27,39 @@ public class MainActivity extends Activity {
         if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
         Python.getInstance().getModule("boot").callAttr("start", getFilesDir().getAbsolutePath());
 
-        WebView web = new WebView(this);
+        web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new WebViewClient());
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onShowCustomView(View view, CustomViewCallback callback) {
+                full = view;
+                ((FrameLayout) getWindow().getDecorView()).addView(view, new FrameLayout.LayoutParams(-1, -1));
+                view.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                if (full == null) return;
+                ((FrameLayout) getWindow().getDecorView()).removeView(full);
+                full = null;
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            }
+        });
         setContentView(web);
         web.loadUrl("http://127.0.0.1:8765/");
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (full != null) web.evaluateJavascript("document.exitFullscreen()", null);
+        else super.onBackPressed();
     }
 
     private void copy(String path) throws IOException {
