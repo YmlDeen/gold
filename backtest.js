@@ -30,7 +30,7 @@ function test(list,R){
     const got=run(j,z.side,entry,bottom,R);
     if(got!==null)zone.push(got);
     for(let t=0;t<20;t++){
-     const x=14+Math.floor(rnd()*(n-14-HOLD)),e=flip(d[x],z.side).open,r=run(x,z.side,e,e-(entry-bottom),R);
+     const lo=Math.max(14,j-500),hi=Math.min(n-HOLD,j+500),x=lo+Math.floor(rnd()*(hi-lo)),e=flip(d[x],z.side).open,r=run(x,z.side,e,e-(entry-bottom),R);
      if(r!==null)random.push(r);
     }
    }
