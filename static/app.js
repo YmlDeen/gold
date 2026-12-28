@@ -644,33 +644,6 @@ const panel=open=>{if(open)closeSheet();$("panel").hidden=!open;$("menu").classL
 $("close").onclick=()=>panel(false);
 $("levelsbtn").addEventListener("click",()=>panel(false));
 
-function analyze(d){
- const N=3,n=d.length-1,marks=[],breaks=[],obs=[],fvgs=[];
- let hi=null,lo=null,trend=0;
- const swing=(i,key,dir)=>{for(let k=1;k<=N;k++)if(!(dir*(d[i][key]-d[i-k][key])>0&&dir*(d[i][key]-d[i+k][key])>=0))return false;return true};
- const broke=(s,j,side)=>{
-  breaks.push({from:s.i,to:j,p:s.p,side,name:trend===-side?"CHoCH":"BOS"});trend=side;s.done=true;
-  let m=s.i;for(let k=s.i;k<j;k++)if(side>0?d[k].low<d[m].low:d[k].high>d[m].high)m=k;
-  for(let k=m;k>=s.i;k--)if(side*(d[k].close-d[k].open)<0){obs.push({i:k,at:j,top:d[k].high,bottom:d[k].low,side});break}
- };
- for(let j=0;j<n;j++){
-  const i=j-N;
-  if(i>=N){
-   if(swing(i,"high",1)){const p=d[i].high;if(hi)marks.push({i,p,text:p>hi.p?"HH":"LH",up:true});hi={i,p}}
-   if(swing(i,"low",-1)){const p=d[i].low;if(lo)marks.push({i,p,text:p>lo.p?"HL":"LL",up:false});lo={i,p}}
-  }
-  if(hi&&!hi.done&&d[j].close>hi.p)broke(hi,j,1);
-  if(lo&&!lo.done&&d[j].close<lo.p)broke(lo,j,-1);
-  if(j>=2){
-   if(d[j].low>d[j-2].high)fvgs.push({i:j-2,at:j,top:d[j].low,bottom:d[j-2].high,side:1});
-   if(d[j].high<d[j-2].low)fvgs.push({i:j-2,at:j,top:d[j-2].low,bottom:d[j].high,side:-1});
-  }
- }
- const after=(z,test)=>d.slice(z.at+1,n).some(test);
- return {marks,breaks,
-  obs:[1,-1].flatMap(s=>obs.filter(z=>z.side===s&&!after(z,b=>s>0?b.close<z.bottom:b.close>z.top)).slice(-1)),
-  fvgs:fvgs.filter(z=>!d.slice(z.at+1).some(b=>z.side>0?b.low<=z.bottom:b.high>=z.top)).slice(-5)}
-}
 function atrOf(d,i){let s=0,c=0;for(let k=Math.max(1,i-13);k<=i;k++){s+=Math.max(d[k].high-d[k].low,Math.abs(d[k].high-d[k-1].close),Math.abs(d[k].low-d[k-1].close));c++}return c?s/c:0}
 function sdAll(d){
  const n=d.length-1,out=[];
@@ -685,7 +658,6 @@ function sdAll(d){
  return out;
 }
 function sdPick(all,t){return [1,-1].flatMap(s=>all.filter(z=>z.side===s&&z.known<t&&z.dead>=t).slice(-2))}
-function sdZones(d){return sdPick(sdAll(d),d.length-1)}
 function patterns(d,zones){
  const n=d.length-1,out=[],body=k=>Math.abs(k.close-k.open);
  for(let i=10;i<n;i++){
@@ -778,13 +750,13 @@ function findSweeps(d){
 }
 function registerExtra(){
  const memo=fn=>{let k,v;return d=>{const b=d[d.length-1],n=[d.length,d[0].timestamp,d[0].close,b.timestamp,b.high,b.low,b.close].join();if(n!==k){k=n;v=fn(d)}return v}};
- const cAnalyze=memo(analyze),cSd=memo(sdZones),cPat=memo(d=>patterns(d,sdAll(d))),cStr=memo(d=>structure(d,2));
+ const cPat=memo(d=>patterns(d,sdAll(d))),cStr=memo(d=>structure(d,2));
  const UP="rgb(45,192,142)",DOWN="rgb(249,40,85)";
  const used=[],put=(ctx,t,x,y,dir)=>{const w=ctx.measureText(t).width;for(let k=0;k<5&&used.some(u=>Math.abs(u.x-x)<(u.w+w)/2+2&&Math.abs(u.y-y)<12);k++)y+=12*dir;used.push({x,y,w});ctx.fillText(t,x,y)};
  const painter=paint=>({ctx,kLineDataList:d,xAxis,yAxis,bounding})=>{
   if(d.length<10)return true;
   ctx.save();ctx.font="11px 'sans-serif',sans-serif";ctx.textAlign="center";ctx.lineWidth=1;used.length=0;
-  paint(ctx,cAnalyze(d),i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width,d);
+  paint(ctx,null,i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width,d);
   ctx.restore();return true
  };
  const add=(name,paint)=>klinecharts.registerIndicator({name,shortName:name,figures:[],calc:d=>d.map(()=>({})),draw:painter(paint)});
@@ -2230,17 +2202,6 @@ function gYml(kc){
     btn("ตกลง",()=>{const o={};read.forEach(f=>f(o));localStorage.gold_ymsuper=JSON.stringify(o);box.remove();apply()});
   };
   void("MA 20","Super",ymCfg,"gold_ymsuper",apply,open);
-}
-
-function gSheet(near,label,cfg,key,apply,settings){
-  const ref=[...document.querySelectorAll("button")].find(b=>b.textContent.trim()===near);
-  if(!ref){console.error("ไม่พบปุ่ม "+near);return}
-  const add=(text,fn)=>{const b=document.createElement("button");b.type="button";b.className=ref.className;b.classList.remove("on","active","sel");
-    b.textContent=text;b.onclick=fn;ref.parentElement.append(b);return b};
-  const main=add(label,()=>{const g=cfg();g.show=!g.show;localStorage[key]=JSON.stringify(g);apply()});
-  add("ตั้งค่า "+label,()=>settings.click());
-  const paint=()=>{const on=cfg().show;main.style.borderColor=on?"#f2c14e":"";main.style.background=on?"#423c2c":""};
-  document.addEventListener("click",()=>setTimeout(paint),true);paint();
 }
 
 function gMenu(){

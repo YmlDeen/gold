@@ -44,7 +44,7 @@ function main(){
  const{box,indicators,errors}=load();
  if(typeof box.srApply==="function")box.srApply();
  const fails=errors.map(e=>"load: "+e),d=bars(900);
- for(const name of ["atrOf","sdAll","sdZones","patterns","structure","blocks","findSweeps"])
+ for(const name of ["atrOf","sdAll","patterns","structure","blocks","findSweeps"])
   if(typeof box[name]!=="function")console.log("SKIP ไม่เจอฟังก์ชันระดับบนสุด "+name);
  let calls=0;
  const ctx=new Proxy({},{get(t,k){if(k in t)return t[k];if(k==="measureText")return s=>({width:String(s).length*6});if(/Gradient|Pattern/.test(String(k)))return()=>({addColorStop(){}});return()=>{if(/fill|stroke/.test(String(k)))calls++}},set(t,k,v){t[k]=v;return true}});
