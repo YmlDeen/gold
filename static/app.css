@@ -195,7 +195,7 @@ main [data-page="set"] .seg #free{display:flex!important;justify-content:space-b
 .page[data-page="scan"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' fill='none' stroke='%238b6fe0'%3E%3Cpath d='M0 0L28 28M28 0L0 28M0 14H28'/%3E%3C/svg%3E")}
 .page[data-page="trade"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='28' fill='none' stroke='%232dc08e'%3E%3Cpath d='M0 0H32M0 14H32M0 28H32M0 0L16 28L32 0M0 28L16 0L32 28'/%3E%3C/svg%3E")}
 .page[data-page="set"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2342a5f5'%3E%3Cpath d='M0 0L20 20M20 0L0 20'/%3E%3C/svg%3E")}
-#sheet{background:linear-gradient(rgba(22,26,35,.7),var(--panel) 64px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='20.8' fill='none' stroke='%23f2c14e' stroke-opacity='.4'%3E%3Cpath d='M0 10.4H6L12 0H24L30 10.4H36M6 10.4L12 20.8H24L30 10.4'/%3E%3C/svg%3E") top left/36px 20.8px,var(--panel)}
+#sheet{background:linear-gradient(rgba(22,26,35,.45),var(--panel) 110px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='20.8' fill='none' stroke='%23f2c14e' stroke-opacity='.4'%3E%3Cpath d='M0 10.4H6L12 0H24L30 10.4H36M6 10.4L12 20.8H24L30 10.4'/%3E%3C/svg%3E") top left/36px 20.8px}
 #alhit{background:#f2c14e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='%23ffffff' stroke-opacity='.4' stroke-width='2'%3E%3Cpath d='M8 0L20 16L12 28L24 48M20 16L34 10L48 14M12 28L0 34M24 48L36 32L48 36'/%3E%3C/svg%3E")}
 /* gtheme */
 :root{--gold:#f2c14e}
@@ -301,3 +301,10 @@ body [id=sheet]>*{grid-column:1/-1;min-width:0}
 body [id=sheet]>button{grid-column:auto;height:48px;min-height:48px;margin:0;font-size:14px;border-radius:12px}
 body [id=sheet]>button:nth-of-type(odd):last-of-type{grid-column:1/-1}
 @media (orientation:portrait){body [id=sheet]:not(.mini){height:75vh;max-height:75vh}}
+
+/* draw-gyroid */
+body [id=tbox]{background:linear-gradient(180deg,rgba(28,33,45,.45),rgb(26,31,42) 110px,rgb(5,6,9)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='36' fill='none' stroke='%23f2c14e' stroke-opacity='.45'%3E%3Cpath d='M6 0C12 6 12 12 6 18S0 30 6 36M18 0C12 6 12 12 18 18S24 30 18 36'/%3E%3C/svg%3E") top left/24px 36px!important}
+
+/* head-v1 */
+body [id=panel]{background:linear-gradient(180deg,rgba(22,26,35,.45),var(--panel) 110px)!important}
+body [id=panel] .top b,body [id=tbox] .dhead h4,body [id=sheet] h2{font-size:20px!important;font-weight:700!important;text-shadow:0 1px 2px rgb(0,0,0),0 0 10px rgb(0,0,0)}
