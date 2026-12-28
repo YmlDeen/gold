@@ -2482,3 +2482,30 @@ $("scanbtn").addEventListener("click",scan);
 $("tradebtn").addEventListener("click",trade);
 })();
 
+
+;/* move-v1 */(()=>{
+const page=document.querySelector('[data-page="set"]');
+const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;page.append(e);return e};
+make("h3","ย้ายข้อมูล (เส้นวาด ไม้ทดลอง ประวัติ Replay)");
+const area=make("textarea");area.rows=4;area.style.width="100%";area.placeholder="กดส่งออกเพื่อคัดลอก หรือวางข้อมูลที่นี่แล้วกดนำเข้า";
+const read=k=>{try{return JSON.parse(localStorage[k])||[]}catch(e){return[]}};
+const drawn=async()=>{const r=await fetch("/api/drawings",{headers:{"X-Gold":"1"}}),j=await r.json();if(j.error)throw new Error(j.error);return j.items};
+const merge=(old,add,key)=>{const m=new Map(old.map(x=>[key(x),x]));add.forEach(x=>{const o=m.get(key(x));if(!o||(o.pl===undefined&&x.pl!==undefined))m.set(key(x),x)});return[...m.values()]};
+const out=make("button","ส่งออก"),inn=make("button","นำเข้า (เพิ่มเข้า ไม่ลบของเดิม)");
+[out,inn].forEach(b=>{b.style.cssText="width:100%;min-height:44px;margin-top:6px"});
+out.onclick=async()=>{try{
+ area.value=JSON.stringify({gold:1,drawings:await drawn(),paper:read("gold_paper"),trades:read("gold_trades")});
+ area.select();
+ try{await navigator.clipboard.writeText(area.value);say("คัดลอกแล้ว ✓")}catch(e){say("กดค้างในช่องแล้วคัดลอกเอง")}
+}catch(e){say(e.message)}};
+inn.onclick=async()=>{try{
+ const d=JSON.parse(area.value);
+ if(d.gold!==1||![d.drawings,d.paper,d.trades].every(Array.isArray))throw new Error("bad");
+ if(!confirm("นำเข้าข้อมูลนี้?"))return;
+ const lines=merge(await drawn(),d.drawings,x=>JSON.stringify([x.type,x.role,x.text,x.pts]));
+ await api("/api/drawings",lines);
+ localStorage.gold_paper=JSON.stringify(merge(read("gold_paper"),d.paper,x=>[x.buy,x.e,x.s,x.t,x.lot].join()));
+ localStorage.gold_trades=JSON.stringify(merge(read("gold_trades"),d.trades,x=>[x.te,x.tx,x.e,x.x,x.lot].join()).sort((a,b)=>a.tx-b.tx).slice(-300));
+ location.reload();
+}catch(e){say("นำเข้าไม่ได้ ตรวจว่าวางข้อมูลครบ: "+e.message)}};
+})();
