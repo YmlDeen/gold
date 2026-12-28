@@ -1045,7 +1045,7 @@ async function paperBack(){
    x.chk=Math.max(x.chk,last)});
   savePaper()}catch(e){say(e.message)}
 }
-setTimeout(paperBack,5000);setInterval(paperBack,120000);
+setTimeout(paperBack,5000);setInterval(paperBack,240000);
 function checkAlerts(){
  if(off||priceFail||!now||closed(new Date())||Date.now()/1000-priceAt>180)return;
  paperTick();
