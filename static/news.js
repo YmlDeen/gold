@@ -88,6 +88,7 @@ const open=el("button","ตารางข่าว USD");
 open.onclick=()=>{box.hidden=false;past=null;load(false)};
 $("levelsbtn").after(open);
 document.body.append(box);
+if(window.gDrag)window.gDrag(box,()=>box.hidden=true);
 const big=e=>e.impact==="High"||e.impact==="Medium";
 let showLine=true,week=[],old=[];
 try{showLine=localStorage.gold_newsline!=="0"}catch(e){}

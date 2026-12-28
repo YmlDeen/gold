@@ -9,6 +9,7 @@ APK: GitHub Actions apk, artifact gold-apk (:8765)
 - backtest โซน SD 15min และ 1h (เข้าตอนแตะครั้งแรก): ภาพรวมไม่ดีกว่าสุ่ม
 - Design เป้าหมาย: ทั้งแอปเป็นชุดเดียวกัน รอบ 1 ใช้ font IBM Plex Sans Thai, รอบ 2 รวม style ของ sheet (block sheet-unify ท้าย app.css) เช็ก git log ว่า commit แล้ว
 - รอบ 2 ยังไม่ได้ดูภาพหน้าแผนเทรด
+- ลากหน้าต่างลงเพื่อปิด และจัดปุ่มหน้าวิเคราะห์ให้เต็มแถว ยังไม่ได้ลองบนเครื่อง
 - รอบ 3: font บน canvas ใช้ค่า FONT ต้นไฟล์ app.js ยังไม่ได้ดูภาพบนเครื่อง
 - ผู้ใช้ยืนยันว่าผ่านทั้งหมด (2026-12-28), code commit 1595bbb
 - หลังจากนั้น (ยังไม่ build APK): ปุ่ม 44px, smoke.js (check.py เรียกให้), backtest.js, แก้บั๊กตอนเปิดแอป, ลบ code ตาย
