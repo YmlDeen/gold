@@ -13,7 +13,7 @@ PRICE = os.path.join(HOME_DIR, "price.json")
 HISTORY = os.path.join(HOME_DIR, "history.json")
 DRAWINGS = os.path.join(HOME_DIR, "drawings.json")
 DRAWINGS2 = os.path.join(HOME_DIR, "drawings2.json")
-SHAPES = {"horizontalStraightLine": 1, "segment": 2, "fibonacciLine": 2, "ruler": 2, "rect": 2, "priceChannelLine": 3, "rayLine": 2, "fibExt": 3, "zoneBand": 2, "elliott": 6, "waveABC": 4, "waveWXY": 4, "waveWXYXZ": 6, "waveABCDE": 6, "path": 5, "circle": 2, "hray": 1, "note": 1, "neoAB": 2, "neoABC": 3}
+SHAPES = {"horizontalStraightLine": 1, "segment": 2, "fibonacciLine": 2, "ruler": 2, "rect": 2, "priceChannelLine": 3, "rayLine": 2, "fibExt": 3, "zoneBand": 2, "elliott": 6, "waveABC": 4, "waveWXY": 4, "waveWXYXZ": 6, "waveABCDE": 6, "path": 100, "circle": 2, "hray": 1, "note": 1, "neoAB": 2, "neoABC": 3}
 DEFAULTS = {"key": "", "bal": "500", "risk": "1", "buf": "4", "offset": "0", "levels": ""}
 PERIODS = [("เมื่อวาน", 1), ("1 สัปดาห์", 5), ("1 เดือน", 22), ("3 เดือน", 66), ("6 เดือน", 132)]
 
@@ -39,11 +39,14 @@ def write_json(path, data):
     os.replace(tmp, path)
 
 
+TOOLMEM = os.path.join(HOME_DIR, "toolmem.json")
+
+
 def clean_drawings(items):
     out = []
     for d in items:
         kind, pts = d["type"], d["pts"]
-        wave = kind.startswith(("wave", "elliott"))
+        wave = kind.startswith(("wave", "elliott", "path"))
         if not (2 if wave else SHAPES[kind]) <= len(pts) <= SHAPES[kind]:
             raise ValueError("ข้อมูลเส้นไม่ถูกต้อง")
         out.append({"type": kind, "pts": [{"t": None if p.get("t") is None else int(p["t"]), "v": float(p["v"])} for p in pts]})
@@ -58,6 +61,14 @@ def clean_drawings(items):
             out[-1]["width"] = d["width"]
         if d.get("preset") in ("neo", "harm", "abcd", "d1", "d2", "d3"):
             out[-1]["preset"] = d["preset"]
+        if d.get("fill") in ("solid", "none"):
+            out[-1]["fill"] = d["fill"]
+        if d.get("group"):
+            out[-1]["group"] = str(d["group"])[:40]
+        if d.get("name"):
+            out[-1]["name"] = str(d["name"])[:40]
+        if d.get("hidden"):
+            out[-1]["hidden"] = True
         if d.get("lock"):
             out[-1]["lock"] = True
     return out
@@ -351,6 +362,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/history":
                 data = history("force=1" in query, offline)
                 self.send({**data, "bars": data["bars"][-132:]})
+            elif path == "/api/toolmem":
+                self.send({"mem": read_json(TOOLMEM, {})})
             elif path == "/api/drawings":
                 self.send({"items": drawings()})
             elif path == "/api/bars":
@@ -377,10 +390,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send({"error": str(e)})
 
     def do_POST(self):
-        if self.path not in ("/api/config", "/api/drawings") or not self.allowed():
+        if self.path not in ("/api/config", "/api/drawings", "/api/toolmem") or not self.allowed():
             return self.send({"error": "forbidden"}, code=403)
         try:
             new = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if self.path == "/api/toolmem":
+                write_json(TOOLMEM, dict(new))
+                return self.send({"ok": True})
             if self.path == "/api/drawings":
                 items = clean_drawings(new)
                 drawings()
