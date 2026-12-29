@@ -214,30 +214,38 @@ function registerRuler(){
    const P=o.points,d=kc.getDataList(),a0=P[0].value,a1=P[1].value,A=Math.abs(a1-a0),up=a1>a0?1:-1;
    const out=[{type:"line",attrs:{coordinates:c},styles:{style:"dashed"}}];
    if(!A||!d.length)return out;
-   const yOf=v=>c[0].y+(v-a0)*(c[1].y-c[0].y)/(a1-a0),last=d[d.length-1].close;
-   const reach=(from,dir,base)=>{let m=0;for(let i=Math.max(0,Math.round(from)+1);i<d.length;i++)m=Math.max(m,dir>0?d[i].high-base:base-d[i].low);return m};
-   const txt=(x,y,text,align)=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align,baseline:"bottom"},styles:{color:"#10131a",backgroundColor:ink(o),size:11}});
-   const ray=(x,v,name,done)=>out.push({type:"line",attrs:{coordinates:[{x,y:yOf(v)},{x:w,y:yOf(v)}]},styles:{size:1}},
-    txt(w-2,yOf(v),name+" · "+v.toFixed(2)+(done?" ✓":" อีก "+Math.abs(v-last).toFixed(2)),"right"));
-   const pct=r=>(r*100).toFixed(1)+"%",kind=b=>b<.618?"Zigzag":b<=.8?"Weak B":b<=1?"Normal B":"Strong B";
-   if(!full){
-    const b=reach(P[1].dataIndex??d.length,-up,a1)/A;
-    [[.618,"Flat/Weak B"],[.8,"เกิน=Normal B"],[1,"เกิน=Strong B"],[1.236,"เกิน=โซน Running"]].forEach(([r,n])=>ray(c[1].x,a1-up*r*A,pct(r)+" "+n,b>=r));
-    out.push(txt(c[1].x,c[1].y,"B ย้อนสูงสุด "+pct(b)+" → "+kind(b),"center"));
+    const yOf=v=>c[0].y+(v-a0)*(c[1].y-c[0].y)/(a1-a0),last=d[d.length-1].close;
+    const reach=(from,dir,base)=>{let m=0;for(let i=Math.max(0,Math.round(from)+1);i<d.length;i++)m=Math.max(m,dir>0?d[i].high-base:base-d[i].low);return m};
+    const pct=r=>(r*100).toFixed(1)+"%",kind=b=>b<.618?"Zigzag":b<=.8?"Weak B":b<=1?"Normal B":"Strong B";
+    const col=ink(o),grey="rgb(160,166,180)",fills=["rgba(160,166,180,.06)","rgba(66,165,245,.10)","rgba(45,192,142,.12)","rgba(242,193,78,.12)"];
+    const lab=(x,y,text,color,align="center",baseline="middle")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align,baseline},styles:{color,size:11,family:FONT,backgroundColor:"rgba(19,23,34,.82)",borderSize:0,borderRadius:4,paddingLeft:5,paddingRight:5,paddingTop:3,paddingBottom:3}});
+    const zone=(x,v0,v1,i,name)=>{const y0=yOf(v0),y1=yOf(v1),h=Math.abs(y1-y0);out.push({type:"rect",ignoreEvent:true,attrs:{x,y:Math.min(y0,y1),width:Math.max(0,w-x),height:h},styles:{style:"fill",color:fills[i%4]}});if(h>18)out.push(lab(x+4,(y0+y1)/2,name,grey,"left"))};
+    const ray=(x,v,r,done)=>out.push({type:"line",attrs:{coordinates:[{x,y:yOf(v)},{x:w,y:yOf(v)}]},styles:{style:done?"solid":"dashed",dashedValue:[4,4],size:1,color:done?col:grey}},
+     lab(w-2,yOf(v),pct(r)+" · "+v.toFixed(0)+(done?" ✓":" อีก "+Math.abs(v-last).toFixed(0)),done?"white":grey,"right","bottom"));
+    const side=i=>c[i].y>c[i-1].y?1:-1;
+    const badge=(i,t)=>{const y=c[i].y+side(i)*14;out.push({type:"circle",ignoreEvent:true,attrs:{x:c[i].x,y,r:9},styles:{style:"stroke_fill",color:"rgb(19,23,34)",borderColor:col,borderSize:1}},plain(c[i].x,y,t,col))};
+    const card=(i,text)=>out.push(lab(Math.max(115,Math.min(w-115,c[i].x)),c[i].y+side(i)*38,text,"white"));
+    if(!full){
+     const b=reach(P[1].dataIndex??d.length,-up,a1)/A,R=[.618,.8,1,1.236],at=r=>a1-up*r*A;
+     ["Zigzag","Weak B","Normal B","Strong B"].forEach((n,i)=>zone(c[1].x,at(i?R[i-1]:0),at(R[i]),i,n));
+     R.forEach(r=>ray(c[1].x,at(r),r,b>=r));
+     badge(1,"A");card(1,"B สูงสุด "+pct(b)+" · "+kind(b));
+     return out;
+    }
+    if(c.length<3){badge(1,"A");return out}
+    out.push({type:"line",attrs:{coordinates:[c[1],c[2]]},styles:{style:"dashed",color:col}});
+    const e=P[2].value,B=(a1-e)*up;
+    if(B<=0){out.push(lab(c[2].x,c[2].y,"จุดที่ 3 ต้องย้อนกลับจาก A","white"));return out}
+    const b=B/A,zz=b<.618,base=zz?A:B,m=reach(P[2].dataIndex??d.length,up,e)/base;
+    const R=zz?[.618,1.618]:b<=.8?[1,1.382]:b<=1?[1,1.382]:[1];
+    const Z=zz?["Truncated","Normal ZZ"]:b<=.8?["Double failure","B-failure"]:b<=1?["C-failure","Common flat"]:b<=1.236?["Irregular failure"]:["Running"];
+    const now=zz?(m<.618?"Truncated ZZ":m<=1.618?"Normal ZZ":"Elongated ZZ"):b<=.8?(m<1?"Double failure":m<=1.382?"B-failure":"Elongated"):b<=1?(m<1?"C-failure":m<=1.382?"Common flat":"Elongated"):b<=1.236?(m<1?"Irregular failure":"Irregular"):(m<1?"Running":"ไม่ใช่ Running");
+    Z.forEach((n,i)=>zone(c[2].x,e+up*(i?R[i-1]:0)*base,e+up*R[i]*base,i+1,n));
+    R.forEach(r=>ray(c[2].x,e+up*r*base,r,m>=r));
+    badge(1,"A");badge(2,"B");card(2,"B "+pct(b)+" "+kind(b)+" · C "+pct(m)+" "+now);
     return out;
-   }
-   if(c.length<3)return out;
-   out.push({type:"line",attrs:{coordinates:[c[1],c[2]]},styles:{style:"dashed"}});
-   const e=P[2].value,B=(a1-e)*up;
-   if(B<=0){out.push(txt(c[2].x,c[2].y,"จุดที่ 3 ต้องย้อนกลับจาก A","center"));return out}
-   const b=B/A,zz=b<.618,base=zz?A:B,m=reach(P[2].dataIndex??d.length,up,e)/base;
-   const R=zz?[[.618,"Normal ZZ"],[1.618,"เกิน=Elongated ZZ"]]:b<=.8?[[1,"B-failure"],[1.382,"เกิน=Elongated"]]:b<=1?[[1,"Common flat"],[1.382,"เกิน=Elongated"]]:b<=1.236?[[1,"Irregular"]]:[[1,"ถึง=ไม่ใช่ Running"]];
-   const now=zz?(m<.618?"Truncated ZZ":m<=1.618?"Normal ZZ":"Elongated ZZ"):b<=.8?(m<1?"Double failure":m<=1.382?"B-failure":"Elongated"):b<=1?(m<1?"C-failure":m<=1.382?"Common flat":"Elongated"):b<=1.236?(m<1?"Irregular failure":"Irregular"):(m<1?"Running":"ไม่ใช่ Running");
-   R.forEach(([r,n])=>ray(c[2].x,e+up*r*base,"C "+pct(r)+" "+n,m>=r));
-   out.push(txt(c[2].x,c[2].y,"B "+pct(b)+" "+kind(b)+" · C "+pct(m)+" "+(zz?"ของ A":"ของ B")+" → "+now,"center"));
-   return out;
-  };
-  shape("neoAB",3,({coordinates:c,overlay:o,bounding})=>neo(c,o,bounding.width,false));
+   };
+   shape("neoAB",3,({coordinates:c,overlay:o,bounding})=>neo(c,o,bounding.width,false));
   shape("neoABC",4,({coordinates:c,overlay:o,bounding})=>neo(c,o,bounding.width,true));
   klinecharts.registerOverlay({name:"ruler",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c,overlay:o})=>{
@@ -1027,30 +1035,42 @@ function magMode(){try{return localStorage.gold_mag||"normal"}catch(e){return "n
  paintMag();
  let on=false;try{on=localStorage.gold_loupe==="1"}catch(e){}
  const S=130,Z=2.5,lens=document.createElement("canvas");
- lens.width=lens.height=S*2;lens.hidden=true;
- lens.style.cssText="position:absolute;top:8px;width:"+S+"px;height:"+S+"px;border-radius:50%;border:2px solid rgb(139,116,214);z-index:8;pointer-events:none";
- box.appendChild(lens);
+ lens.width=lens.height=S*2;
+ lens.style.cssText="display:none;position:absolute;top:84px;box-sizing:border-box;width:"+S+"px;height:"+S+"px;border-radius:50%;border:2px solid rgb(139,116,214);z-index:30;pointer-events:none";
  const g=lens.getContext("2d");
- btn.classList.toggle("on",on);
- btn.onclick=()=>{on=!on;btn.classList.toggle("on",on);try{localStorage.gold_loupe=on?"1":"0"}catch(e){}};
- const show=e=>{
-  if(!on||e.target.closest("#tools"))return;
-  const p=e.touches[0],b=box.getBoundingClientRect(),px=p.clientX-b.left,py=p.clientY-b.top;
-  requestAnimationFrame(()=>{
-   lens.hidden=false;
-   lens.style.left=px<b.width/2?"auto":"8px";lens.style.right=px<b.width/2?"60px":"auto";
-   g.fillStyle="rgb(19,23,34)";g.fillRect(0,0,S*2,S*2);
-   box.querySelectorAll("canvas").forEach(c=>{
-    const r=c.getBoundingClientRect();if(c===lens||!c.width||!r.width)return;
-    const k=c.width/r.width,w=S/Z;
-    g.drawImage(c,(px-(r.left-b.left)-w/2)*k,(py-(r.top-b.top)-w/2)*k,w*k,w*k,0,0,S*2,S*2);
-   });
-   g.strokeStyle="white";g.lineWidth=1;g.beginPath();g.moveTo(S-14,S);g.lineTo(S+14,S);g.moveTo(S,S-14);g.lineTo(S,S+14);g.stroke();
+ let raf=0;
+ const hide=()=>{cancelAnimationFrame(raf);raf=0;window.gLoupeAt=null;lens.style.display="none"};
+ const draw=()=>{
+  raf=requestAnimationFrame(draw);
+  let at=window.gLoupeAt,c0;
+  if(at)c0=kc.convertToPixel(at,{paneId:"candle_pane"});
+  else if(window.gGrab&&moved){c0={x:fx,y:fy};try{const v=kc.convertFromPixel([c0],{paneId:"candle_pane"});at={value:(Array.isArray(v)?v[0]:v).value}}catch(e){at={}}}
+  else return;
+  
+  if(!Number.isFinite(c0.x)||!Number.isFinite(c0.y))return;
+  if(!lens.isConnected)box.appendChild(lens);
+  const b=box.getBoundingClientRect(),w=S/Z,left=c0.x<b.width/2;
+  lens.style.display="block";
+  lens.style.left=left?"auto":"8px";lens.style.right=left?"60px":"auto";
+  g.fillStyle="rgb(19,23,34)";g.fillRect(0,0,S*2,S*2);
+  box.querySelectorAll("canvas").forEach(c=>{
+   const r=c.getBoundingClientRect();if(c===lens||!c.width||!r.width)return;
+   const k=c.width/r.width;
+   g.drawImage(c,(c0.x-(r.left-b.left)-w/2)*k,(c0.y-(r.top-b.top)-w/2)*k,w*k,w*k,0,0,S*2,S*2);
   });
+  g.strokeStyle="white";g.lineWidth=2;g.beginPath();g.moveTo(S-24,S);g.lineTo(S-5,S);g.moveTo(S+5,S);g.lineTo(S+24,S);g.moveTo(S,S-24);g.lineTo(S,S-5);g.moveTo(S,S+5);g.lineTo(S,S+24);g.stroke();
+  if(Number.isFinite(at.value)){g.fillStyle="rgba(0,0,0,.75)";g.fillRect(S-60,S*2-58,120,30);g.fillStyle="white";g.font="22px sans-serif";g.textAlign="center";g.fillText(at.value.toFixed(2),S,S*2-35)}
  };
- const hide=()=>requestAnimationFrame(()=>lens.hidden=true);
- ["touchstart","touchmove"].forEach(n=>box.addEventListener(n,show,{capture:true,passive:true}));
- ["touchend","touchcancel"].forEach(n=>box.addEventListener(n,hide,{capture:true,passive:true}));
+ btn.classList.toggle("on",on);
+ btn.onclick=()=>{on=!on;btn.classList.toggle("on",on);try{localStorage.gold_loupe=on?"1":"0"}catch(e){}hide()};
+ const opt={capture:true,passive:true};
+ let fx=0,fy=0,sx=0,sy=0,moved=false;
+ const track=e=>{const t=e.touches[0],b=box.getBoundingClientRect();fx=t.clientX-b.left;fy=t.clientY-b.top};
+ window.addEventListener("touchmove",e=>{if(!raf)return;track(e);if(Math.hypot(fx-sx,fy-sy)>6)moved=true},opt);
+ window.addEventListener("touchstart",e=>{
+  hide();moved=false;if(on&&e.touches.length===1&&box.contains(e.target)&&!e.target.closest("#tools")){track(e);sx=fx;sy=fy;draw()}
+ },opt);
+ ["touchend","touchcancel"].forEach(n=>window.addEventListener(n,hide,opt));
 })();
 
 function dragPlan(){
@@ -1345,6 +1365,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     const points = o.points.map(p => ({ ...p }));
     if (r.dataIndex !== undefined) { points[h.i].dataIndex = r.dataIndex; delete points[h.i].timestamp; }
     if (h.j !== null && r.value !== undefined) points[h.j].value = r.value;
+    window.gLoupeAt={...points[h.i],value:points[h.j===null?h.i:h.j].value};
     kc.overrideOverlay({ id: h.id, points });
   };
 
@@ -2916,7 +2937,7 @@ function gMagnet(chart){
   const id=make(o,pane);
   if(o&&o.magnet&&typeof id==="string"){
    const v=chart.getOverlayById(id);
-   if(v)["performEventMoveForDrawing","performEventPressedMove"].forEach(n=>{const old=v[n];v[n]=a=>{snap(a.performPoint);if(old)old(a)}});
+   if(v)["performEventMoveForDrawing","performEventPressedMove"].forEach(n=>{const old=v[n];v[n]=a=>{snap(a.performPoint);window.gLoupeAt=a.performPoint;if(old)old(a)}});
   }
   return id;
  };
