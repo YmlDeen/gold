@@ -94,7 +94,7 @@ function tag(group,value,text,color,onClick){
  kc.createOverlay(o)
 }
 function plan(l){
- const buy=l.side==="buy",dir=buy?1:-1,entry=l.price,buf=parseFloat(cfg.buf)||0;
+ const buy=l.side==="buy",dir=buy?1:-1,entry=l.price,buf=Math.max(0,parseFloat(cfg.buf)||0);
  const sl=buy?l.z.lo-buf:l.z.hi+buf,dist=Math.abs(entry-sl);
  const next=buy?groups.find(g=>g.lo>l.z.hi):[...groups].reverse().find(g=>g.hi<l.z.lo);
  const tp=next?(buy?next.lo:next.hi):entry+dir*2*dist;

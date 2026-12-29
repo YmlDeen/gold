@@ -45,6 +45,13 @@ fails[:] = [f for f in fails if not (f.startswith("ไฟล์เกินใ�
 if shutil.which("node") and subprocess.run(["node", "smoke.js"]).returncode:
     fails.append("smoke test ไม่ผ่าน")
 
+if shutil.which("node") and subprocess.run(["node", "test_plan.js"]).returncode:
+    fails.append("test plan ไม่ผ่าน")
+if subprocess.run([sys.executable, "test_drawings.py"]).returncode:
+    fails.append("test drawings ไม่ผ่าน")
+allowed |= {"test_plan.js", "test_drawings.py"}
+fails[:] = [f for f in fails if not (f.startswith("ไฟล์เกินใน git") and not (tracked - allowed))]
+
 for f in fails:
     print("FAIL", f)
 if not fails:

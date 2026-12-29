@@ -1,0 +1,17 @@
+const fs=require("fs"),assert=require("assert");
+const src=fs.readFileSync(__dirname+"/static/app.js","utf8");
+const code=src.slice(src.indexOf("function plan(l){"),src.indexOf("function sheet("));
+const plan=(cfg,l,groups=[l.z])=>new Function("cfg","groups","l",code+"return plan(l)")(cfg,groups,l);
+const z={lo:4000,hi:4002},buy={side:"buy",price:4002,z},sell={side:"sell",price:4000,z};
+const cfg={bal:"10000",risk:"1",buf:"4"};
+let p=plan(cfg,buy);
+assert.deepStrictEqual([p.sl,p.tp,p.lot,p.rr],[3996,4014,0.16,2]);
+p=plan(cfg,sell);
+assert.deepStrictEqual([p.sl,p.tp,p.lot],[4006,3988,0.16]);
+assert.strictEqual(plan({...cfg,bal:"500"},buy).lot,0);
+assert.strictEqual(plan({...cfg,bal:"600"},buy).lot,0.01);
+assert.strictEqual(plan({...cfg,buf:"-5"},buy).sl,4000);
+assert.strictEqual(plan({...cfg,buf:"-5"},sell).sl,4002);
+assert.strictEqual(plan({...cfg,buf:"0"},{...buy,price:4000}).lot,0);
+assert.strictEqual(plan(cfg,buy,[z,{lo:4020,hi:4022}]).tp,4020);
+console.log("test plan ผ่าน");
