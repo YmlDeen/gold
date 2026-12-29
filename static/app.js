@@ -1663,7 +1663,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     };
     orders.forEach(o => {
       const on = o === selected;
-      line(o, 'e', (o.pending ? 'รอ ' : '') + (o.buy ? 'BUY' : 'SELL'), '#6d4fc2', on && o.pending);
+      line(o, 'e', (o.pending ? 'Pending ' : '') + (o.buy ? 'BUY' : 'SELL'), '#6d4fc2', on && o.pending);
       if (!on) return;
       line(o, 's', 'SL', '#b3261e', true);
       line(o, 't', 'TP', '#0b7a75', true);
@@ -1692,7 +1692,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
 
   const paint = () => {
     const f = floating();
-    info.textContent = 'ทุน $' + balance.toFixed(2) + ' · ลอย ' + money(f) + '\n' + (tfs.find(b => b.dataset.v === tf)?.textContent || tf) + ' · ' + new Date(data[i - 1].timestamp).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    info.textContent = 'Balance $' + balance.toFixed(2) + ' · Floating ' + money(f) + '\n' + (tfs.find(b => b.dataset.v === tf)?.textContent || tf) + ' · ' + new Date(data[i - 1].timestamp).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
     if (note) {
       tell(note);
       note = '';
@@ -1725,7 +1725,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
         paint();
       }).style.cssText = 'width:44px;min-height:44px';
     });
-    lotButton.textContent = auto ? 'lot ตามเสี่ยง' : 'lot ' + lot.toFixed(2);
+    lotButton.textContent = auto ? 'lot Auto Risk' : 'lot ' + lot.toFixed(2);
     spreadButton.textContent = 'spread ' + SPREADS[spread];
     waitButton.classList.toggle('on', waiting);
   };
