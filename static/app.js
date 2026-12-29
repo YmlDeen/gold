@@ -169,22 +169,35 @@ async function older({type,data,callback}){
   callback(d,d.length>0);
  }catch(e){say(e.message);callback([],true)}
 }
+function neoImpulse(v){
+ const n=v.length,d=Math.sign(v[1]-v[0]),len=i=>Math.abs(v[i]-v[i-1]),pct=(a,b)=>b?(a/b*100).toFixed(1)+"%":"-",rows=[];
+ const add=(ok,name,info,at)=>rows.push({ok,name,info,at});
+ add(n>2?(v[2]-v[0])*d>0:null,"2 ไม่หลุดจุดเริ่ม",n>2?"ย้อน "+pct(len(2),len(1)):"",2);
+ add(n>3?(v[3]-v[1])*d>0:null,"3 ผ่านปลาย 1",n>3?"3/1 "+pct(len(3),len(1)):"",3);
+ add(n>4?(v[4]-v[1])*d>0:null,"4 ไม่ทับเขต 1",n>4?"ย้อน "+pct(len(4),len(3)):"",4);
+ add(n>5?!(len(3)<len(1)&&len(3)<len(5)):n>3&&len(3)>=len(1)?true:null,"3 ไม่สั้นสุด",n>5?"3/5 "+pct(len(3),len(5)):"",3);
+ let kind="";
+ if(n>5){
+  const m=[1,3,5].sort((a,b)=>len(b)-len(a)),r=len(m[0])/len(m[1]);
+  add(r>=1.618,"ขยาย ≥161.8%","คลื่น "+m[0]+" = "+pct(len(m[0]),len(m[1])),0);
+  if(r>=1.618)kind={1:"1st",3:"3rd",5:"5th"}[m[0]]+" ext";
+  if((v[5]-v[3])*d<=0)kind+=" 5th failure";
+ }else add(null,"ขยาย ≥161.8%","",0);
+ if(n>4&&(v[4]-v[1])*d<=0)kind+=" อาจเป็น Terminal";
+ return {rows,kind:kind.trim()};
+}
 function registerRuler(){
  const ink=o=>o.styles?.line?.color||String.fromCharCode(35)+"c9a7ff";
  const label=(x,y,text,o,base="bottom")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:base},styles:{color:"rgb(16,19,26)",backgroundColor:ink(o)}});
  const shape=(name,steps,figures)=>klinecharts.registerOverlay({name,totalStep:steps,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:figures});
  const plain=(x,y,text,color,size=11)=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:"middle"},styles:{color,size,family:FONT,backgroundColor:"transparent",borderSize:0,paddingLeft:0,paddingRight:0,paddingTop:0,paddingBottom:0}});
- const wave=(l,rules)=>({coordinates:c,overlay:o})=>{
+ const wave=(l,rules)=>({coordinates:c,overlay:o,bounding})=>{
   const raw=o.styles?.line?.color,col=!raw||raw.toLowerCase()===String.fromCharCode(35)+"c9a7ff"?"rgb(242,193,78)":raw;
   const v=o.points.map(p=>p.value),bad={},red="rgb(214,69,106)";
   const tag=i=>{const t=String(l[i]);if(t==="0")return t;if(o.extendData==="d2")return "("+t+")";if(o.extendData==="d3")return({"1":"i","2":"ii","3":"iii","4":"iv","5":"v"})[t]||t.toLowerCase();return t};
   const side=i=>c.length>1&&c[i].y<c[i?i-1:1].y?-1:1;
-  if(rules&&c.length>2){
-   const d=Math.sign(v[1]-v[0]),len=i=>Math.abs(v[i]-v[i-1]);
-   if((v[2]-v[0])*d<=0)bad[2]="คลื่น 2 หลุดจุดเริ่ม";
-   if(c.length>4&&(v[4]-v[1])*d<=0)bad[4]="คลื่น 4 ทับเขตคลื่น 1";
-   if(c.length>5&&len(3)<len(1)&&len(3)<len(5))bad[3]="คลื่น 3 สั้นสุด";
-  }
+  const neo5=rules&&c.length>1?neoImpulse(v):null;
+  if(neo5)neo5.rows.forEach(r=>{if(r.ok===false&&r.at)bad[r.at]="✗"});
   const out=c.length>1?[{type:"line",attrs:{coordinates:c},styles:{color:col,size:o.styles?.line?.size||1.5}}]:[];
   c.forEach((p,i)=>{
    const s=side(i),mark=bad[i]?red:col;
@@ -194,7 +207,16 @@ function registerRuler(){
    const base=i>1?Math.abs(v[i-1]-v[i-2]):0;
    if(base)out.push(plain((p.x+c[i-1].x)/2+22,(p.y+c[i-1].y)/2,(Math.abs(v[i]-v[i-1])/base*100).toFixed(1)+"%","rgb(160,166,180)",10));
   });
-  if(rules&&c.length>5&&!Object.keys(bad).length)out.push(plain(c[5].x,c[5].y+side(5)*34,"ผ่าน 3 กฎ ✓",col));
+  if(neo5){
+   const R=neo5.rows,count=k=>R.filter(r=>r.ok===k).length;
+   const list=[{text:"อิมพัลส์ ✓"+count(true)+" ✗"+count(false)+" รอ"+count(null)+(neo5.kind?" · "+neo5.kind:""),color:col}];
+   R.forEach(r=>list.push({text:(r.ok===null?"รอ ":r.ok?"✓ ":"✗ ")+r.name+(r.info?" · "+r.info:""),color:r.ok===null?"rgb(160,166,180)":r.ok?"rgb(45,192,142)":red}));
+   if(c.length>4){const q=(i,j)=>(Math.abs(v[i]-v[i-1])/Math.abs(v[j]-v[j-1])*100).toFixed(0)+"%";
+    list.push({text:"Alternation 2/4 ย้อน "+q(2,1)+"/"+q(4,3)+" · เวลา 4 = "+((c[4].x-c[3].x)/(c[2].x-c[1].x)*100).toFixed(0)+"% ของ 2",color:"rgb(160,166,180)"})}
+   const ys=c.map(p=>p.y),h=list.length*19,x=Math.max(4,Math.min(c[0].x,bounding.width-230));
+   let y=Math.max(...ys)+48;if(y+h>bounding.height)y=Math.max(4,Math.min(...ys)-48-h);
+   list.forEach((r,i)=>out.push({type:"text",ignoreEvent:true,attrs:{x,y:y+i*19,text:r.text,align:"left",baseline:"top"},styles:{color:r.color,size:11,family:FONT,backgroundColor:"rgba(19,23,34,.88)",borderSize:0,borderRadius:4,paddingLeft:5,paddingRight:5,paddingTop:3,paddingBottom:3}}));
+  }
   return out;
  };
  klinecharts.registerOverlay({name:"elliott",totalStep:7,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:wave("012345",true)});
