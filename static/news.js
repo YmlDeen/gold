@@ -108,7 +108,7 @@ function draw(){
   numRow(e,b);b.append(info);box.append(b);
  });
 }
-const open=el("button","ตารางข่าว USD");
+const open=el("button","News Calendar");
 open.onclick=()=>{box.hidden=false;past=null;load(false)};
 $("levelsbtn").after(open);
 document.body.append(box);
@@ -119,7 +119,7 @@ try{showLine=localStorage.gold_newsline!=="0"}catch(e){}
 const next=el("button","","padding:6px 10px;font-size:13px;text-align:left;flex:none");
 next.className="news-next";next.hidden=true;next.onclick=()=>open.onclick();
 $("msg").after(next);
-const sw=el("button","ข่าว");
+const sw=el("button","News");
 $("ema").parentElement.append(sw);
 sw.onclick=()=>{showLine=!showLine;try{localStorage.gold_newsline=showLine?"1":"0"}catch(e){}paint();if(showLine)refresh()};
 let synced="";

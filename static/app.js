@@ -119,21 +119,21 @@ function openPlan(l){
  tag("plan",p.tp,"TP "+p.tp.toFixed(2),"#0b7a75");
  const risk=p.lot>=.01?p.lot*p.dist*100:.01*p.dist*100,bal=parseFloat(cfg.bal)||0;
  const notes=["ที่มาของแนว: "+l.z.n.join(", ")];
- if(!(p.dist>0))notes.push("ระยะ SL เป็น 0 ใส่ค่า SL เลยแนว ในหน้าตั้งค่า");
+ if(!(p.dist>0))notes.push("ระยะ SL เป็น 0 ใส่ค่า SL เลยแนว ในหน้า Settings");
  else if(p.lot<.01)notes.push("ทุนและ % เสี่ยงไม่พอแม้แต่ 0.01 lot (ถ้าเปิด 0.01 จะเสี่ยง $"+risk.toFixed(2)+(bal?" = "+(risk/bal*100).toFixed(1)+"% ของพอร์ต":"")+")");
  if(p.rr<1)notes.push("R:R ต่ำกว่า 1 : 1 คือระยะกำไรสั้นกว่าระยะขาดทุน");
  notes.push("คิดที่ 1 lot = 100 oz เช็กกับโบรกก่อน ไม่รวม spread/ค่าคอม","เป็นตัวช่วยคำนวณ ไม่ใช่สัญญาณเข้าเทรด");
- sheet((p.buy?"รับ (แผน BUY) ":"ต้าน (แผน SELL) ")+l.price.toFixed(2),
+ sheet((p.buy?"Support (BUY Plan) ":"Resistance (SELL Plan) ")+l.price.toFixed(2),
   [["Entry",p.entry.toFixed(2)],["SL",p.sl.toFixed(2)+"  (ห่าง "+p.dist.toFixed(2)+")"],["TP",p.tp.toFixed(2)+"  ("+p.from+")"],["R:R","1 : "+p.rr.toFixed(2)],
-   ["Lot",p.lot>=.01?p.lot.toFixed(2):"-"],["เสี่ยงจริง",p.lot>=.01?"$"+risk.toFixed(2)+" (ตั้งไว้ $"+p.money.toFixed(2)+")":"-"]],
-  notes,[["← ดูแนวทั้งหมด",openLevels],["ปิด",closeSheet]])
+   ["Lot",p.lot>=.01?p.lot.toFixed(2):"-"],["Actual Risk",p.lot>=.01?"$"+risk.toFixed(2)+" (ตั้งไว้ $"+p.money.toFixed(2)+")":"-"]],
+  notes,[["← All Levels",openLevels],["Close",closeSheet]])
 }
 function openLevels(){
  closeSheet();
- if(window.gReplay){sheet("แนวรับ/ต้าน",[],["ใช้ไม่ได้ใน Replay เพราะคิดจากราคาปัจจุบัน ให้ใช้ คิด lot (ลากเส้นเอง)"],[["ปิด",closeSheet]]);return}
- if(!found.length){sheet("แนวรับ/ต้าน",[],["ยังไม่มีข้อมูล ต้องมีราคาและข้อมูลย้อนหลังก่อน"],[["ปิด",closeSheet]]);return}
- sheet("แนวรับ/ต้าน (ราคา "+now.toFixed(2)+")",[],[off?"ออฟไลน์: ใช้ราคาล่าสุดที่เก็บไว้":"แตะแนวเพื่อคิด Entry/SL/TP/lot"],
-  [...found.map(l=>[(l.inside?"ในแนว "+(l.side==="buy"?"BUY ":"SELL "):l.side==="buy"?"รับ ":"ต้าน ")+l.price.toFixed(2)+" · "+l.z.n[0]+(l.z.n.length>1?" +"+(l.z.n.length-1):""),()=>openPlan(l)]),["ปิด",closeSheet]])
+ if(window.gReplay){sheet("S/R",[],["ใช้ไม่ได้ใน Replay เพราะคิดจากราคาปัจจุบัน ให้ใช้ Lot Calc (Manual)"],[["Close",closeSheet]]);return}
+ if(!found.length){sheet("S/R",[],["ยังไม่มีข้อมูล ต้องมีราคาและข้อมูลย้อนหลังก่อน"],[["Close",closeSheet]]);return}
+ sheet("S/R (Price "+now.toFixed(2)+")",[],[off?"ออฟไลน์: ใช้ราคาล่าสุดที่เก็บไว้":"แตะแนวเพื่อคิด Entry/SL/TP/lot"],
+  [...found.map(l=>[(l.inside?"In Zone "+(l.side==="buy"?"BUY ":"SELL "):l.side==="buy"?"Support ":"Resistance ")+l.price.toFixed(2)+" · "+l.z.n[0]+(l.z.n.length>1?" +"+(l.z.n.length-1):""),()=>openPlan(l)]),["Close",closeSheet]])
 }
 let priceAt=0,priceFail=false;
 const offDay=t=>{const md=t.toISOString().slice(5,10),c=window.CAL;return c.holidays.includes(md)||t.getUTCHours()>=(c.earlyClose[md]??24)};
@@ -400,9 +400,9 @@ async function initChart(){
   base.forEach(c=>sw(g,c));
   mine.forEach(c=>sw(m,c,()=>{if(!erase)return use(c);mine=mine.filter(x=>x!==c);keep();paint()}));
   inp.type="color";inp.value=H+palHex;inp.oninput=()=>palHex=inp.value.slice(1);
-  const add=tag("button","","บันทึกสี");add.onclick=()=>{if(!mine.includes(palHex)){mine.push(palHex);keep()}erase=false;paint()};
-  const del=tag("button","",erase?"เสร็จ":"ลบสี");del.onclick=()=>{erase=!erase;paint()};
-  const def=tag("button","","ปกติ");def.onclick=()=>use("");
+  const add=tag("button","","Save Color");add.onclick=()=>{if(!mine.includes(palHex)){mine.push(palHex);keep()}erase=false;paint()};
+  const del=tag("button","",erase?"Done":"Delete Color");del.onclick=()=>{erase=!erase;paint()};
+  const def=tag("button","","Default");def.onclick=()=>use("");
   t.append(inp,add,del,def);
   pal.append(g,tag("hr"),m);
   if(erase)pal.append(tag("div","","แตะสีที่จะลบ"));
@@ -491,7 +491,7 @@ async function initChart(){
   const ask=(title,value,done)=>{const back=node("position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.6);padding:80px 24px",document.body),box=node("background:rgb(30,30,32);color:white;border-radius:14px;padding:16px",back,title),i=document.createElement("input");
    i.value=value||"";i.maxLength=40;i.style.cssText="width:100%;box-sizing:border-box;margin:12px 0;padding:10px;font-size:16px";box.append(i);
    const end=ok=>{const v=i.value.trim();i.blur();back.remove();if(ok&&v)done(v)},bar=node("display:flex;justify-content:flex-end;gap:32px;padding:6px",box);
-   node("",bar,"ยกเลิก").onclick=()=>end();node("color:rgb(66,165,245)",bar,"ตกลง").onclick=()=>end(true);i.onkeydown=e=>{if(e.key==="Enter")end(true)};i.focus()};
+   node("",bar,"Cancel").onclick=()=>end();node("color:rgb(66,165,245)",bar,"OK").onclick=()=>end(true);i.onkeydown=e=>{if(e.key==="Enter")end(true)};i.focus()};
   const drop=(src,x,y)=>{
    const r=rows.find(r=>{const b=r.el.getBoundingClientRect();return y>=b.top&&y<b.bottom});if(!r||src.kids.some(k=>r.kids.includes(k)))return;
    const b=r.el.getBoundingClientRect(),f=(y-b.top)/b.height,into=!src.g&&r.g&&f>.25,after=f>.5;
@@ -1142,8 +1142,8 @@ function dragPlan(){
   const money=(window.gReplay?window.gReplayBalance():parseFloat(cfg.bal)||0)*(parseFloat(cfg.risk)||0)/100;
   const lot=ok&&dist>0?Math.floor(money/(dist*100)*100+1e-9)/100:0;
   sheet(ok?(buy?"BUY":"SELL")+" · lot "+(lot>=.01?lot.toFixed(2):"-"):"SL กับ TP อยู่ฝั่งเดียวกัน",
-   [["R:R",ok&&dist>0?"1 : "+(gain/dist).toFixed(2):"-"],["ขาดทุน / กำไร",lot>=.01?"$"+(lot*dist*100).toFixed(2)+" / $"+(lot*gain*100).toFixed(2):"-"]],
-   [ok&&lot<.01?"ทุนและ % เสี่ยงไม่พอสำหรับ 0.01 lot":"ลากเส้นเพื่อปรับ · 1 lot = 100 oz · ไม่รวม spread"],(ok&&lot>=.01?[[window.gReplay?"เปิดไม้ใน Replay":"เปิดไม้ทดลอง",()=>{if(window.gReplay)window.gReplayOpen({...v,lot,buy});else openPaper({...v,lot,buy});closeSheet()}]]:[]).concat([["ปิด",closeSheet]]));
+   [["R:R",ok&&dist>0?"1 : "+(gain/dist).toFixed(2):"-"],["Loss / Profit",lot>=.01?"$"+(lot*dist*100).toFixed(2)+" / $"+(lot*gain*100).toFixed(2):"-"]],
+   [ok&&lot<.01?"ทุนและ % เสี่ยงไม่พอสำหรับ 0.01 lot":"ลากเส้นเพื่อปรับ · 1 lot = 100 oz · ไม่รวม spread"],(ok&&lot>=.01?[[window.gReplay?"Open in Replay":"Open Paper Trade",()=>{if(window.gReplay)window.gReplayOpen({...v,lot,buy});else openPaper({...v,lot,buy});closeSheet()}]]:[]).concat([["Close",closeSheet]]));
   $("sheet").className="mini"};
  [["e","Entry","rgb(109,79,194)"],["s","SL","rgb(179,38,30)"],["t","TP","rgb(11,122,117)"]].forEach(([k,name,color])=>{
   const read=o=>setTimeout(()=>{if($("sheet").hidden)return;v[k]=o.points[0].value;card()},0);
@@ -1155,9 +1155,9 @@ $("planbtn").onclick=()=>{$("tbox").hidden=true;$("tmain").classList.remove("on"
 function openPage(name,title){
  panel(true);document.querySelector(".top b").textContent=title;
  document.querySelectorAll("[data-page]").forEach(p=>p.hidden=p.dataset.page!==name);$("panel").scrollTop=0}
-$("menu").onclick=()=>$("panel").hidden?openPage("set","ตั้งค่า"):panel(false);
-$("scanbtn").onclick=()=>openPage("scan","วิเคราะห์");
-$("tradebtn").onclick=()=>openPage("trade","แผนเทรด");
+$("menu").onclick=()=>$("panel").hidden?openPage("set","Settings"):panel(false);
+$("scanbtn").onclick=()=>openPage("scan","Analysis");
+$("tradebtn").onclick=()=>openPage("trade","Trade Plan");
 $("planbtn").addEventListener("click",()=>panel(false));
 
 let alerts=[],audio=null;
@@ -1178,12 +1178,12 @@ function askNotify(){try{if(Notification.permission==="default")Notification.req
 function savePaper(){try{localStorage.gold_paper=JSON.stringify(paper)}catch(e){}drawPaper()}
 function rText(list){
  const r=list.filter(Number.isFinite);
- return r.length?" · R เฉลี่ย "+(r.reduce((x,y)=>x+y,0)/r.length).toFixed(2)+" ("+r.length+" ไม้)":""}
+ return r.length?" · Avg R "+(r.reduce((x,y)=>x+y,0)/r.length).toFixed(2)+" ("+r.length+" ไม้)":""}
 function drawPaper(){
  const done=paper.filter(x=>x.pl!==undefined),win=done.filter(x=>x.pl>0).length,sum=done.reduce((a,x)=>a+x.pl,0);
- $("paper").textContent=done.length?"ชนะ "+win+"/"+done.length+" ("+Math.round(win/done.length*100)+"%) · รวม $"+sum.toFixed(2)+rText(done.map(x=>x.pl/(Math.abs(x.e-x.s)*x.lot*100))):paper.length?"":"ยังไม่มีไม้ เปิดได้จากคิด lot";
+ $("paper").textContent=done.length?"Win "+win+"/"+done.length+" ("+Math.round(win/done.length*100)+"%) · Total $"+sum.toFixed(2)+rText(done.map(x=>x.pl/(Math.abs(x.e-x.s)*x.lot*100))):paper.length?"":"ยังไม่มีไม้ เปิดได้จาก Lot Calc";
  paper.slice().reverse().forEach(x=>{const b=document.createElement("button");
-  b.textContent=(x.buy?"BUY ":"SELL ")+x.lot.toFixed(2)+" @ "+x.e.toFixed(2)+" · "+(x.pl!==undefined?"$"+x.pl.toFixed(2):(x.open?"ถืออยู่":"รอราคา ✕"))+(x.gap?" · ตรวจไม่ครบ":"");
+  b.textContent=(x.buy?"BUY ":"SELL ")+x.lot.toFixed(2)+" @ "+x.e.toFixed(2)+" · "+(x.pl!==undefined?"$"+x.pl.toFixed(2):(x.open?"Open":"Pending ✕"))+(x.gap?" · ตรวจไม่ครบ":"");
   b.onclick=()=>{if(x.pl!==undefined)return;if(x.open){say("ไม้ที่ถืออยู่ลบไม่ได้");return}if(confirm("ยกเลิกไม้ที่รอราคา?")){paper=paper.filter(y=>y!==x);savePaper()}};$("paper").append(b)})}
 function openPaper(p){
  askNotify();
@@ -2187,7 +2187,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     page.textContent = '';
     page.style.display = 'block';
     const total = history.reduce((a, t) => a + t.pl, 0);
-    el('div', 'font-size:18px;font-weight:600;margin-bottom:4px', page).textContent = 'ประวัติออร์เดอร์';
+    el('div', 'font-size:18px;font-weight:600;margin-bottom:4px', page).textContent = 'Order History';
     el('div', 'color:#f2c14e;margin-bottom:8px', page).textContent = history.length + ' รายการ · รวม ' + money(total) + (history.length ? ' · ชนะ ' + Math.round(history.filter(t => t.pl > 0).length / history.length * 100) + '%' : '') + rText(history.map(t => t.r));
     const top = el('div', 'margin-bottom:8px', page);
     top.className = 'seg';
@@ -2247,12 +2247,12 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   };
 
   const historyButton = document.createElement('button');
-  historyButton.textContent = 'ประวัติออร์เดอร์ (จุดเข้า-ออก)';
+  historyButton.textContent = 'Order History';
   historyButton.onclick = openHistory;
   $('levelsbtn').after(historyButton);
 
   const entry = document.createElement('button');
-  entry.textContent = 'ย้อนเล่นซ้อมเทรด (Replay)';
+  entry.textContent = 'Replay';
   entry.onclick = start;
   $('levelsbtn').after(entry);
 
@@ -2551,7 +2551,7 @@ function gMenu(){
     const add=(text,fn)=>{const b=document.createElement("button");b.type="button";b.className=ref.className;b.classList.remove("on","active","sel");b.dataset.g=key;b.textContent=text;b.onclick=fn;ref.parentElement.append(b);return b};
     const main=add(label,()=>{const g=read();g.show=g.show===false;localStorage[key]=JSON.stringify(g);(key==="gold_super"?window.srApply:window.ymApply)();main.style.borderColor=g.show?"\x23f2c14e":"";main.style.background=g.show?"\x23423c2c":""});
     if(read().show!==false){main.style.borderColor="\x23f2c14e";main.style.background="\x23423c2c"}
-    add("ตั้งค่า "+label,()=>set.click());
+    add(label+" Settings",()=>set.click());
   });
 }
 setInterval(gMenu,1000);
@@ -2734,7 +2734,7 @@ const load=async()=>{
  try{const j=await api("/api/news");events=j.events.slice().sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));stale=j.stale;failed=false}catch(e){failed=true}
  count();
 };
-news.onclick=()=>{const b=[...document.querySelectorAll("button")].find(x=>x.textContent==="ตารางข่าว USD");if(b)b.click()};
+news.onclick=()=>{const b=[...document.querySelectorAll("button")].find(x=>x.textContent==="News Calendar");if(b)b.click()};
 const quiet=()=>{if(kc)kc.setStyles({candle:{tooltip:{showRule:"none"}},indicator:{tooltip:{offsetTop:2}}})};
 $("ohlc").addEventListener("click",()=>{quiet();bar()});
 if(kc){quiet();kc.subscribeAction("onCrosshairChange",d=>{hover=d&&d.kLineData||null;bar()})}
@@ -2849,7 +2849,7 @@ foot.append(head("Tools"),row(["magnet","loupe","lock"]),head("Edit"),row(["undo
 const page=n=>document.querySelector("[data-page="+n+"]");
 const find=(p,re)=>[...p.querySelectorAll("button")].find(b=>re.test(b.textContent.trim()));
 const scan=()=>{
- const p=page("scan"),sup=find(p,/^Super$/),cfg1=find(p,/^ตั้งค่า Super$/),news=find(p,/^ข่าว$/),div=find(p,/^RSI Div$/),cfg2=find(p,/^ตั้งค่า RSI Div$/);
+ const p=page("scan"),sup=find(p,/^Super$/),cfg1=find(p,/^Super Settings$/),news=find(p,/^News$/),div=find(p,/^RSI Div$/),cfg2=find(p,/^RSI Div Settings$/);
  if(sup&&cfg1){sup.after(cfg1);if(news)cfg1.after(news)}
  if(div&&cfg2){div.after(cfg2);div.style.gridColumnStart="1"}
 };
@@ -2861,10 +2861,10 @@ const trade=()=>{
   list=list.filter(Boolean);if(!list.length)return;
   const h=document.createElement("h3"),d=document.createElement("div");
   h.textContent=title;d.className="trow";d.append(...list);mark.before(h,d)};
- const news=find(p,/ตารางข่าว/),replay=find(p,/Replay/),hist=find(p,/ประวัติออร์เดอร์/);
- group("คำนวณ lot",[$("planbtn"),$("levelsbtn")]);
- group("ซ้อมและประวัติ",[replay,hist]);
- group("ข่าว",[news]);
+ const news=find(p,/News Calendar/),replay=find(p,/Replay/),hist=find(p,/Order History/);
+ group("Lot Calc",[$("planbtn"),$("levelsbtn")]);
+ group("Practice & History",[replay,hist]);
+ group("News",[news]);
  done=true;
 };
 $("scanbtn").addEventListener("click",scan);

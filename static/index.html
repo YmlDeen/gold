@@ -15,32 +15,32 @@
 <button id="dapply">Apply to Selected</button></div>
 <div class="dfoot"><button id="magnet"></button><button id="loupe">Loupe</button><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="del">⌫ Delete</button><button id="lock"></button><button id="clear">Clear All</button></div>
 </div></div></div>
-<div class="seg" id="tfbar"><button data-v="1min">1m</button><button data-v="5min">5m</button><button data-v="15min" class=on>15m</button><button data-v="30min">30m</button><button data-v="1h">1h</button><button data-v="4h">4h</button><button data-v="132">1D</button><button data-v="1week">1W</button><button data-v="1month">1M</button><button data-v="3month">3M</button><button data-v="6month">6M</button><button data-v="12month">12M</button><button id="plus">อื่นๆ ▾</button></div>
-<div class="seg" id="bar"><button id="tfbtn"></button><button id="tmain">วาด</button><button id="scanbtn">วิเคราะห์</button><button id="tradebtn">แผนเทรด</button><button id="full">⛶</button></div>
+<div class="seg" id="tfbar"><button data-v="1min">1m</button><button data-v="5min">5m</button><button data-v="15min" class=on>15m</button><button data-v="30min">30m</button><button data-v="1h">1h</button><button data-v="4h">4h</button><button data-v="132">1D</button><button data-v="1week">1W</button><button data-v="1month">1M</button><button data-v="3month">3M</button><button data-v="6month">6M</button><button data-v="12month">12M</button><button id="plus">More ▾</button></div>
+<div class="seg" id="bar"><button id="tfbtn"></button><button id="tmain">Draw</button><button id="scanbtn">Analysis</button><button id="tradebtn">Trade Plan</button><button id="full">⛶</button></div>
 </div>
 <div id="panel" hidden>
-<div class="top"><b>เมนู</b><button id="close">✕</button></div>
+<div class="top"><b>Menu</b><button id="close">✕</button></div>
 <div class="page" data-page="scan">
-<h3>บนกราฟราคา</h3><div class="seg"><button id="ma20">MA 20</button><button id="ma50">MA 50</button><button id="ema">EMA 9/21</button></div>
-<h3>กราฟย่อย</h3><div class="seg"><button id="rsi">RSI 14</button><button id="macd">MACD</button></div>
+<h3>On Price Chart</h3><div class="seg"><button id="ma20">MA 20</button><button id="ma50">MA 50</button><button id="ema">EMA 9/21</button></div>
+<h3>Sub Chart</h3><div class="seg"><button id="rsi">RSI 14</button><button id="macd">MACD</button></div>
 <h3>SMC</h3><div class="seg"><button id="ob">Order Block</button><button id="brk">Breaker</button><button id="fvg">FVG</button><button id="struct">BOS / CHoCH</button><button id="liq">EQH / EQL</button><button id="pdz">Prem / Disc</button></div>
 <h3>ICT</h3><div class="seg"><button id="kz">Killzone</button><button id="sbul">Silver Bullet</button><button id="sweep">Sweep</button><button id="ote">OTE</button><button id="nyo">NY Open</button><button id="pdhl">PDH / PDL</button></div>
-<h3>Price Action / Supply &amp; Demand</h3><div class="seg"><button id="zone">แนวรับ/ต้าน</button><button id="pat">ชื่อแท่งเทียน</button><button id="sd">Supply/Demand</button></div>
-<h3>รูปแบบกราฟ</h3><div class="seg"><button id="line">กราฟเส้น</button><button id="log">Log scale</button></div>
-<h3>ชุด indicator ของคุณ</h3><div class="seg"><button id="tplsave">บันทึกชุดนี้</button><button id="tpluse">ใช้ชุดที่บันทึก</button></div>
+<h3>Price Action / Supply &amp; Demand</h3><div class="seg"><button id="zone">S/R</button><button id="pat">Candle Patterns</button><button id="sd">Supply/Demand</button></div>
+<h3>Chart Type</h3><div class="seg"><button id="line">Line Chart</button><button id="log">Log scale</button></div>
+<h3>Indicator Set</h3><div class="seg"><button id="tplsave">Save Set</button><button id="tpluse">Use Saved Set</button></div>
 </div>
 <div class="page" data-page="trade">
-<button id="planbtn">คิด lot (ลากเส้นเอง)</button><button id="levelsbtn">คิด lot จากแนวรับ/ต้าน</button>
-<h3>ไม้ทดลอง</h3><div id="paper"></div>
-<details><summary>ย้อนหลัง</summary><div id="data"><div id="info"></div><div id="cards"></div><button id="upd">อัปเดตข้อมูลย้อนหลัง</button></div></details>
+<button id="planbtn">Lot Calc (Manual)</button><button id="levelsbtn">Lot Calc from S/R</button>
+<h3>Paper Trade</h3><div id="paper"></div>
+<details><summary>History</summary><div id="data"><div id="info"></div><div id="cards"></div><button id="upd">Update History</button></div></details>
 </div>
 <div class="page" data-page="set">
-<h3>เส้นและระดับราคา</h3><div class="seg"><button id="lines">เส้นที่ตี</button><button id="mark">เส้นราคา</button><button id="sess">ช่วงตลาด</button></div>
-<h3>ข้อมูลบนกราฟ</h3><div class="seg"><button id="ohlc">OHLC</button><button id="card">การ์ดราคา</button><button id="timer">นับถอยหลัง</button><button id="grid">ตาราง</button></div>
-<h3>ควบคุมกราฟ</h3><div class="seg"><button id="free">เลื่อนกราฟ</button><button id="axdrag">ลากแกนปรับสเกล</button></div>
-<h3>หน้าจอ</h3><div class="seg"><button id="tools_on">ปุ่มวาด</button><button id="bare">ซ่อนทั้งหมด</button></div>
-<h3>แจ้งเตือนราคา</h3><div class="alrow"><input id="alprice" inputmode="decimal" placeholder="ราคาที่ต้องการ"><button id="aladd">ตั้งเตือน</button></div><div id="allist"></div>
-<h3>ค่าของคุณ</h3><div id="set"><label>Twelve Data key<input id="key" type="password" autocomplete="off"></label><label>พอร์ต USD<input id="bal" inputmode="decimal"></label><label>เสี่ยงต่อไม้ %<input id="risk" inputmode="decimal"></label><label>SL เลยแนว (USD)<input id="buf" inputmode="decimal"></label><label>ส่วนต่างโบรก +/-<input id="offset"></label><label>แนวของคุณ (บรรทัดละ: ราคา ชื่อ)<textarea id="levels" rows="4"></textarea></label><button id="save">บันทึกลงเครื่อง</button></div>
+<h3>Lines & Levels</h3><div class="seg"><button id="lines">Drawn Lines</button><button id="mark">Price Line</button><button id="sess">Sessions</button></div>
+<h3>Chart Info</h3><div class="seg"><button id="ohlc">OHLC</button><button id="card">Price Card</button><button id="timer">Countdown</button><button id="grid">Grid</button></div>
+<h3>Chart Control</h3><div class="seg"><button id="free">Pan Chart</button><button id="axdrag">Drag Axis Scale</button></div>
+<h3>Screen</h3><div class="seg"><button id="tools_on">Draw Button</button><button id="bare">Hide All</button></div>
+<h3>Price Alert</h3><div class="alrow"><input id="alprice" inputmode="decimal" placeholder="Target Price"><button id="aladd">Set Alert</button></div><div id="allist"></div>
+<h3>Your Settings</h3><div id="set"><label>Twelve Data key<input id="key" type="password" autocomplete="off"></label><label>Balance USD<input id="bal" inputmode="decimal"></label><label>Risk %<input id="risk" inputmode="decimal"></label><label>SL Buffer (USD)<input id="buf" inputmode="decimal"></label><label>Broker Offset +/-<input id="offset"></label><label>Your Levels (บรรทัดละ: ราคา ชื่อ)<textarea id="levels" rows="4"></textarea></label><button id="save">Save</button></div>
 </div>
 </div>
 <div id="sheet" hidden></div>
