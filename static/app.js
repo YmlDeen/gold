@@ -2217,8 +2217,8 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   stop:"M3 17h18M12 4v9M8 9l4 4 4-4",tp:"M3 19h18M12 15V4M8 8l4-4 4 4",sr:"M3 7h18M3 17h18",zone:"M3 8h18v8H3z"};
  let fav=["horizontalStraightLine","segment","fibonacciLine","elliott","rect"],tab="fav";
  try{fav=JSON.parse(localStorage.gold_drawfav)||fav}catch(e){}
- const cards=[...grid.children],key=b=>b.dataset.tool||b.dataset.role;
- const show=()=>{cards.forEach(b=>{const on=fav.includes(key(b));b.hidden=tab==="fav"?!on:b.dataset.cat!==tab;b.querySelector("i").textContent=on?"★":""});
+ const cards=[...grid.querySelectorAll("button")],subs=[...grid.querySelectorAll(".dsub")],key=b=>b.dataset.tool||b.dataset.role;
+ const show=()=>{cards.forEach(b=>{const on=fav.includes(key(b));b.hidden=tab==="fav"?!on:b.dataset.cat!==tab;b.querySelector("i").textContent=on?"★":""});subs.forEach(s=>s.hidden=tab!==s.dataset.sub);let run=[];const flush=()=>{if(run.length%2)run[run.length-1].classList.add("wide");run=[]};[...grid.children].forEach(n=>{n.classList.remove("wide");if(n.hidden)return;if(n.tagName==="BUTTON")run.push(n);else flush()});flush();
   box.querySelectorAll("[data-tab]").forEach(t=>t.classList.toggle("sel",t.dataset.tab===tab))};
  let held=false,timer=0;
  const drop=()=>clearTimeout(timer);
