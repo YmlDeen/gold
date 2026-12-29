@@ -267,7 +267,7 @@ function registerRuler(){
  shape("path",101,pathFig);
   shape("circle",3,({coordinates:c,overlay:o})=>c.length<2?[]:[{type:"circle",attrs:{x:c[0].x,y:c[0].y,r:Math.hypot(c[1].x-c[0].x,c[1].y-c[0].y)},styles:{style:"stroke",borderColor:ink(o),borderSize:o.styles?.line?.size||2}}]);
   shape("hray",2,({coordinates:c,bounding})=>c.length?[{type:"line",attrs:{coordinates:[c[0],{x:bounding.width,y:c[0].y}]}}]:[]);
-  shape("note",2,({coordinates:c,overlay:o})=>c.length?[{...label(c[0].x,c[0].y-4,o.extendData||"ข้อความ",o),ignoreEvent:false}]:[]);
+  shape("note",2,({coordinates:c,overlay:o})=>c.length?[{...label(c[0].x,c[0].y-4,o.extendData||"Text",o),ignoreEvent:false}]:[]);
   const neo=(c,o,w,full)=>{
    if(c.length<2)return [];
    const P=o.points,d=kc.getDataList(),a0=P[0].value,a1=P[1].value,A=Math.abs(a1-a0),up=a1>a0?1:-1;
@@ -364,17 +364,17 @@ async function initChart(){
   try{gYml(kc)}catch(e){console.error(e)}
  const patch=f=>{const i=sel;if(i<0||!items[i])return;if(items[i].lock){say("เส้นนี้ล็อกอยู่");return}const it={...items[i]};f(it);remember(it.role||it.type,it);change(items.map((x,k)=>k===i?it:x));sel=i;paintLock()};
  const fbtn=(text,fn,color)=>{const b=document.createElement("button");b.textContent=text;if(color)b.style.background=color;b.onclick=fn;fl.append(b);return b};
- ["","#ffffff","#f2c14e","#2dc08e","#f92855","#42a5f5"].forEach(c=>fbtn(c?"":"ปกติ",()=>patch(it=>{if(c)it.color=c;else delete it.color}),c));
- fbtn("ขนาด",()=>patch(it=>{const w=(it.width||2)%4+1;if(w===2)delete it.width;else it.width=w}));
- const fset=fbtn("ชุด Fib",()=>patch(it=>{const k=["neo","harm","abcd"];it.preset=k[(k.indexOf(it.preset||"neo")+1)%3]}));
- const fcfg=fbtn("ตั้งค่า Fib",()=>fibSettings(items[sel].type==="fibExt"?"ext":"ret"));
+ ["","#ffffff","#f2c14e","#2dc08e","#f92855","#42a5f5"].forEach(c=>fbtn(c?"":"Default",()=>patch(it=>{if(c)it.color=c;else delete it.color}),c));
+ fbtn("Size",()=>patch(it=>{const w=(it.width||2)%4+1;if(w===2)delete it.width;else it.width=w}));
+ const fset=fbtn("Fib Set",()=>patch(it=>{const k=["neo","harm","abcd"];it.preset=k[(k.indexOf(it.preset||"neo")+1)%3]}));
+ const fcfg=fbtn("Fib Settings",()=>fibSettings(items[sel].type==="fibExt"?"ext":"ret"));
   const ffill=fbtn("",()=>patch(it=>{const n={solid:"none",none:undefined}[it.fill||""];it.fill=it.fill?n:"solid"}));
-  const fedit=fbtn("แก้คำ",()=>{const t=(prompt("แก้ข้อความ",items[sel]?.text||"")||"").trim();if(t)patch(it=>{it.text=t})});
+  const fedit=fbtn("Edit Text",()=>{const t=(prompt("Edit Text",items[sel]?.text||"")||"").trim();if(t)patch(it=>{it.text=t})});
   const flock=fbtn("",()=>$("lock").onclick());
- fbtn("ลบ",()=>$("del").onclick());
- fbtn("✕ ปิด",()=>{sel=-1;render()});
+ fbtn("Delete",()=>$("del").onclick());
+ fbtn("✕ Close",()=>{sel=-1;render()});
  /* pal-v1 */
- const cl=fbtn("โคลน",()=>{
+ const cl=fbtn("Clone",()=>{
   const it=items[sel];if(!it)return;
   const q=kc.convertFromPixel([{x:0,y:100},{x:0,y:130}],{paneId:"candle_pane"}),d=Math.abs(q[0].value-q[1].value)||1;
   const c=JSON.parse(JSON.stringify(it));c.lock=false;c.pts.forEach(p=>p.v-=d);
@@ -423,16 +423,16 @@ async function initChart(){
  function paintFloat(){
   const it=items[sel];fl.hidden=!(sel>=0&&it);if(fl.hidden)return;
   fset.hidden=it.type!=="fibonacciLine";fset.textContent={neo:"NeoWave",harm:"Harmonic",abcd:"AB=CD"}[it.preset]||"NeoWave";
-  fedit.hidden=it.type!=="note";ffill.hidden=it.type!=="rect";ffill.textContent="พื้น: "+({solid:"ทึบ",none:"ไม่มี"}[it.fill]||"ใส");
+  fedit.hidden=it.type!=="note";ffill.hidden=it.type!=="rect";ffill.textContent="Fill: "+({solid:"Solid",none:"None"}[it.fill]||"Clear");
    fcfg.hidden=!(it.type==="fibExt"||(it.type==="fibonacciLine"&&(it.preset||"neo")==="neo"));
-   flock.textContent=it.lock?"ปลดล็อก":"ล็อก";
+   flock.textContent=it.lock?"Unlock":"Lock";
   fl.style.top=($("chart").getBoundingClientRect().top+36)+"px";
  }
  function paintLock(){
   paintFloat();
   const b=$("lock"),picked=sel>=0&&!!items[sel],it=picked?items[sel]:items[items.length-1];
   b.disabled=!it;
-  b.textContent=!it?"ไม่มีเส้น":(it.lock?"🔒 ล็อกอยู่":"🔓 ไม่ล็อก")+(picked?" · ที่เลือก":" · ล่าสุด");
+  b.textContent=!it?"No Line":(it.lock?"🔒 Locked":"🔓 Unlocked")+(picked?" · Selected":" · Last");
   b.style.borderColor=it&&it.lock?"#a78bfa":"";
  }
  function render(){
@@ -461,10 +461,10 @@ async function initChart(){
  const travel=(from,to)=>{cancel();if(!from.length)return;to.push(items);items=from.pop();sel=-1;render();save();buttons()};
  let waveEnd=null;
  const degSel=document.createElement("select");degSel.id="ddeg";degSel.style.gridColumn="1/-1";
- [["","คลื่น: Minor 1 A"],["d1","คลื่น: Primary วงคู่"],["d2","คลื่น: Intermediate (1) (A)"],["d3","คลื่น: Minute i a"]].forEach(([v,t])=>{const e=document.createElement("option");e.value=v;e.textContent=t;degSel.append(e)});
+ [["","Wave: Minor 1 A"],["d1","Wave: Primary Circled"],["d2","Wave: Intermediate (1) (A)"],["d3","Wave: Minute i a"]].forEach(([v,t])=>{const e=document.createElement("option");e.value=v;e.textContent=t;degSel.append(e)});
  $("dpreset").after(degSel);
  degSel.onchange=()=>{const at=sel,it=items[at];if(!it||!/^(wave|elliott)/.test(it.type))return;const n={...it};delete n.preset;if(degSel.value)n.preset=degSel.value;change(items.map((x,i)=>i===at?n:x));say("เปลี่ยนระดับคลื่นแล้ว ✓")};
- const endBtn=document.createElement("button");endBtn.textContent="✓ จบเส้น";endBtn.className="wave-done";endBtn.hidden=true;document.body.append(endBtn);
+ const endBtn=document.createElement("button");endBtn.textContent="✓ Finish";endBtn.className="wave-done";endBtn.hidden=true;document.body.append(endBtn);
  setInterval(()=>{endBtn.hidden=!(waveEnd&&pending&&pending===waveEnd.id)},200);
  endBtn.onclick=()=>{const f=waveEnd,o=f&&kc.getOverlayById(pending);if(!o){say("จบเส้นไม่ได้");return}
   let got=o.points.slice(0,o.currentStep-1);
@@ -481,7 +481,7 @@ async function initChart(){
    if(again)setTimeout(()=>{if(pending===id)endBtn.onclick()},60);
   },{capture:true,passive:true});
   const tree=document.createElement("div");
-  const names={horizontalStraightLine:"เส้นแนวนอน",segment:"เส้นแนวโน้ม",rect:"กรอบ",priceChannelLine:"ช่องคู่ขนาน",path:"เส้นทาง",note:"ข้อความ",fibonacciLine:"Fib Retracement",fibExt:"Fib Extension",circle:"วงกลม",ruler:"ช่วงวันที่และราคา",rayLine:"เส้นรังสี",hray:"เส้นรัศมีแนวนอน",zoneBand:"โซน"};
+  const names={horizontalStraightLine:"Horizontal Line",segment:"Trendline",rect:"Rectangle",priceChannelLine:"Channel",path:"Path",note:"Text",fibonacciLine:"Fib Retracement",fibExt:"Fib Extension",circle:"Circle",ruler:"Date & Price Range",rayLine:"Ray",hray:"Horizontal Ray",zoneBand:"Zone"};
   const IC={grip:"M5 8h14M5 12h14M5 16h14",open:"M6 9l6 6 6-6",shut:"M9 6l6 6-6 6",eye:"M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 10a2 2 0 100 4 2 2 0 000-4",off:"M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM4 20L20 4",lock:"M6 11h12v9H6zM9 11V8a3 3 0 016 0v3",trash:"M5 7h14M10 4h4M7 7l1 13h8l1-13",undo:"M9 7L4 12l5 5M4 12h11a5 5 0 010 10",full:"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",x:"M6 6l12 12M18 6L6 18"};
   const opened=new Set(),chosen=new Set();let full=false,rows=[];
   const node=(css,parent,text)=>{const e=document.createElement("div");e.style.cssText=css;if(text)e.textContent=text;if(parent)parent.append(e);return e};
@@ -535,17 +535,17 @@ async function initChart(){
    const opt=(text,fn)=>{node("padding:10px 12px;border-radius:10px;background:rgb(45,49,62)",bar,text).onclick=fn};
    const set=o=>act(items.map(x=>chosen.has(x)?{...x,...o}:x));
    const groups=[...new Set(items.map(x=>x.group).filter(Boolean))],g=pick[0].group,whole=g&&pick.every(x=>x.group===g)&&pick.length===items.filter(x=>x.group===g).length;
-   opt("📁 รวมกลุ่มใหม่ ("+pick.length+")",()=>ask("ชื่อกลุ่ม","",n=>{opened.add(n);set({group:n})}));
+   opt("📁 New Group ("+pick.length+")",()=>ask("Group Name","",n=>{opened.add(n);set({group:n})}));
    groups.filter(n=>!pick.every(x=>x.group===n)).forEach(n=>opt("→ "+n,()=>set({group:n})));
-   if(pick.some(x=>x.group))opt("แยกออกจากกลุ่ม",()=>set({group:undefined}));
-   if(whole)opt("เปลี่ยนชื่อกลุ่ม",()=>ask("ชื่อกลุ่ม",g,n=>{opened.add(n);set({group:n})}));
-   else if(pick.length===1)opt("เปลี่ยนชื่อ",()=>ask("ชื่อเส้น",name(pick[0]),n=>set({name:n})));
-   opt("ซ่อน",()=>set({hidden:true}));opt("แสดง",()=>set({hidden:false}));
-   const lk=pick.every(x=>x.lock);opt(lk?"ปลดล็อก":"ล็อก",()=>set({lock:!lk}));
-   opt("คัดลอก",()=>act([...items,...pick.map(x=>({...x,pts:x.pts&&x.pts.map(q=>({...q})),lock:false,...(x.group?{group:x.group.slice(0,32)+" (สำเนา)"}:{})}))]));
-   if(pick.length===1&&!pick[0].hidden)opt("ตั้งค่าบนกราฟ",()=>{sel=items.indexOf(pick[0]);chosen.clear();tree.remove();$("tbox").hidden=true;render()});
-   opt("ลบ",()=>act(items.filter(x=>!chosen.has(x))));
-   opt("ยกเลิกเลือก",()=>{chosen.clear();drawTree()});
+   if(pick.some(x=>x.group))opt("Ungroup",()=>set({group:undefined}));
+   if(whole)opt("Rename Group",()=>ask("Group Name",g,n=>{opened.add(n);set({group:n})}));
+   else if(pick.length===1)opt("Rename",()=>ask("Line Name",name(pick[0]),n=>set({name:n})));
+   opt("Hide",()=>set({hidden:true}));opt("Show",()=>set({hidden:false}));
+   const lk=pick.every(x=>x.lock);opt(lk?"Unlock":"Lock",()=>set({lock:!lk}));
+   opt("Duplicate",()=>act([...items,...pick.map(x=>({...x,pts:x.pts&&x.pts.map(q=>({...q})),lock:false,...(x.group?{group:x.group.slice(0,32)+" (สำเนา)"}:{})}))]));
+   if(pick.length===1&&!pick[0].hidden)opt("Edit on Chart",()=>{sel=items.indexOf(pick[0]);chosen.clear();tree.remove();$("tbox").hidden=true;render()});
+   opt("Delete",()=>act(items.filter(x=>!chosen.has(x))));
+   opt("Deselect",()=>{chosen.clear();drawTree()});
   }
   const tbtn=document.createElement("button");tbtn.textContent="🗂 Object Tree";tbtn.onclick=()=>{if(stash||!loaded)return;document.body.append(tree);drawTree()};$("clear").after(tbtn);
   window.gDrawSandbox=on=>{
@@ -563,7 +563,7 @@ async function initChart(){
    pending=kc.createOverlay(Object.assign(options(type,role,st),{onDrawEnd:e=>{
    const made={type,role,pts:pts(e.overlay),...st},id=e.overlay.id;pending=null;hint="";pick();say(stash?"":"บันทึกแล้ว ✓");
    setTimeout(()=>{kc.removeOverlay({id});remember(k,made);change([...items,made])},0);return false}}));if(waveEnd)waveEnd.id=pending;
-  hint=type==="path"?"แตะต่อได้เรื่อยๆ · แตะซ้ำจุดสุดท้ายหรือกด ✓ จบเส้น":type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
+  hint=type==="path"?"แตะต่อได้เรื่อยๆ · แตะซ้ำจุดสุดท้ายหรือกด ✓ Finish":type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const memo={},zf={};
  const off=(t,tz)=>{const h=Math.floor(t/36e5),k=tz+h;
@@ -1087,7 +1087,7 @@ document.querySelectorAll("[data-tool],[data-role]").forEach(b=>b.addEventListen
 
 function magMode(){try{return localStorage.gold_mag||"normal"}catch(e){return "normal"}}
 (()=>{
- const names={normal:"แม่เหล็ก: ปิด",weak_magnet:"แม่เหล็ก: อ่อน",strong_magnet:"แม่เหล็ก: แข็ง"},order=Object.keys(names);
+ const names={normal:"Magnet: Off",weak_magnet:"Magnet: Weak",strong_magnet:"Magnet: Strong"},order=Object.keys(names);
  const mag=$("magnet"),btn=$("loupe"),box=$("chart");
  const paintMag=()=>{const m=magMode();mag.textContent=names[m];mag.classList.toggle("on",m!=="normal")};
  mag.onclick=()=>{try{localStorage.gold_mag=order[(order.indexOf(magMode())+1)%3]}catch(e){}paintMag()};
@@ -2829,7 +2829,7 @@ const open=()=>{
   });
  };
  const by=s=>tfs.filter(b=>s.includes(b.textContent.slice(-1)));
- group("โปรด",tfs.filter(b=>fav.includes(b.dataset.v)));
+ group("Favorites",tfs.filter(b=>fav.includes(b.dataset.v)));
  group("นาที",by("m"));group("ชั่วโมง",by("h"));group("วันขึ้นไป",by("DWM"));
  document.body.append(back);
 };
@@ -2842,7 +2842,7 @@ const box=$("tbox"),style=box.querySelector(".dstyle"),foot=box.querySelector(".
 const head=t=>{const h=document.createElement("h5");h.textContent=t;return h};
 style.append($("dtext"),$("dcolor"),$("dwidth"),$("dapply"),$("dpreset"),$("ddeg"));
 const row=ids=>{const d=document.createElement("div");d.className="drow";d.style.setProperty("--n",ids.length);d.append(...ids.map($));return d};
-foot.append(head("ตัวช่วย"),row(["magnet","loupe","lock"]),head("แก้ไข"),row(["undo","redo","del","clear"]));
+foot.append(head("Tools"),row(["magnet","loupe","lock"]),head("Edit"),row(["undo","redo","del","clear"]));
 })();
 
 ;/* sheet-v2 */(()=>{
