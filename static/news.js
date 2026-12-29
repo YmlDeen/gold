@@ -13,7 +13,7 @@ const el=(tag,text,css)=>{const e=document.createElement(tag);if(text)e.textCont
 const box=el("div","","position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px");
 box.hidden=true;
 let data={events:[],stale:false,fetched:0},all=false,busy=false,err="",past=null,low=false;
-const IMPACT={High:["#e5484d","สูง"],Medium:["#f08c2e","กลาง"],Low:["#f2d14e","ต่ำ"],Holiday:["#c9ced8","วันหยุด"]};
+const IMPACT={High:["#e5484d","High"],Medium:["#f08c2e","Medium"],Low:["#f2d14e","Low"],Holiday:["#c9ced8","Holiday"]};
 const fmt=(t,o)=>new Date(t).toLocaleString("th-TH",{timeZone:"Asia/Bangkok",...o});
 async function load(force){
  busy=true;err="";draw();
@@ -40,8 +40,8 @@ function numRow(e,b){
  const past_=Date.parse(e.date)<=Date.now(),a=past_?actual(e):null,manual=!!mine[keyOf(e)];
  const grid=el("div");grid.className="news-nums";
  const cell=(label,value)=>{const c=el("div");c.append(el("small",label),el("span",value||"-"));grid.append(c);return c};
- cell("คาด",e.forecast);cell("ครั้งก่อน",e.previous);
- const c=cell(a&&!manual?"จริง (ย้อน)":past_?"จริง ✎":"จริง",a?a[0]:past_?"-":"รอ");
+ cell("Forecast",e.forecast);cell("Previous",e.previous);
+ const c=cell(a&&!manual?"Actual (ย้อน)":past_?"Actual ✎":"Actual",a?a[0]:past_?"-":"รอ");
  if(past_){c.className="edit";c.onclick=ev=>{
   ev.stopPropagation();
   const v=prompt("ค่าจริงของ "+e.title+" (เว้นว่างเพื่อลบ)",mine[keyOf(e)]||"");
@@ -56,23 +56,23 @@ function drawPast(){
  box.textContent="";
  const btn=(text,fn)=>{const b=el("button",text,"min-height:44px;flex:1");b.onclick=fn;return b};
  const bar=el("div","","display:flex;gap:6px;position:sticky;top:-8px;background:var(--bg);padding:8px 0;flex:none");
- bar.append(btn("← สัปดาห์นี้",()=>{past=null;draw()}),btn(low?"ซ่อนข่าวต่ำ":"รวมข่าวต่ำ",()=>{low=!low;drawPast()}));
+ bar.append(btn("← This Week",()=>{past=null;draw()}),btn(low?"Hide Low":"Show Low",()=>{low=!low;drawPast()}));
  box.append(bar,el("div","ทองขยับ (USD) หลังข่าว 15 นาที / 1 ชม. · ข่าวที่ออกเวลาเดียวกันได้ตัวเลขเดียวกัน","font-size:12px;color:#b7bfcc"));
  if(err)box.append(el("div",err,"color:#ffab66"));
  const list=past.filter(e=>low||e.impact!=="Low");
- if(!list.length)box.append(el("div","ยังไม่มีประวัติ จะเริ่มเก็บจากข่าวที่ออกแล้ว"+(low?"":" ลองกด รวมข่าวต่ำ")));
+ if(!list.length)box.append(el("div","ยังไม่มีประวัติ จะเริ่มเก็บจากข่าวที่ออกแล้ว"+(low?"":" ลองกด Show Low")));
  list.forEach(e=>{
   const [color,label]=IMPACT[e.impact]||IMPACT.Holiday;
   const b=el("button","","text-align:left;flex:none"),info=el("div","","font-weight:400;font-size:13px;margin-top:8px");
   const top=el("div","","display:flex;justify-content:space-between;font-size:13px");
   top.append(el("span",fmt(e.date,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})),el("span",label,"padding:1px 10px;border-radius:6px;color:#14161c;background:"+color));
-  b.append(top,el("div",e.title),el("div","15น. "+move(e.m15)+"  ·  1ชม. "+move(e.m60),"font-size:14px;color:#8fe3ef"));
+  b.append(top,el("div",e.title),el("div","15m "+move(e.m15)+"  ·  1h "+move(e.m60),"font-size:14px;color:#8fe3ef"));
   if(e.m60===undefined)b.append(el("div","ยังไม่มีแท่งราคาช่วงนั้น เปิดกราฟ 15m สักครั้ง","font-weight:400;font-size:12px;color:#ffab66"));
   explain(e.title).forEach(x=>info.append(el("div",x)));
   const same=past.filter(x=>x.title===e.title&&x.date<e.date).slice(0,6);
-  if(same.length){info.append(el("div","ครั้งก่อนๆ","margin-top:6px;color:#f2c14e"));same.forEach(x=>info.append(el("div",fmt(x.date,{day:"numeric",month:"short"})+": "+move(x.m15)+" / "+move(x.m60))))}
+  if(same.length){info.append(el("div","Previous Releases","margin-top:6px;color:#f2c14e"));same.forEach(x=>info.append(el("div",fmt(x.date,{day:"numeric",month:"short"})+": "+move(x.m15)+" / "+move(x.m60))))}
   const st=past.filter(x=>x.title===e.title&&x.m60!==undefined);
-  if(st.length)info.append(el("div","สถิติ 1ชม. จาก "+st.length+" ครั้ง: ขึ้น "+st.filter(x=>x.m60>0).length+" ลง "+st.filter(x=>x.m60<0).length+" · ขยับเฉลี่ย "+(st.reduce((s,x)=>s+Math.abs(x.m60),0)/st.length).toFixed(2),"margin-top:6px;color:rgb(242,193,78)"));
+  if(st.length)info.append(el("div","สถิติ 1h จาก "+st.length+" ครั้ง: ขึ้น "+st.filter(x=>x.m60>0).length+" ลง "+st.filter(x=>x.m60<0).length+" · ขยับเฉลี่ย "+(st.reduce((s,x)=>s+Math.abs(x.m60),0)/st.length).toFixed(2),"margin-top:6px;color:rgb(242,193,78)"));
   info.hidden=true;b.onclick=()=>info.hidden=!info.hidden;
   numRow(e,b);b.append(info);box.append(b);
  });
@@ -82,8 +82,8 @@ function draw(){
  box.textContent="";
  const btn=(text,fn)=>{const b=el("button",text,"min-height:44px;flex:1");b.onclick=fn;return b};
  const bar=el("div","","display:flex;gap:6px;position:sticky;top:-8px;background:var(--bg);padding:8px 0;flex:none");
- const upd=btn(busy?"กำลังอัปเดต...":"↻ อัปเดต",()=>load(true));upd.disabled=busy;
- bar.append(btn("✕ ปิด",()=>box.hidden=true),upd,btn("ประวัติ",showPast));
+ const upd=btn(busy?"กำลังอัปเดต...":"↻ Update",()=>load(true));upd.disabled=busy;
+ bar.append(btn("✕ Close",()=>box.hidden=true),upd,btn("History",showPast));
  box.append(bar,el("div","ข่าว USD สัปดาห์นี้ · เวลาไทย"+(data.fetched?" · ดึงเมื่อ "+fmt(data.fetched*1000,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""),"font-size:12px;color:#b7bfcc"));
  if(err)box.append(el("div",err,"color:#ffab66"));
  if(data.stale)box.append(el("div","⚠ ข้อมูลเก่า ดึงใหม่ไม่สำเร็จ","color:#ffab66"));
@@ -93,14 +93,14 @@ function draw(){
   const key=e.date.slice(0,10);
   if(key!==day){
    day=key;
-   box.append(el("div",(key===today?"วันนี้ · ":"")+fmt(e.date,{weekday:"long",day:"numeric",month:"short"}),"flex:none;margin-top:12px;padding:6px 10px;border-radius:8px;font-weight:700;"+(key===today?"background:#f2c14e;color:#14161c":"background:#343b4f")));
+   box.append(el("div",(key===today?"Today · ":"")+fmt(e.date,{weekday:"long",day:"numeric",month:"short"}),"flex:none;margin-top:12px;padding:6px 10px;border-radius:8px;font-weight:700;"+(key===today?"background:#f2c14e;color:#14161c":"background:#343b4f")));
   }
   const [color,label]=IMPACT[e.impact]||IMPACT.Holiday;
   const b=el("button","","min-height:56px;text-align:left;flex:none"),info=el("div","","font-weight:400;font-size:13px;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid #2f8f9d;background:#0f2a30;color:#8fe3ef");
   const top=el("div","","display:flex;justify-content:space-between;align-items:center;font-size:13px");
-  top.append(el("span",e.impact==="Holiday"?"ทั้งวัน":fmt(e.date,{hour:"2-digit",minute:"2-digit"})),el("span",label,"padding:1px 10px;border-radius:6px;color:#14161c;background:"+color));
+  top.append(el("span",e.impact==="Holiday"?"All Day":fmt(e.date,{hour:"2-digit",minute:"2-digit"})),el("span",label,"padding:1px 10px;border-radius:6px;color:#14161c;background:"+color));
   b.append(top,el("div",e.title));
-  info.append(el("div","คำอธิบาย","font-weight:700;color:#f2c14e"));
+  info.append(el("div","Explanation","font-weight:700;color:#f2c14e"));
   (e.impact==="Holiday"?["ธนาคารปิด สภาพคล่องต่ำ ราคาอาจแกว่งผิดปกติ"]:explain(e.title)).forEach(x=>info.append(el("div",x)));
   info.hidden=!all;
   b.onclick=()=>info.hidden=!info.hidden;
