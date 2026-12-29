@@ -2003,7 +2003,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     const index = (Array.isArray(found) ? found[0] : found).dataIndex;
     if (index === undefined) return;
     cut(Math.max(29, Math.min(data.length - 1, index)));
-    tell('แตะแท่งอื่นเพื่อเปลี่ยน หรือกดเริ่มตรงนี้');
+    tell('แตะแท่งอื่นเพื่อเปลี่ยน หรือกด Start Here');
   }, true);
 
   const start = () => {
@@ -2080,18 +2080,18 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
       playButton.onclick();
     }
   });
-  const moreButton = button(rows[1], 'อื่นๆ', () => {
+  const moreButton = button(rows[1], 'More', () => {
     rows[2].hidden = rows[3].hidden = !rows[2].hidden;
     moreButton.classList.toggle('on', !rows[2].hidden);
   });
-  button(rows[1], 'ออก', exit);
+  button(rows[1], 'Exit', exit);
 
-  const waitButton = button(rows[2], 'ตั้งรอ', () => {
+  const waitButton = button(rows[2], 'Pending', () => {
     waiting = !waiting;
     tell(waiting ? 'กด BUY หรือ SELL แล้วลากเส้นไปราคาที่ต้องการ' : '');
     paint();
   });
-  button(rows[2], 'คุ้มทุน', () => {
+  button(rows[2], 'Break Even', () => {
     const o = selected;
     if (!o || o.pending) {
       tell('เลือกไม้ที่ถืออยู่ก่อน');
@@ -2099,10 +2099,10 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     }
     move(o, 's', o.e);
   });
-  button(rows[2], 'ปิดหมด', () => { closeAll(); paint(); });
+  button(rows[2], 'Close All', () => { closeAll(); paint(); });
   const spreadButton = button(rows[3], 'spread 0.2', () => { spread = (spread + 1) % SPREADS.length; paint(); });
-  button(rows[3], 'ประวัติ', () => { pause(); openHistory(); });
-  button(rows[3], 'จุดเริ่ม', () => openStart());
+  button(rows[3], 'History', () => { pause(); openHistory(); });
+  button(rows[3], 'Start Point', () => openStart());
   rows[2].hidden = rows[3].hidden = true;
 
   const banner = el('div', 'flex-shrink:0', bar);
@@ -2118,7 +2118,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     moreButton.classList.toggle('on', false);
     tell(on ? 'เลื่อนกราฟ แล้วแตะแท่งที่จะเริ่ม' : '');
   };
-  button(banner, 'ยกเลิก', () => {
+  button(banner, 'Cancel', () => {
     picker(false);
     jump(i);
   });
@@ -2135,7 +2135,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     }
   });
   let chosen = null;
-  const goButton = button(banner, 'เริ่มตรงนี้', () => {
+  const goButton = button(banner, 'Start Here', () => {
     const k = chosen;
     if (k === null) return;
     picker(false);
@@ -2155,14 +2155,14 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
 
   const startPage = el('div', 'position:fixed;left:0;right:0;bottom:0;z-index:40;background:#161a23;border-radius:16px 16px 0 0;padding:14px;display:none;flex-direction:column;gap:8px', document.body);
   const closeStart = () => { startPage.style.display = 'none'; };
-  el('div', 'font-size:18px;font-weight:600', startPage).textContent = 'เริ่มย้อนจากตรงไหน';
-  button(startPage, 'แตะเลือกจากกราฟ', () => { closeStart(); pick(); });
-  button(startPage, 'สุ่มจากประวัติทั้งหมด', () => { closeStart(); randomStart(); });
+  el('div', 'font-size:18px;font-weight:600', startPage).textContent = 'Replay Start Point';
+  button(startPage, 'Pick on Chart', () => { closeStart(); pick(); });
+  button(startPage, 'Random Date', () => { closeStart(); randomStart(); });
   el('div', 'font-size:13px;color:#9aa3b8', startPage).textContent = 'หรือระบุวันเวลา (เวลาไทย)';
   const dateInput = el('input', 'width:100%;min-height:48px;font-size:16px', startPage);
   dateInput.type = 'datetime-local';
-  button(startPage, 'ไปวันที่นี้', () => { closeStart(); goDate(dateInput.value); });
-  button(startPage, 'ปิด', closeStart);
+  button(startPage, 'Go to Date', () => { closeStart(); goDate(dateInput.value); });
+  button(startPage, 'Close', closeStart);
   const range = el('div', 'font-size:12px;color:#9aa3b8;text-align:center', startPage);
 
   const openStart = () => {
@@ -2188,16 +2188,16 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     page.style.display = 'block';
     const total = history.reduce((a, t) => a + t.pl, 0);
     el('div', 'font-size:18px;font-weight:600;margin-bottom:4px', page).textContent = 'Order History';
-    el('div', 'color:#f2c14e;margin-bottom:8px', page).textContent = history.length + ' รายการ · รวม ' + money(total) + (history.length ? ' · ชนะ ' + Math.round(history.filter(t => t.pl > 0).length / history.length * 100) + '%' : '') + rText(history.map(t => t.r));
+    el('div', 'color:#f2c14e;margin-bottom:8px', page).textContent = history.length + ' trades · Total ' + money(total) + (history.length ? ' · Win ' + Math.round(history.filter(t => t.pl > 0).length / history.length * 100) + '%' : '') + rText(history.map(t => t.r));
     const top = el('div', 'margin-bottom:8px', page);
     top.className = 'seg';
-    button(top, 'ปิดหน้านี้', hidePage);
+    button(top, 'Close', hidePage);
     if (window.gReplay) {
-      button(top, 'สรุปรอบนี้', () => { hidePage(); report(false); });
+      button(top, 'Session Summary', () => { hidePage(); report(false); });
     } else {
-      button(top, showAll ? 'ซ่อนลูกศร' : 'โชว์ทุกจุด', () => { showAll = !showAll; focus = null; marks(); hidePage(); });
+      button(top, showAll ? 'Hide Arrows' : 'Show All', () => { showAll = !showAll; focus = null; marks(); hidePage(); });
     }
-    button(top, 'ล้างประวัติ', () => {
+    button(top, 'Clear History', () => {
       if (!confirm('ลบประวัติทั้งหมด?')) return;
       history = [];
       session = [];
