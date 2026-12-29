@@ -186,6 +186,43 @@ function neoImpulse(v){
  if(n>4&&(v[4]-v[1])*d<=0)kind+=" อาจเป็น Terminal";
  return {rows,kind:kind.trim()};
 }
+function neoCorr(v){
+ const n=v.length,d=Math.sign(v[1]-v[0]),len=i=>Math.abs(v[i]-v[i-1]),pct=r=>(r*100).toFixed(1)+"%",rows=[];
+ const add=(ok,name,info,at)=>rows.push({ok,name,info,at});
+ const b=n>2?len(2)/len(1):0,zz=b<.618;
+ add(n>2?(v[2]-v[1])*d<0:null,"B สวนทาง A",n>2?"B/A "+pct(b):"",2);
+ add(n>3?(v[3]-v[2])*d>0:null,"C ทางเดียวกับ A","",3);
+ add(n>3?len(3)/len(1)>=.382:null,"C ≥38.2% ของ A",n>3?"C/A "+pct(len(3)/len(1)):"",3);
+ let kind=n>2?(zz?"Zigzag":"Flat"):"";
+ if(n>3&&rows.every(r=>r.ok)){
+  const a=len(3)/len(1),m=len(3)/len(2);
+  kind+=" · "+(zz?(a<.618?"Truncated":a<=1.618?"Normal":"Elongated"):b<=.8?(m<1?"Double failure":m<=1.382?"B-failure":"Elongated"):b<=1?(m<1?"C-failure":m<=1.382?"Common":"Elongated"):b<=1.236?(m<1?"Irregular failure":"Irregular"):(m<1?"Running":"ไม่ใช่ Running"));
+ }
+ return {title:"แก้ตัว ABC",rows,kind};
+}
+function neoTri(v){
+ const n=v.length,len=i=>Math.abs(v[i]-v[i-1]),pct=r=>(r*100).toFixed(1)+"%",rows=[];
+ const add=(ok,name,info,at)=>rows.push({ok,name,info,at});
+ let turn=true,half=0;
+ for(let i=2;i<n;i++){if((v[i]-v[i-1])*(v[i-1]-v[i-2])>=0)turn=false;if(len(i)/len(i-1)>=.5)half++}
+ const done=Math.max(0,n-2),b=n>2?len(2)/len(1):0;
+ add(n>2?turn:null,"ขาสลับทิศ","",0);
+ add(n>2?b>=.382&&b<=2.618:null,"B 38.2-261.8% ของ A",n>2?"B/A "+pct(b):"",2);
+ add(half>=3?true:half+4-done<3?false:null,"ย้อน ≥50% อย่างน้อย 3 ขา",half+"/"+done,0);
+ let kind="";
+ if(n>5){
+  const [a,B,c,D,e]=[1,2,3,4,5].map(len),max=Math.max(a,B,c,D,e),min=Math.min(a,B,c,D,e);
+  if(c===max)kind="Neutral";
+  else if(e===max&&(a===min||B===min))kind="Expanding";
+  else if(e<D){
+   if(B<a&&c<B&&D<c)kind="Contracting Horizontal";
+   else if(B>a&&c<B&&D<c)kind="Contracting Irregular";
+   else if(B>a&&c<B&&D>c)kind="Contracting Running";
+  }
+  add(!!kind,"เข้ารูปสามเหลี่ยม",kind||"ไม่เข้าแบบใด",0);
+ }else add(null,"เข้ารูปสามเหลี่ยม","",0);
+ return {title:"สามเหลี่ยม",rows,kind};
+}
 function registerRuler(){
  const ink=o=>o.styles?.line?.color||String.fromCharCode(35)+"c9a7ff";
  const label=(x,y,text,o,base="bottom")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:base},styles:{color:"rgb(16,19,26)",backgroundColor:ink(o)}});
@@ -196,7 +233,7 @@ function registerRuler(){
   const v=o.points.map(p=>p.value),bad={},red="rgb(214,69,106)";
   const tag=i=>{const t=String(l[i]);if(t==="0")return t;if(o.extendData==="d2")return "("+t+")";if(o.extendData==="d3")return({"1":"i","2":"ii","3":"iii","4":"iv","5":"v"})[t]||t.toLowerCase();return t};
   const side=i=>c.length>1&&c[i].y<c[i?i-1:1].y?-1:1;
-  const neo5=rules&&c.length>1?neoImpulse(v):null;
+  const neo5=c.length<2?null:rules?neoImpulse(v):l==="0ABC"?neoCorr(v):l==="0ABCDE"?neoTri(v):null;
   if(neo5)neo5.rows.forEach(r=>{if(r.ok===false&&r.at)bad[r.at]="✗"});
   const out=c.length>1?[{type:"line",attrs:{coordinates:c},styles:{color:col,size:o.styles?.line?.size||1.5}}]:[];
   c.forEach((p,i)=>{
@@ -209,9 +246,9 @@ function registerRuler(){
   });
   if(neo5){
    const R=neo5.rows,count=k=>R.filter(r=>r.ok===k).length;
-   const list=[{text:"อิมพัลส์ ✓"+count(true)+" ✗"+count(false)+" รอ"+count(null)+(neo5.kind?" · "+neo5.kind:""),color:col}];
+   const list=[{text:(neo5.title||"อิมพัลส์")+" ✓"+count(true)+" ✗"+count(false)+" รอ"+count(null)+(neo5.kind?" · "+neo5.kind:""),color:col}];
    R.forEach(r=>list.push({text:(r.ok===null?"รอ ":r.ok?"✓ ":"✗ ")+r.name+(r.info?" · "+r.info:""),color:r.ok===null?"rgb(160,166,180)":r.ok?"rgb(45,192,142)":red}));
-   if(c.length>4){const q=(i,j)=>(Math.abs(v[i]-v[i-1])/Math.abs(v[j]-v[j-1])*100).toFixed(0)+"%";
+   if(rules&&c.length>4){const q=(i,j)=>(Math.abs(v[i]-v[i-1])/Math.abs(v[j]-v[j-1])*100).toFixed(0)+"%";
     list.push({text:"Alternation 2/4 ย้อน "+q(2,1)+"/"+q(4,3)+" · เวลา 4 = "+((c[4].x-c[3].x)/(c[2].x-c[1].x)*100).toFixed(0)+"% ของ 2",color:"rgb(160,166,180)"})}
    const ys=c.map(p=>p.y),h=list.length*19,x=Math.max(4,Math.min(c[0].x,bounding.width-230));
    let y=Math.max(...ys)+48;if(y+h>bounding.height)y=Math.max(4,Math.min(...ys)-48-h);
@@ -2240,7 +2277,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
  let fav=["horizontalStraightLine","segment","fibonacciLine","elliott","rect"],tab="fav";
  try{fav=JSON.parse(localStorage.gold_drawfav)||fav}catch(e){}
  const cards=[...grid.querySelectorAll("button")],subs=[...grid.querySelectorAll(".dsub")],key=b=>b.dataset.tool||b.dataset.role;
- const show=()=>{cards.forEach(b=>{const on=fav.includes(key(b));b.hidden=tab==="fav"?!on:b.dataset.cat!==tab;b.querySelector("i").textContent=on?"★":""});subs.forEach(s=>s.hidden=tab!==s.dataset.sub);let run=[];const flush=()=>{if(run.length%2)run[run.length-1].classList.add("wide");run=[]};[...grid.children].forEach(n=>{n.classList.remove("wide");if(n.hidden)return;if(n.tagName==="BUTTON")run.push(n);else flush()});flush();
+ const show=()=>{const st=box.querySelector(".dstyle");st.hidden=!["style","fib","wave"].includes(tab);[...st.children].forEach(n=>n.hidden=!(n.id==="dpreset"?tab==="fib":n.id==="ddeg"?tab==="wave":n.id==="dapply"?tab==="style"||tab==="fib":tab==="style"));cards.forEach(b=>{const on=fav.includes(key(b));b.hidden=tab==="fav"?!on:b.dataset.cat!==tab;b.querySelector("i").textContent=on?"★":""});subs.forEach(s=>s.hidden=tab!==s.dataset.sub);let run=[];const flush=()=>{if(run.length%2)run[run.length-1].classList.add("wide");run=[]};[...grid.children].forEach(n=>{n.classList.remove("wide");if(n.hidden)return;if(n.tagName==="BUTTON")run.push(n);else flush()});flush();
   box.querySelectorAll("[data-tab]").forEach(t=>t.classList.toggle("sel",t.dataset.tab===tab))};
  let held=false,timer=0;
  const drop=()=>clearTimeout(timer);
@@ -2803,7 +2840,6 @@ setInterval(sync,500);sync();
 ;/* sheet-v1 */(()=>{
 const box=$("tbox"),style=box.querySelector(".dstyle"),foot=box.querySelector(".dfoot");
 const head=t=>{const h=document.createElement("h5");h.textContent=t;return h};
-style.before(head("สไตล์เส้นและข้อความ"));
 style.append($("dtext"),$("dcolor"),$("dwidth"),$("dapply"),$("dpreset"),$("ddeg"));
 const row=ids=>{const d=document.createElement("div");d.className="drow";d.style.setProperty("--n",ids.length);d.append(...ids.map($));return d};
 foot.append(head("ตัวช่วย"),row(["magnet","loupe","lock"]),head("แก้ไข"),row(["undo","redo","del","clear"]));

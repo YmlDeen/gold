@@ -49,7 +49,7 @@ if shutil.which("node") and subprocess.run(["node", "test_plan.js"]).returncode:
     fails.append("test plan ไม่ผ่าน")
 if subprocess.run([sys.executable, "test_drawings.py"]).returncode:
     fails.append("test drawings ไม่ผ่าน")
-allowed |= {"test_plan.js", "test_drawings.py"}
+allowed |= {"test_plan.js", "test_drawings.py", "test_neorules.js"}
 fails[:] = [f for f in fails if not (f.startswith("ไฟล์เกินใน git") and not (tracked - allowed))]
 
 for f in fails:
