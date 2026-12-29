@@ -351,6 +351,7 @@ async function initChart(){
   if(i>=n)return d[n-1].timestamp+(i-n+1)*step();
   return i<0?d[0].timestamp+i*step():d[i].timestamp};
  const pts=o=>o.points.map(p=>({t:o.name==="horizontalStraightLine"||o.name==="zoneBand"?null:toTime(p),v:p.value}));
+ const gate=(id,active)=>{const o=kc.getOverlayById(id);if(!o)return;if(active)o.gActive=active;const f=o.createPointFigures;if(!f)return;o.createPointFigures=q=>{const r=[].concat(f.call(o,q)||[]);return active&&active()?r:r.map(x=>x.ignoreEvent===true?x:{...x,ignoreEvent:["mouseDownEvent",...(x.ignoreEvent||[])]})}};
  const buttons=()=>{$("undo").disabled=!undo.length;$("redo").disabled=!redo.length};
  const save=()=>stash?null:loaded?api("/api/drawings",items).catch(e=>say(e.message)):say("ยังโหลดเส้นเดิมไม่สำเร็จ จึงไม่เซฟ");
  const options=(type,role,st={})=>({name:type,mode:"normal",magnet:true,extendData:(type==="fibonacciLine"||/^(wave|elliott)/.test(type)?st.preset:type==="rect"?st.fill:st.text)||"",styles:{line:{color:st.color||ROLE[role]||"#c9a7ff",size:st.width||2}},onRightClick:()=>true});
@@ -451,8 +452,9 @@ async function initChart(){
      undo.push(JSON.parse(JSON.stringify(items)));undo[undo.length-1][i]=JSON.parse(before);redo=[];
      it.pts=now;save();buttons();if(it.text)setTimeout(render,0);return false}})));
      if(i===sel)window.gPick=ids[ids.length-1];
+    gate(ids[ids.length-1],()=>sel===i&&!it.lock);
     if(it.text&&it.type!=="note"&&ready){const p=it.pts[it.pts.length-1];
-     ids.push(kc.createOverlay(Object.assign(options("note",it.role,it),{lock:true,visible:!!S.lines&&!it.hidden,points:[{dataIndex:p.t===null?ready-4:toIndex(p.t),value:p.v}]})))}
+     ids.push(kc.createOverlay(Object.assign(options("note",it.role,it),{lock:true,visible:!!S.lines&&!it.hidden,points:[{dataIndex:p.t===null?ready-4:toIndex(p.t),value:p.v}]})));gate(ids[ids.length-1])}
   })
  }
  redraw=render;
@@ -1360,13 +1362,17 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   const find = (x, y) => {
     const list = overlays();
     if (list.some(o => o.currentStep !== undefined && o.currentStep !== -1)) return null;
-    let best = null;
+    let best = null, tap = null, off = false;
     const offer = (d, tx, ty, rank) => {
       if (d > REACH) return;
-      if (!best || rank < best.rank || (rank === best.rank && d < best.d)) best = { d, x: tx, y: ty, rank };
+      const cur = off ? tap : best;
+      if (cur && !(rank < cur.rank || (rank === cur.rank && d < cur.d))) return;
+      const c = { d, x: tx, y: ty, rank, off };
+      if (off) tap = c; else best = c;
     };
     list.forEach(o => {
-      if (o.lock || o.visible === false) return;
+      if (o.visible === false || (o.lock && !o.gActive)) return;
+      off = !!o.gActive && !o.gActive();
       const points = o.points.map(p => kc.convertToPixel(p, { paneId: 'candle_pane', absolute: true }));
       if (flat.includes(o.name)) {
         points.forEach(p => offer(Math.abs(p.y - y), x, p.y, 1));
@@ -1389,11 +1395,11 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
         offer(Math.hypot(tx - x, ty - y), tx, ty, 1);
       });
     });
-    return best;
+    return best || tap;
   };
 
   const chart = $('chart');
-  let grab = null;
+  let grab = null, pick = null;
   const PANE = { paneId: 'candle_pane', absolute: true };
 
   const rectHandle = q => {
@@ -1401,7 +1407,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     if (list.some(o => o.currentStep !== undefined && o.currentStep !== -1)) return null;
     let best = null;
     list.forEach(o => {
-      if (o.lock || o.visible === false) return;
+      if (o.lock || o.visible === false || (o.gActive && !o.gActive())) return;
       if (o.name === 'note') {
         const t = kc.convertToPixel(o.points[0], PANE), w = String(o.extendData || '').length * 9 + 48;
         if (Math.abs(q.x - t.x) <= w / 2 && q.y >= t.y - 40 && q.y <= t.y + 22) best = { id: o.id, i: 0, j: 0, d: 0, dx: t.x - q.x, dy: t.y - q.y, start: q, moved: false };
@@ -1446,6 +1452,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   };
 
   window.addEventListener('touchstart', e => {
+    pick = null;
     if (grab || e.touches.length !== 1 || !chart.contains(e.target) || e.target.closest('#tools')) return;
     const q = at(e.touches[0]);
     const main = kc.getDom('candle_pane', 'main');
@@ -1454,6 +1461,10 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     if (handle) { grab = { handle }; window.gGrab = true; block(e); return; }
     const hit = find(q.x, q.y);
     if (!hit) return;
+    if (hit.off) {
+      pick = { x: hit.x, y: hit.y, pageX: q.pageX + hit.x - q.x, pageY: q.pageY + hit.y - q.y, start: q };
+      return;
+    }
     grab = { dx: hit.x - q.x, dy: hit.y - q.y, start: q, last: q, moved: false };
     window.gGrab = true;
     block(e);
@@ -1461,6 +1472,10 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   }, { capture: true, passive: false });
 
   window.addEventListener('touchmove', e => {
+    if (pick) {
+      const m = at(e.touches[0]);
+      if (Math.hypot(m.x - pick.start.x, m.y - pick.start.y) > 8) pick = null;
+    }
     if (!grab) return;
     block(e);
     const q = at(e.touches[0]);
@@ -1472,6 +1487,11 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   }, { capture: true, passive: false });
 
   ['touchend', 'touchcancel'].forEach(name => window.addEventListener(name, e => {
+    if (pick) {
+      const t = pick;
+      pick = null;
+      if (name === 'touchend') setTimeout(() => kc._chartEvent.mouseClickEvent(t), 0);
+    }
     if (!grab) return;
     block(e);
     if (!grab.handle) return release(grab.last);
