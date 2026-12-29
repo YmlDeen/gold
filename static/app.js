@@ -598,7 +598,7 @@ async function initChart(){
   ctx.save();ctx.globalAlpha=.7;
   ctx.globalAlpha=1;ctx.font="500 10px "+FONT;ctx.textBaseline="middle";ctx.textAlign="left";
   const from=Math.max(0,visibleRange.from),to=Math.min(d.length,visibleRange.to),half=barSpace.bar/2;
-  [["Asia/Tokyo",9,18,"242,193,78","โตเกียว"],["Europe/London",8,17,"66,165,245","ลอนดอน"],["America/New_York",8,17,"255,112,88","นิวยอร์ก"]].forEach(([tz,a,b,rgb,name],k)=>{
+  [["Asia/Tokyo",9,18,"242,193,78","Tokyo"],["Europe/London",8,17,"66,165,245","London"],["America/New_York",8,17,"255,112,88","นิวยอร์ก"]].forEach(([tz,a,b,rgb,name],k)=>{
    const y=bounding.height-46+k*15;let s=null,e=0;
    const flush=()=>{if(s===null)return;const x=xAxis.convertToPixel(s)-half,w=xAxis.convertToPixel(e)+half-x;
     ctx.fillStyle="rgba("+rgb+",.18)";ctx.fillRect(x,y,w,13);
@@ -803,7 +803,7 @@ function show(h){
  h.periods.forEach((p,i)=>{
   const c=document.createElement("div");c.className="card";c.style.background=COL[i];
   const t=document.createElement("h2");t.textContent=p.name;c.append(t);
-  [["สูงสุด",p.high],["ต่ำสุด",p.low],["เปิด",p.open],["ปิด",p.close]].forEach(([k,v])=>{
+  [["High",p.high],["Low",p.low],["Open",p.open],["Close",p.close]].forEach(([k,v])=>{
    const r=document.createElement("div");r.className="row";
    [k,(v+offset).toFixed(2)].forEach(x=>{const s=document.createElement("span");s.textContent=x;r.append(s)});c.append(r)});
   $("cards").append(c)});
@@ -1841,15 +1841,15 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     });
     let past = [];
     try { past = JSON.parse(localStorage.gold_replay) || []; } catch (e) {}
-    sheet('สรุปรอบซ้อม', [
-      ['กำไรสุทธิ', money(sum(trades))],
-      ['จำนวนครั้งที่ปิด', String(trades.length)],
+    sheet('Session Summary', [
+      ['Net P/L', money(sum(trades))],
+      ['Closed Trades', String(trades.length)],
       ['Win rate', trades.length ? Math.round(wins.length / trades.length * 100) + '%' : '-'],
-      ['กำไรเฉลี่ย', wins.length ? money(sum(wins) / wins.length) : '-'],
-      ['ขาดทุนเฉลี่ย', losses.length ? money(sum(losses) / losses.length) : '-'],
+      ['Avg Win', wins.length ? money(sum(wins) / wins.length) : '-'],
+      ['Avg Loss', losses.length ? money(sum(losses) / losses.length) : '-'],
       ['Profit factor', sum(losses) < 0 ? (sum(wins) / -sum(losses)).toFixed(2) : '-'],
-      ['ติดลบสูงสุดจากยอดพีค', '$' + drop.toFixed(2)]
-    ], past.length ? ['รอบก่อน: ' + past.slice(-5).map(money).join(' , ')] : [], [['ปิด', closeSheet]]);
+      ['Max Drawdown', '$' + drop.toFixed(2)]
+    ], past.length ? ['Previous: ' + past.slice(-5).map(money).join(' , ')] : [], [['Close', closeSheet]]);
     if (!save) return;
     try { localStorage.gold_replay = JSON.stringify([...past, sum(trades)].slice(-20)); } catch (e) {}
   };
@@ -2324,18 +2324,18 @@ function fibSettings(k){
   const check=(parent,val)=>{const i=el("input","width:22px;height:22px",parent);i.type="checkbox";i.checked=val;return i};
   const select=(label,opts,val)=>{const r=row();el("span","width:110px",r).textContent=label;const n=el("select",field,r);
     opts.forEach(([v,t])=>n.add(new Option(t,v)));n.value=String(val);return n};
-  const line=select("เส้นระดับ",[["solid","ทึบ"],["dashed","ประ"],["dotted","จุด"]],g.line);
-  const size=select("ขนาดตัวอักษร",[10,12,14,16].map(n=>[n,n]),g.size);
-  const side=select("ป้ายชื่อ",[["","ขวา"],["1","ซ้าย"]],g.left?"1":"");
-  const flags=[["extend","ยืดเส้นไปทางขวา"],["price","ราคา"],["level","ระดับ"],["flip","กลับด้าน"]].map(([n,t])=>{
+  const line=select("Level Line",[["solid","Solid"],["dashed","Dashed"],["dotted","Dotted"]],g.line);
+  const size=select("Font Size",[10,12,14,16].map(n=>[n,n]),g.size);
+  const side=select("Label",[["","Right"],["1","Left"]],g.left?"1":"");
+  const flags=[["extend","Extend Right"],["price","Price"],["level","Level"],["flip","Reverse"]].map(([n,t])=>{
     const r=row(),i=check(r,g[n]);el("span","",r).textContent=t;return[n,i]});
   const levels=g.levels.map(([r,color,on])=>{const d=row(),a=check(d,on),b=el("input",field+";width:110px",d),c=el("input","width:56px;height:40px",d);
     b.type="number";b.step="0.001";b.value=r;c.type="color";c.value=color;return[a,b,c]});
   const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#0d1017;padding:12px 0",box);
   const btn=(t,fn)=>{const b=el("button",field+";flex:1",bar);b.textContent=t;b.onclick=fn};
-  btn("ค่าเริ่มต้น",()=>{delete localStorage["gold_fib_"+k];box.remove();window.gKc.setStyles({})});
-  btn("ยกเลิก",()=>box.remove());
-  btn("ตกลง",()=>{
+  btn("Default",()=>{delete localStorage["gold_fib_"+k];box.remove();window.gKc.setStyles({})});
+  btn("Cancel",()=>box.remove());
+  btn("OK",()=>{
     const out={line:line.value,size:+size.value,left:!!side.value,
       levels:levels.map(([a,b,c])=>[+b.value,c.value,a.checked])};
     flags.forEach(([n,i])=>out[n]=i.checked);
@@ -2424,8 +2424,8 @@ function gSuper(kc){
     const g=srCfg(),el=(tag,css,parent)=>{const n=document.createElement(tag);n.style.cssText=css;parent.append(n);return n};
     const box=el("div","position:fixed;inset:0;z-index:999;background:#0d1017;color:#e6e8ee;overflow:auto;padding:16px;font:15px sans-serif",document.body);
     const inputs={};
-    [["show","แสดง indicator"],["rsiOn","RSI + SMA"],["len","RSI Length"],["maLen","RSI MA Length"],
-     ["adxOn","ADX และ DI"],["adxLen","ADX Length"],["th","Threshold"],
+    [["show","Show Indicator"],["rsiOn","RSI + SMA"],["len","RSI Length"],["maLen","RSI MA Length"],
+     ["adxOn","ADX + DI"],["adxLen","ADX Length"],["th","Threshold"],
      ["stoOn","Stochastic RSI"],["k","K"],["d","D"],["sRsi","RSI Length"],["sLen","Stochastic Length"],
      ["divOn","Divergence"],["dLen","RSI Period"],["lbL","Pivot Left"],["lbR","Pivot Right"],["max","Max Range"],["min","Min Range"],
      ["bull","Bull"],["hbull","Hidden Bull"],["bear","Bear"],["hbear","Hidden Bear"]].forEach(([key,t])=>{
@@ -2434,9 +2434,9 @@ function gSuper(kc){
       i.type=flag?"checkbox":"number";if(flag)i.checked=g[key];else{i.min=1;i.value=g[key]}inputs[key]=i});
     const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#0d1017;padding:12px 0",box);
     const btn=(t,fn)=>{const b=el("button","flex:1;min-height:44px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px",bar);b.textContent=t;b.onclick=fn};
-    btn("ค่าเริ่มต้น",()=>{delete localStorage.gold_super;box.remove();apply()});
-    btn("ยกเลิก",()=>box.remove());
-    btn("ตกลง",()=>{const o={};for(const key in inputs){const i=inputs[key];
+    btn("Default",()=>{delete localStorage.gold_super;box.remove();apply()});
+    btn("Cancel",()=>box.remove());
+    btn("OK",()=>{const o={};for(const key in inputs){const i=inputs[key];
         o[key]=i.type==="checkbox"?i.checked:Math.max(1,Math.round(+i.value)||SR_DEF[key])}
       localStorage.gold_super=JSON.stringify(o);box.remove();apply()});
   };
@@ -2528,17 +2528,17 @@ function gYml(kc){
     const field=(key,t)=>{const get=input(row(t),g[key]);read.push(o=>o[key]=typeof g[key]==="boolean"||key==="stF"||key==="bbDev"?get():Math.max(1,Math.round(get())))};
     const list=(key,t)=>{const gets=g[key].map(([on,n],j)=>{const line=row(t+" "+(j+1));return[input(line,on),input(line,n)]});
       read.push(o=>o[key]=gets.map(([a,b])=>[a(),Math.max(1,Math.round(b()))]))};
-    field("show","แสดง indicator");
-    field("emaOn","[1] EMA");field("emaLabel","ป้าย EMA");list("ema","EMA");
-    field("stOn","[2] Supertrend");field("stLen","ATR Length");field("stF","Factor");field("stRma","ATR แบบ RMA");field("stSig","ป้าย Buy/Sell");field("stFill","ไฮไลต์พื้น");
+    field("show","Show Indicator");
+    field("emaOn","[1] EMA");field("emaLabel","EMA Label");list("ema","EMA");
+    field("stOn","[2] Supertrend");field("stLen","ATR Length");field("stF","Factor");field("stRma","ATR (RMA)");field("stSig","ป้าย Buy/Sell");field("stFill","ไฮไลต์พื้น");
     field("maOn","[3] MA");list("ma","MA");
     field("bbOn","[4] Bollinger Band");field("bbLen","BB Length");field("bbDev","StdDev");
     field("cdcOn","[5] CDC ActionZone");field("fast","Fast EMA");field("slow","Slow EMA");field("smooth","Smoothing");field("bars","ระบายสีแท่ง");field("fastOn","เส้น Fast");field("slowOn","เส้น Slow");field("sig","จุด Buy/Sell");
     const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#0d1017;padding:12px 0",box);
     const btn=(t,fn)=>{const b=el("button","flex:1;min-height:44px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px",bar);b.textContent=t;b.onclick=fn};
-    btn("ค่าเริ่มต้น",()=>{delete localStorage.gold_ymsuper;box.remove();apply()});
-    btn("ยกเลิก",()=>box.remove());
-    btn("ตกลง",()=>{const o={};read.forEach(f=>f(o));localStorage.gold_ymsuper=JSON.stringify(o);box.remove();apply()});
+    btn("Default",()=>{delete localStorage.gold_ymsuper;box.remove();apply()});
+    btn("Cancel",()=>box.remove());
+    btn("OK",()=>{const o={};read.forEach(f=>f(o));localStorage.gold_ymsuper=JSON.stringify(o);box.remove();apply()});
   };
   void("MA 20","Super",ymCfg,"gold_ymsuper",apply,open);
 }
@@ -2830,7 +2830,7 @@ const open=()=>{
  };
  const by=s=>tfs.filter(b=>s.includes(b.textContent.slice(-1)));
  group("Favorites",tfs.filter(b=>fav.includes(b.dataset.v)));
- group("นาที",by("m"));group("ชั่วโมง",by("h"));group("วันขึ้นไป",by("DWM"));
+ group("Minutes",by("m"));group("Hours",by("h"));group("Days+",by("DWM"));
  document.body.append(back);
 };
 wheel.onclick=open;
@@ -2875,12 +2875,12 @@ $("tradebtn").addEventListener("click",trade);
 ;/* move-v1 */(()=>{
 const page=document.querySelector('[data-page="set"]');
 const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;page.append(e);return e};
-make("h3","ย้ายข้อมูล (เส้นวาด ไม้ทดลอง ประวัติ Replay)");
-const area=make("textarea");area.rows=4;area.style.width="100%";area.placeholder="กดส่งออกเพื่อคัดลอก หรือวางข้อมูลที่นี่แล้วกดนำเข้า";
+make("h3","Data Transfer (เส้นวาด ไม้ทดลอง ประวัติ Replay)");
+const area=make("textarea");area.rows=4;area.style.width="100%";area.placeholder="กด Exportเพื่อคัดลอก หรือวางข้อมูลที่นี่แล้วกดนำเข้า";
 const read=k=>{try{return JSON.parse(localStorage[k])||[]}catch(e){return[]}};
 const drawn=async()=>{const r=await fetch("/api/drawings",{headers:{"X-Gold":"1"}}),j=await r.json();if(j.error)throw new Error(j.error);return j.items};
 const merge=(old,add,key)=>{const m=new Map(old.map(x=>[key(x),x]));add.forEach(x=>{const o=m.get(key(x));if(!o||(o.pl===undefined&&x.pl!==undefined))m.set(key(x),x)});return[...m.values()]};
-const out=make("button","ส่งออก"),inn=make("button","นำเข้า (เพิ่มเข้า ไม่ลบของเดิม)");
+const out=make("button","Export"),inn=make("button","Import (เพิ่มเข้า ไม่ลบของเดิม)");
 [out,inn].forEach(b=>{b.style.cssText="width:100%;min-height:44px;margin-top:6px"});
 out.onclick=async()=>{try{
  area.value=JSON.stringify({gold:1,drawings:await drawn(),paper:read("gold_paper"),trades:read("gold_trades")});
@@ -2936,7 +2936,7 @@ kc.createIndicator("SRZ",true,{id:"candle_pane"});
 
 ;/* ui-scan2 */(()=>{
 const p=document.querySelector("[data-page=scan]"),b=document.createElement("button");
-b.id="clrall";b.textContent="ปิด indicator ทั้งหมด";
+b.id="clrall";b.textContent="Hide All Indicators";
 b.onclick=()=>p.querySelectorAll(".seg button.on").forEach(x=>{if(x.id!=="line"&&x.id!=="log")x.click()});
 p.append(b);
 })();
@@ -3006,9 +3006,9 @@ const host=document.querySelector("main>.head .price"),ref=$("sess");
 if(!host||!ref)return;
 const el=document.createElement("span"),btn=document.createElement("button");
 el.style.cssText="order:2;flex-basis:100%;font-size:11px;white-space:pre;line-height:1.7;color:rgb(170,176,190);pointer-events:auto";
-btn.textContent="เวลาตลาด";ref.after(btn);host.append(el);
+btn.textContent="Market Hours";ref.after(btn);host.append(el);
 let show=true,open=false;try{show=localStorage.gold_mclock!=="0"}catch(e){}
-const list=[["โตเกียว","Asia/Tokyo",9,18],["ลอนดอน","Europe/London",8,17],["นิวยอร์ก","America/New_York",8,17]];
+const list=[["Tokyo","Asia/Tokyo",9,18],["London","Europe/London",8,17],["New York","America/New_York",8,17]];
 const fmts={},part=(t,tz)=>{const f=fmts[tz]||(fmts[tz]=new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",weekday:"short",hour:"numeric",minute:"numeric",second:"numeric"})),p={};
  f.formatToParts(t).forEach(x=>p[x.type]=x.value);
  return {day:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(p.weekday),h:+p.hour,s:p.hour*3600+p.minute*60+ +p.second}};
@@ -3019,7 +3019,7 @@ const state=([name,tz,a,b],now)=>{
  let at=now+((on?b:a)*3600-p.s+add*86400)*1000;
  at+=((on?b:a)-part(at,tz).h)*36e5;
  const m=Math.ceil((at-now)/60000);
- return {name,on,m,text:name+(on?" ปิด ":" เปิด ")+thai(at)+" · อีก "+Math.floor(m/60)+":"+String(m%60).padStart(2,"0")}};
+ return {name,on,m,text:name+(on?" Close ":" Open ")+thai(at)+" · อีก "+Math.floor(m/60)+":"+String(m%60).padStart(2,"0")}};
 const draw=()=>{
  btn.classList.toggle("on",show);el.hidden=!show;if(!show)return;
  const now=Date.now(),all=list.map(x=>state(x,now)),ny=part(now,"America/New_York");
