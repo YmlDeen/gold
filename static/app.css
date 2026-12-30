@@ -409,3 +409,5 @@ main>.head .price .news{order:3;width:auto;max-width:100%;box-sizing:border-box;
 [id=tbox] .dstyle[hidden]{display:none!important}
 body [id=tbox] .dtabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
 body [id=tbox] .dtabs button{min-width:0!important;padding:0 4px}
+body [id=tbox]{background-color:rgb(28,33,45)!important}
+body [id=tbox] [id=dgrid]>button[data-tool=ewABC]{grid-column:auto!important}
