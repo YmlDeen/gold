@@ -49,3 +49,7 @@ LESSONS
 - Test on localhost:8000 with fresh localStorage too
 - New names in appended blocks of app.js must not clash with existing ones
 - Do not use gsave while untracked files exist
+
+APP.JS
+- Edit src/app/*.js only, then run python tools/build.py
+- static/app.js is generated, commit both

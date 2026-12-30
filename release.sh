@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 PKG=com.ymldeen.gold
 
+python tools/build.py
 python check.py
 
 if ! adb get-state >/dev/null 2>&1; then
@@ -13,7 +14,7 @@ if ! adb get-state >/dev/null 2>&1; then
 fi
 
 git add -u
-git add static android .github release.sh
+git add src tools tests static android .github release.sh
 git diff --cached --quiet || git commit -m "${1:-update}"
 git push
 old=$(gh run list --workflow apk -L 1 --json databaseId -q '.[0].databaseId')

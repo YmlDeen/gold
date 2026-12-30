@@ -25,7 +25,7 @@ allowed = {".gitignore", "HANDOFF.md", "gold.py", "check.py", "static/index.html
 tracked = set(subprocess.check_output(["git", "ls-files"], text=True).split())
 allowed |= {"DESIGN.md", "ROADMAP.md", "release.sh", "check.py", "check_data.py", "ELLIOTTWAVE.md"}
 allowed |= {"README.md", "news.py", "static/news.js", "static/news_rules.json"}
-tracked = {f for f in tracked if not f.startswith(("android/", ".github/", "tests/", "tools/"))}
+tracked = {f for f in tracked if not f.startswith(("android/", ".github/", "tests/", "tools/", "src/"))}
 if tracked - allowed:
     fails.append("ไฟล์เกินใน git: " + ", ".join(sorted(tracked - allowed)))
 
@@ -53,6 +53,9 @@ if subprocess.run([sys.executable, "tests/test_drawings.py"]).returncode:
     fails.append("test drawings ไม่ผ่าน")
 allowed |= {"test_plan.js", "test_drawings.py", "test_neorules.js"}
 fails[:] = [f for f in fails if not (f.startswith("ไฟล์เกินใน git") and not (tracked - allowed))]
+
+if b"".join(open(p, "rb").read() for p in sorted(__import__("glob").glob("src/app/*.js"))) != open("static/app.js", "rb").read():
+    fails.append("static/app.js ไม่ตรงกับ src/app ให้รัน python tools/build.py")
 
 for f in fails:
     print("FAIL", f)
