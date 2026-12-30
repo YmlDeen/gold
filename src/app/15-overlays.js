@@ -9,7 +9,7 @@ function registerRuler(){
   const [dg,nl]=String(o.extendData||"").split("|"),D=GDEG.find(d=>d[0]===dg)||GDEG[8];
   const tag=i=>{let t=String(l[i]);if(t==="0")return t;if(/^\d$/.test(t)){if(D[2]!=="1"){t=["0","I","II","III","IV","V"][+t]||t;if(D[2]==="r")t=t.toLowerCase()}}else if(D[3]==="l")t=t.toLowerCase();return D[4]?D[4][0]+t+D[4][1]:t};
   const side=i=>c.length>1&&c[i].y<c[i?i-1:1].y?-1:1;
-  const neo5=c.length<2?null:rules===true?neoImpulse(v):rules?null:l==="0ABC"?neoCorr(v):l==="0ABCDE"?neoTri(v):null;
+  const neo5=c.length<2?null:rules===true?neoImpulse(v):l==="0ABCDEFG"?neoDia(v):rules?null:l==="0ABC"?neoCorr(v):l==="0ABCDE"?neoTri(v):null;
   if(neo5)neo5.rows.forEach(r=>{if(r.ok===false&&r.at)bad[r.at]="✗"});
   if((rules==="classic"||rules==="diag")&&c.length>2){
    const d=Math.sign(v[1]-v[0]),len=i=>Math.abs(v[i]-v[i-1]);
@@ -31,18 +31,19 @@ function registerRuler(){
    const R=neo5.rows,count=k=>R.filter(r=>r.ok===k).length;
    const list=[{text:(neo5.title||"อิมพัลส์")+" ✓"+count(true)+" ✗"+count(false)+" รอ"+count(null)+(neo5.kind?" · "+neo5.kind:""),color:col}];
    R.forEach(r=>list.push({text:(r.ok===null?"รอ ":r.ok?"✓ ":"✗ ")+r.name+(r.info?" · "+r.info:""),color:r.ok===null?"rgb(160,166,180)":r.ok?"rgb(45,192,142)":red}));
-   if(rules&&c.length>4){const q=(i,j)=>(Math.abs(v[i]-v[i-1])/Math.abs(v[j]-v[j-1])*100).toFixed(0)+"%";
+   if(rules===true&&c.length>4){const q=(i,j)=>(Math.abs(v[i]-v[i-1])/Math.abs(v[j]-v[j-1])*100).toFixed(0)+"%";
     list.push({text:"Alternation 2/4 ย้อน "+q(2,1)+"/"+q(4,3)+" · เวลา 4 = "+((c[4].x-c[3].x)/(c[2].x-c[1].x)*100).toFixed(0)+"% ของ 2",color:"rgb(160,166,180)"})}
-   if(rules===true){
+   if(rules===true||l==="0ABCDEFG"){
+    const dia=l==="0ABCDEFG";
     const k=window.gKc,t=o.points.map(p=>p.dataIndex);
     if(k&&t.every(n=>n!==undefined)){
-     const w=neoTiming(v,t),miss=w.filter(r=>!r.ok),z=neoNext(v,t);
+     const w=(dia?neoDiaTiming:neoTiming)(v,t),miss=w.filter(r=>!r.ok),z=(dia?neoDiaNext:neoNext)(v,t);
      if(w.length)list.push({text:"เวลา ✓"+(w.length-miss.length)+" △"+miss.length,color:"rgb(160,166,180)"});
-     miss.forEach(r=>list.push({text:"△ "+r.name+(r.info?" · "+r.info:""),color:"rgb(242,193,78)"}));
+     miss.slice(0,4).forEach(r=>list.push({text:"△ "+r.name+(r.info?" · "+r.info:""),color:"rgb(242,193,78)"}));
      if(z){
       const px=i=>k.convertToPixel({dataIndex:i},{paneId:"candle_pane"}).x,x0=px(z.from),x1=px(z.to),y0=yAxis.convertToPixel(z.hi),y1=yAxis.convertToPixel(z.lo);
       out.push({type:"rect",ignoreEvent:true,attrs:{x:x0,y:Math.min(y0,y1),width:Math.max(2,x1-x0),height:Math.max(2,Math.abs(y1-y0))},styles:{style:"stroke_fill",color:"rgba(66,165,245,.14)",borderColor:"rgb(66,165,245)",borderSize:1,borderStyle:"dashed",borderDashedValue:[4,4]}},
-       {type:"text",ignoreEvent:true,attrs:{x:x0,y:Math.min(y0,y1)-2,text:"W"+z.wave+" · "+z.lo.toFixed(0)+"-"+z.hi.toFixed(0)+" · "+(z.from-t[t.length-1])+"-"+(z.to-t[t.length-1])+" แท่ง",align:"left",baseline:"bottom"},styles:{color:"rgb(66,165,245)",size:11,family:FONT,backgroundColor:"rgba(19,23,34,.88)"}});
+       {type:"text",ignoreEvent:true,attrs:{x:x0,y:Math.min(y0,y1)-2,text:(z.name||"W"+z.wave)+" · "+z.lo.toFixed(0)+"-"+z.hi.toFixed(0)+" · "+(z.from-t[t.length-1])+"-"+(z.to-t[t.length-1])+" แท่ง",align:"left",baseline:"bottom"},styles:{color:"rgb(66,165,245)",size:11,family:FONT,backgroundColor:"rgba(19,23,34,.88)"}});
      }
     }
    }

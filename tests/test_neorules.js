@@ -22,4 +22,10 @@ let z=nx([0,10],[0,10]);near(z.lo,3.82);near(z.hi,6.18);assert.strictEqual(z.to,
 z=nx([0,10,5],[0,10,20]);near(z.lo,21.18);near(z.hi,31.18);
 z=nx([0,10,5,25],[0,10,20,40]);near(z.lo,15);near(z.hi,20.28);
 assert.strictEqual(tm([0,10,5],[0,10,15])[0].ok,false);
+const [dia,dt,dn]=new Function(s.slice(s.indexOf("function neoImpulse("),s.indexOf("function registerRuler("))+"return [neoDia,neoDiaTiming,neoDiaNext]")();
+assert.strictEqual(dia([0,10,2,8,4,10,2,12]).kind,"Bow-Tie");
+assert.strictEqual(dia([0,4,-2,6,-4,4,-2,2]).kind,"Diamond");
+const y=dn([0,10,2,8,4],[0,10,20,30,40]);
+assert.strictEqual(y.name,"E");near(y.lo,8);near(y.hi,10);
+assert.strictEqual(dt([0,10,2],[0,10,30])[0].ok,false);
 console.log("test neorules ผ่าน");

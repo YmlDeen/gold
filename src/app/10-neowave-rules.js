@@ -76,3 +76,36 @@ function neoTiming(v,t){
  }
  return rows;
 }
+function neoDia(v){
+ const n=v.length,len=i=>Math.abs(v[i]-v[i-1]),rows=[];
+ const add=(ok,name,info,at)=>rows.push({ok,name,info,at});
+ let turn=true,kind="";
+ for(let i=2;i<n;i++)if((v[i]-v[i-1])*(v[i-1]-v[i-2])>=0)turn=false;
+ add(n>2?turn:null,"ขาสลับทิศ","",0);
+ if(n>5){
+  const C=len(3),D=len(4),E=len(5);
+  kind=D<C&&D<E?"Bow-Tie":D>C&&D>E?"Diamond":"";
+  add(!!kind,"D เป็นจุดกลับความกว้าง",kind||"ไม่เข้าแบบ",4);
+ }else add(null,"D เป็นจุดกลับความกว้าง","",4);
+ return {title:"Diametric",rows,kind};
+}
+function neoDiaTiming(v,t){
+ const n=v.length,P=i=>Math.abs(v[i]-v[i-1]),T=i=>t[i]-t[i-1],rt=(a,b)=>Math.min(a,b)/Math.max(a,b),rows=[];
+ const add=(ok,name,info="")=>rows.push({ok,name,info}),L=" ABCDEFG";
+ for(let i=2;i<n;i++){const q=T(i)/((t[i-1]-t[0])/(i-1));add(q>=.618&&q<=1.618,"เวลา "+L[i],(q*100).toFixed(0)+"% ของเฉลี่ย")}
+ const eq=q=>q>=.9||Math.abs(q-.618)<=.07;
+ [[5,3],[6,2],[7,1]].forEach(([a,b])=>{if(n>a)add(eq(rt(P(a),P(b)))||eq(rt(T(a),T(b))),"คู่ "+L[b]+"-"+L[a])});
+ return rows;
+}
+function neoDiaNext(v,t){
+ const n=v.length;if(n<2||n>7)return null;
+ const P=i=>Math.abs(v[i]-v[i-1]),d=-Math.sign(v[n-1]-v[n-2]),avg=(t[n-1]-t[0])/(n-1);
+ if(!d||avg<=0)return null;
+ let lo,hi;
+ if(n===2){lo=P(1)*.382;hi=P(1)}
+ else if(n<5){lo=P(n-1)*.618;hi=P(n-1)*1.618}
+ else if(n===5){lo=Math.max(P(3)*.618,P(4)<P(3)?P(4):0);hi=P(3)}
+ else{const m=P(8-n);lo=m*.618;hi=m}
+ const a=v[n-1]+d*lo,b=v[n-1]+d*hi;
+ return {name:"ABCDEFG"[n-1],lo:Math.min(a,b),hi:Math.max(a,b),from:t[n-1]+Math.round(avg*.8),to:t[n-1]+Math.round(avg*1.25)};
+}
