@@ -3202,7 +3202,7 @@ const place=()=>{if(dock.hidden||!dock.offsetWidth)return;
  const t=parseFloat(dock.style.top),l=parseFloat(dock.style.left),below=r.bottom-t-dock.offsetHeight-10,above=t-r.top-10,up=above>below,set=(k,v)=>more.style.setProperty(k,v,"important");
  set("max-height",Math.max(120,up?above:below)+"px");set("top",up?"auto":"calc(100% + 6px)");set("bottom",up?"calc(100% + 6px)":"auto");
  set("left",Math.min(0,innerWidth-l-208)+"px")};
-const sync=()=>{const show=recent||!fl.hidden;if(!show)open=false;dock.hidden=!show;more.hidden=!open;main.hidden=false;deg.hidden=false;dots.classList.toggle("on",open);
+const sync=()=>{const show=recent||!fl.hidden;if(!show)open=false;dock.hidden=!show;more.hidden=!open;main.hidden=false;deg.hidden=fl.hidden||!fl.dataset.wave;dots.classList.toggle("on",open);
  const pal=document.querySelector(".pal");if(pal&&!open)pal.hidden=true;place()};
 let moved=false;
 dock.addEventListener("pointerdown",e=>{moved=false;if(more.contains(e.target))return;const d=dock.getBoundingClientRect();drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:d.left,y:d.top}});
@@ -3216,7 +3216,7 @@ dock.addEventListener("pointerup",drop);dock.addEventListener("pointercancel",dr
 dock.addEventListener("click",e=>{if(moved){moved=false;e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener("fullscreenchange",()=>{const f=document.fullscreenElement;(f&&f!==document.documentElement?f:document.body).append(dock);setTimeout(place,200)});
 new ResizeObserver(place).observe(chart);
-new MutationObserver(sync).observe(fl,{attributes:true,attributeFilter:["hidden"]});
+new MutationObserver(sync).observe(fl,{attributes:true,attributeFilter:["hidden","data-wave"]});
 window.gDockRecent=()=>{recent=true;sync()};
 dots.onclick=()=>{open=!open;more.scrollLeft=0;sync()};
 chart.addEventListener("pointerdown",e=>{if(dock.contains(e.target)||box.contains(e.target))return;recent=false;open=false;sync()},true);
