@@ -52,3 +52,27 @@ function neoTri(v){
  }else add(null,"เข้ารูปสามเหลี่ยม","",0);
  return {title:"สามเหลี่ยม",rows,kind};
 }
+function neoNext(v,t){
+ const n=v.length;if(n<2||n>5)return null;
+ const d=Math.sign(v[1]-v[0]),P=i=>Math.abs(v[i]-v[i-1]),T=i=>t[i]-t[i-1];
+ if(!d||T(1)<=0||(n===4&&(v[3]-v[1])*d<=0))return null;
+ let a,b,from,to;
+ if(n===2){a=v[1]-d*P(1)*.382;b=v[1]-d*P(1)*.618;from=T(1);to=T(1)*1.618}
+ else if(n===3){a=v[2]+d*P(1)*1.618;b=v[2]+d*P(1)*2.618;from=T(1);to=T(1)*1.618}
+ else if(n===4){const lim=x=>d>0?Math.max(x,v[1]):Math.min(x,v[1]);a=lim(v[3]-d*P(3)*.236);b=lim(v[3]-d*P(3)*.5);from=T(2);to=T(2)*1.618}
+ else{const short=P(3)<P(1),lo=(short?P(3):P(1))*.618,hi=short?P(3):Math.max(P(1),Math.abs(v[3]-v[0])*.618);a=v[4]+d*lo;b=v[4]+d*hi;from=T(1)*.618;to=T(1)*1.618}
+ return {wave:n,lo:Math.min(a,b),hi:Math.max(a,b),from:t[n-1]+Math.round(from),to:t[n-1]+Math.round(to)};
+}
+function neoTiming(v,t){
+ const n=v.length,P=i=>Math.abs(v[i]-v[i-1]),T=i=>t[i]-t[i-1],rt=(a,b)=>Math.min(a,b)/Math.max(a,b),rows=[];
+ const add=(ok,name,info="")=>rows.push({ok,name,info});
+ if(n>2)add(T(2)>=T(1),"เวลา 2 ≥ 1",T(2)+"/"+T(1)+" แท่ง");
+ for(let i=2;i<n;i++)add(rt(P(i),P(i-1))>=1/3||rt(T(i),T(i-1))>=1/3,"สมดุล "+(i-1)+"-"+i);
+ if(n>4)add(Math.abs(T(4)/T(2)-1)>=.2,"เวลา 4 ต่างจาก 2",T(4)+"/"+T(2));
+ if(n>5){
+  const x=[T(1),T(3),T(5)],m=[1,3,5].sort((a,b)=>P(b)-P(a)),eq=q=>q>=.9||Math.abs(q-.618)<=.07;
+  add(Math.max(...x)/Math.min(...x)>1.1,"เวลา 1 3 5 ไม่เท่ากันหมด",x.join("/"));
+  add(eq(rt(P(m[1]),P(m[2])))||eq(rt(T(m[1]),T(m[2]))),"Equality "+m[1]+"-"+m[2]);
+ }
+ return rows;
+}

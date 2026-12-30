@@ -241,12 +241,36 @@ function neoTri(v){
  }else add(null,"เข้ารูปสามเหลี่ยม","",0);
  return {title:"สามเหลี่ยม",rows,kind};
 }
+function neoNext(v,t){
+ const n=v.length;if(n<2||n>5)return null;
+ const d=Math.sign(v[1]-v[0]),P=i=>Math.abs(v[i]-v[i-1]),T=i=>t[i]-t[i-1];
+ if(!d||T(1)<=0||(n===4&&(v[3]-v[1])*d<=0))return null;
+ let a,b,from,to;
+ if(n===2){a=v[1]-d*P(1)*.382;b=v[1]-d*P(1)*.618;from=T(1);to=T(1)*1.618}
+ else if(n===3){a=v[2]+d*P(1)*1.618;b=v[2]+d*P(1)*2.618;from=T(1);to=T(1)*1.618}
+ else if(n===4){const lim=x=>d>0?Math.max(x,v[1]):Math.min(x,v[1]);a=lim(v[3]-d*P(3)*.236);b=lim(v[3]-d*P(3)*.5);from=T(2);to=T(2)*1.618}
+ else{const short=P(3)<P(1),lo=(short?P(3):P(1))*.618,hi=short?P(3):Math.max(P(1),Math.abs(v[3]-v[0])*.618);a=v[4]+d*lo;b=v[4]+d*hi;from=T(1)*.618;to=T(1)*1.618}
+ return {wave:n,lo:Math.min(a,b),hi:Math.max(a,b),from:t[n-1]+Math.round(from),to:t[n-1]+Math.round(to)};
+}
+function neoTiming(v,t){
+ const n=v.length,P=i=>Math.abs(v[i]-v[i-1]),T=i=>t[i]-t[i-1],rt=(a,b)=>Math.min(a,b)/Math.max(a,b),rows=[];
+ const add=(ok,name,info="")=>rows.push({ok,name,info});
+ if(n>2)add(T(2)>=T(1),"เวลา 2 ≥ 1",T(2)+"/"+T(1)+" แท่ง");
+ for(let i=2;i<n;i++)add(rt(P(i),P(i-1))>=1/3||rt(T(i),T(i-1))>=1/3,"สมดุล "+(i-1)+"-"+i);
+ if(n>4)add(Math.abs(T(4)/T(2)-1)>=.2,"เวลา 4 ต่างจาก 2",T(4)+"/"+T(2));
+ if(n>5){
+  const x=[T(1),T(3),T(5)],m=[1,3,5].sort((a,b)=>P(b)-P(a)),eq=q=>q>=.9||Math.abs(q-.618)<=.07;
+  add(Math.max(...x)/Math.min(...x)>1.1,"เวลา 1 3 5 ไม่เท่ากันหมด",x.join("/"));
+  add(eq(rt(P(m[1]),P(m[2])))||eq(rt(T(m[1]),T(m[2]))),"Equality "+m[1]+"-"+m[2]);
+ }
+ return rows;
+}
 function registerRuler(){
  const ink=o=>o.styles?.line?.color||String.fromCharCode(35)+"c9a7ff";
  const label=(x,y,text,o,base="bottom")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:base},styles:{color:"rgb(16,19,26)",backgroundColor:ink(o)}});
  const shape=(name,steps,figures)=>klinecharts.registerOverlay({name,totalStep:steps,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:figures});
  const plain=(x,y,text,color,size=11)=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:"middle"},styles:{color,size,family:FONT,backgroundColor:"transparent",borderSize:0,paddingLeft:0,paddingRight:0,paddingTop:0,paddingBottom:0}});
- const wave=(l,rules)=>({coordinates:c,overlay:o,bounding})=>{
+ const wave=(l,rules)=>({coordinates:c,overlay:o,bounding,yAxis})=>{
   const raw=o.styles?.line?.color,col=!raw||raw.toLowerCase()===String.fromCharCode(35)+"c9a7ff"?"rgb(242,193,78)":raw;
   const v=o.points.map(p=>p.value),bad={},red="rgb(214,69,106)";
   const [dg,nl]=String(o.extendData||"").split("|"),D=GDEG.find(d=>d[0]===dg)||GDEG[8];
@@ -276,6 +300,19 @@ function registerRuler(){
    R.forEach(r=>list.push({text:(r.ok===null?"รอ ":r.ok?"✓ ":"✗ ")+r.name+(r.info?" · "+r.info:""),color:r.ok===null?"rgb(160,166,180)":r.ok?"rgb(45,192,142)":red}));
    if(rules&&c.length>4){const q=(i,j)=>(Math.abs(v[i]-v[i-1])/Math.abs(v[j]-v[j-1])*100).toFixed(0)+"%";
     list.push({text:"Alternation 2/4 ย้อน "+q(2,1)+"/"+q(4,3)+" · เวลา 4 = "+((c[4].x-c[3].x)/(c[2].x-c[1].x)*100).toFixed(0)+"% ของ 2",color:"rgb(160,166,180)"})}
+   if(rules===true){
+    const k=window.gKc,t=o.points.map(p=>p.dataIndex);
+    if(k&&t.every(n=>n!==undefined)){
+     const w=neoTiming(v,t),miss=w.filter(r=>!r.ok),z=neoNext(v,t);
+     if(w.length)list.push({text:"เวลา ✓"+(w.length-miss.length)+" △"+miss.length,color:"rgb(160,166,180)"});
+     miss.forEach(r=>list.push({text:"△ "+r.name+(r.info?" · "+r.info:""),color:"rgb(242,193,78)"}));
+     if(z){
+      const px=i=>k.convertToPixel({dataIndex:i},{paneId:"candle_pane"}).x,x0=px(z.from),x1=px(z.to),y0=yAxis.convertToPixel(z.hi),y1=yAxis.convertToPixel(z.lo);
+      out.push({type:"rect",ignoreEvent:true,attrs:{x:x0,y:Math.min(y0,y1),width:Math.max(2,x1-x0),height:Math.max(2,Math.abs(y1-y0))},styles:{style:"stroke_fill",color:"rgba(66,165,245,.14)",borderColor:"rgb(66,165,245)",borderSize:1,borderStyle:"dashed",borderDashedValue:[4,4]}},
+       {type:"text",ignoreEvent:true,attrs:{x:x0,y:Math.min(y0,y1)-2,text:"W"+z.wave+" · "+z.lo.toFixed(0)+"-"+z.hi.toFixed(0)+" · "+(z.from-t[t.length-1])+"-"+(z.to-t[t.length-1])+" แท่ง",align:"left",baseline:"bottom"},styles:{color:"rgb(66,165,245)",size:11,family:FONT,backgroundColor:"rgba(19,23,34,.88)"}});
+     }
+    }
+   }
    const ys=c.map(p=>p.y),h=list.length*19,x=Math.max(4,Math.min(c[0].x,bounding.width-230));
    let y=Math.max(...ys)+48;if(y+h>bounding.height)y=Math.max(4,Math.min(...ys)-48-h);
    list.forEach((r,i)=>out.push({type:"text",ignoreEvent:true,attrs:{x,y:y+i*19,text:r.text,align:"left",baseline:"top"},styles:{color:r.color,size:11,family:FONT,backgroundColor:"rgba(19,23,34,.88)",borderSize:0,borderRadius:4,paddingLeft:5,paddingRight:5,paddingTop:3,paddingBottom:3}}));
