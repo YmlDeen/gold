@@ -1,5 +1,5 @@
 const fs=require("fs"),path=require("path"),os=require("os");
-const{load}=require("./smoke.js");
+const{load}=require("../tests/smoke.js");
 const tf=process.argv[2]||"15min",limit=+process.argv[3]||20000,HOLD=100;
 const home=process.env.GOLD_HOME||path.join(os.homedir(),"projects/gold");
 const file=path.join(home,"history_utc","XAUUSD_"+tf+".csv");

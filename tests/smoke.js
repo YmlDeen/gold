@@ -27,7 +27,7 @@ function load(){
  box.window=box;box.self=box;
  vm.createContext(box);
  for(const f of ["calendar.js","app.js","news.js"]){
-  const p=path.join(__dirname,"static",f);
+  const p=path.join(__dirname,"..","static",f);
   if(fs.existsSync(p))vm.runInContext(fs.readFileSync(p,"utf8"),box,{filename:f});
  }
  return{box,indicators,errors};

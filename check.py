@@ -25,7 +25,7 @@ allowed = {".gitignore", "HANDOFF.md", "gold.py", "check.py", "static/index.html
 tracked = set(subprocess.check_output(["git", "ls-files"], text=True).split())
 allowed |= {"DESIGN.md", "ROADMAP.md", "release.sh", "check.py", "check_data.py", "ELLIOTTWAVE.md"}
 allowed |= {"README.md", "news.py", "static/news.js", "static/news_rules.json"}
-tracked = {f for f in tracked if not f.startswith(("android/", ".github/"))}
+tracked = {f for f in tracked if not f.startswith(("android/", ".github/", "tests/", "tools/"))}
 if tracked - allowed:
     fails.append("ไฟล์เกินใน git: " + ", ".join(sorted(tracked - allowed)))
 
@@ -42,14 +42,14 @@ else:
 
 allowed |= {"smoke.js", "backtest.js", "static/choco.ttf"}
 fails[:] = [f for f in fails if not (f.startswith("ไฟล์เกินใน git") and not (tracked - allowed))]
-if shutil.which("node") and subprocess.run(["node", "smoke.js"]).returncode:
+if shutil.which("node") and subprocess.run(["node", "tests/smoke.js"]).returncode:
     fails.append("smoke test ไม่ผ่าน")
 
-if shutil.which("node") and subprocess.run(["node", "test_plan.js"]).returncode:
+if shutil.which("node") and subprocess.run(["node", "tests/test_plan.js"]).returncode:
     fails.append("test plan ไม่ผ่าน")
-if shutil.which("node") and subprocess.run(["node", "test_neorules.js"]).returncode:
+if shutil.which("node") and subprocess.run(["node", "tests/test_neorules.js"]).returncode:
     fails.append("test neorules ไม่ผ่าน")
-if subprocess.run([sys.executable, "test_drawings.py"]).returncode:
+if subprocess.run([sys.executable, "tests/test_drawings.py"]).returncode:
     fails.append("test drawings ไม่ผ่าน")
 allowed |= {"test_plan.js", "test_drawings.py", "test_neorules.js"}
 fails[:] = [f for f in fails if not (f.startswith("ไฟล์เกินใน git") and not (tracked - allowed))]

@@ -1,5 +1,7 @@
 import csv, os
 from datetime import datetime, timezone
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from gold import EARLY_CLOSE, HOLIDAYS, THIN_DAYS
 
 STEP = {"1min": 1, "5min": 5, "15min": 15, "30min": 30, "1h": 60, "4h": 240}

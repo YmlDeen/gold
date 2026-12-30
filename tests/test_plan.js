@@ -1,5 +1,5 @@
 const fs=require("fs"),assert=require("assert");
-const src=fs.readFileSync(__dirname+"/static/app.js","utf8");
+const src=fs.readFileSync(__dirname+"/../static/app.js","utf8");
 const code=src.slice(src.indexOf("function plan(l){"),src.indexOf("function sheet("));
 const plan=(cfg,l,groups=[l.z])=>new Function("cfg","groups","l",code+"return plan(l)")(cfg,groups,l);
 const z={lo:4000,hi:4002},buy={side:"buy",price:4002,z},sell={side:"sell",price:4000,z};

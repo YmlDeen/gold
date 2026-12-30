@@ -1,3 +1,5 @@
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 import gold
 
 line = {"type": "segment", "pts": [{"t": 1, "v": "4000"}, {"t": None, "v": 4001}]}

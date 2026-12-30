@@ -1,4 +1,4 @@
-const assert=require("assert"),s=require("fs").readFileSync("static/app.js","utf8");
+const assert=require("assert"),s=require("fs").readFileSync(__dirname+"/../static/app.js","utf8");
 const f=new Function(s.slice(s.indexOf("function neoImpulse("),s.indexOf("function registerRuler("))+"return neoImpulse")();
 const good=f([0,10,5,25,18,28]);
 assert(good.rows.every(r=>r.ok===true));

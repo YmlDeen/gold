@@ -4,7 +4,7 @@ commit หลายงานก่อน แล้วค่อย build
 
 ไว้ทีหลัง
 ---------
-- backtest lab (มี backtest.js สำหรับโซน SD แล้ว)
+- backtest lab (มี tools/backtest.js สำหรับโซน SD แล้ว)
 - timeframe แยกต่อ indicator (แบบยังไม่อนุมัติ)
 - วัดส่วนต่างราคา gold-api กับ Twelve Data จาก price_diff.csv (ยังไม่ยืนยันผล)
 

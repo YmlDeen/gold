@@ -19,7 +19,7 @@ STATE
 - Not confirmed on device: long-press crosshair, remember scroll switch, pause on API limit, screen-off news alert
 
 OPEN (see ROADMAP.md)
-- backtest lab (scope not agreed; backtest.js covers SD zones only)
+- backtest lab (scope not agreed; tools/backtest.js covers SD zones only)
 - per-indicator timeframe (design not approved)
 - price gap gold-api vs Twelve Data from price_diff.csv (result not confirmed)
 
@@ -45,7 +45,7 @@ COMMANDS
 
 LESSONS
 - After deleting a code range, check no other function went with it
-- node --check is not enough, call indicator draw too (smoke.js does)
+- node --check is not enough, call indicator draw too (tests/smoke.js does)
 - Test on localhost:8000 with fresh localStorage too
 - New names in appended blocks of app.js must not clash with existing ones
 - Do not use gsave while untracked files exist
