@@ -79,7 +79,7 @@ news.onclick=()=>{const b=[...document.querySelectorAll("button")].find(x=>x.tex
 const quiet=()=>{if(kc)kc.setStyles({candle:{tooltip:{showRule:"none"}},indicator:{tooltip:{offsetTop:2}}})};
 $("ohlc").addEventListener("click",()=>{quiet();bar()});
 if(kc){quiet();kc.subscribeAction("onCrosshairChange",d=>{hover=d&&d.kLineData||null;bar()})}
-setInterval(bar,1000);setInterval(count,30000);setInterval(load,600000);bar();load();
+setInterval(bar,1000);setInterval(count,30000);mode.addEventListener("click",()=>setTimeout(load,300));setInterval(load,600000);bar();load();
 })();
 
 ;/* cd-v1 */(()=>{

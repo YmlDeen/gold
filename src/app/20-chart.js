@@ -16,9 +16,10 @@ async function initChart(){
  registerRuler();registerExtra();registerZone();
  kc=klinecharts.init("chart");gMagnet(kc);kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
  const keys=["struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess","kz","sweep"];
- let S={kz:0,sweep:0,log:0,struct:0,ob:0,fvg:0,brk:0,liq:0,pdz:0,ote:0,sbul:0,nyo:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:1,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null;
+ let S={kz:0,sweep:0,log:0,struct:0,ob:0,fvg:0,brk:0,liq:0,pdz:0,ote:0,sbul:0,nyo:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:0,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null;
  try{const v=JSON.parse(localStorage.gold_show);Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]});if(v.smc)S.ob=S.fvg=1}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
+ if(!localStorage.gold_rsi1){let sr={};try{sr=JSON.parse(localStorage.gold_super)||{}}catch(e){}if(sr.show!==false)S.rsi=0;localStorage.gold_rsi1="1"}
  const line=c=>({color:c,size:1,style:"solid",smooth:false,dashedValue:[2,2]});
  let items=[],ids=[],undo=[],redo=[],sel=-1,pending=null,loaded=false,stash=null;window.gPending=()=>!!pending;
  const step=()=>{const d=kc.getDataList(),n=d.length;let m=Infinity;for(let i=Math.max(1,n-20);i<n;i++)m=Math.min(m,d[i].timestamp-d[i-1].timestamp);return m<Infinity?m:60000};
@@ -456,7 +457,7 @@ async function initChart(){
    try{localStorage.gold_prev=JSON.stringify(prev)}catch(e){}
    if(showZone)$("zone").click();
   }else{
-   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["ema","macd","struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","kz","sweep"].includes(k)?0:1));
+   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["rsi","ema","macd","struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","kz","sweep"].includes(k)?0:1));
    if(!prev||prev.zone)$("zone").click();
    window.gSupers(prev&&prev.sup?prev.sup:[true,true]);
   }

@@ -86,7 +86,7 @@ function draw(){
  bar.append(btn("✕ Close",()=>box.hidden=true),upd,btn("History",showPast));
  box.append(bar,el("div","ข่าว USD สัปดาห์นี้ · เวลาไทย"+(data.fetched?" · ดึงเมื่อ "+fmt(data.fetched*1000,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""),"font-size:12px;color:#b7bfcc"));
  if(err)box.append(el("div",err,"color:#ffab66"));
- if(data.stale)box.append(el("div","⚠ ข้อมูลเก่า ดึงใหม่ไม่สำเร็จ","color:#ffab66"));
+ if(data.stale)box.append(el("div","⚠ ข้อมูลเก่า","color:#ffab66"));
  const now=Date.now(),today=new Date(now+252e5).toISOString().slice(0,10);
  let day="";
  data.events.forEach(e=>{
@@ -149,6 +149,7 @@ async function refresh(){
  try{week=(await api("/api/news")).events;old=(await api("/api/news?history=1")).events}catch(e){}
  paint();
 }
+$("mode").addEventListener("click",()=>setTimeout(refresh,300));
 setInterval(paint,15000);setInterval(refresh,600000);
 setTimeout(refresh,2000);paint();
 })();

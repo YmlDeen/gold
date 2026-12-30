@@ -48,8 +48,8 @@ def bars():
         out[r["datetime"]] = r
     return out
 
-def history():
-    load()
+def history(offline=False):
+    load(offline=offline)
     with LOCK:
         return past_events()
 
@@ -73,7 +73,10 @@ def past_events():
     past = [e for e in saved.values() if datetime.fromisoformat(e["date"]) < now]
     return {"events": sorted(past, key=lambda e: e["date"], reverse=True)}
 
-def load(force=False):
+def load(force=False, offline=False):
+    if offline:
+        old = not os.path.exists(CACHE) or time.time() - os.path.getmtime(CACHE) >= 3600
+        return read(CACHE, []), old
     fresh = os.path.exists(CACHE) and time.time() - os.path.getmtime(CACHE) < (300 if force else 3600)
     if not fresh:
         try:
@@ -89,8 +92,8 @@ def load(force=False):
     with open(CACHE) as f:
         return json.load(f), not fresh
 
-def events(currencies=("USD",), force=False):
-    data, stale = load(force)
+def events(currencies=("USD",), force=False, offline=False):
+    data, stale = load(force, offline)
     remember(data)
     out = []
     for e in data:

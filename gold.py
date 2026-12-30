@@ -129,11 +129,41 @@ def backup_path(name):
     return os.path.join(folder, name)
 
 
+def keep_days(tf, path, bars, cols):
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = {r["datetime"]: r for r in csv.DictReader(f)}
+    closed = sorted(bars, key=lambda b: b["datetime"])[:-1]
+    if not closed or not rows:
+        return ""
+    last = max(rows)
+    if closed[0]["datetime"][:10] > last:
+        return f"ข้อมูลย้อนหลัง {tf} ขาดช่วงหลัง {last}"
+    changed = False
+    for b in closed:
+        day = b["datetime"][:10]
+        if day >= last and (day not in rows or any(float(rows[day][c]) != float(b[c]) for c in cols)):
+            rows[day] = {"datetime": day, **{c: b[c] for c in cols}}
+            changed = True
+    if changed:
+        bak = backup_path(f"XAUUSD_{tf}.csv.bak-patch1")
+        if not os.path.exists(bak):
+            shutil.copy(path, bak)
+        with open(path + ".tmp", "w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, ["datetime", *cols], extrasaction="ignore")
+            w.writeheader()
+            w.writerows(rows[k] for k in sorted(rows))
+        os.replace(path + ".tmp", path)
+    return ""
+
+
 def keep_history(tf, bars):
     path = os.path.join(HOME_DIR, "history_utc", f"XAUUSD_{tf}.csv")
-    if tf in ("1week", "1month") or not os.path.exists(path):
+    if not os.path.exists(path):
         return ""
     cols = ("open", "high", "low", "close")
+    if tf in ("1day", "1week", "1month"):
+        with CSV_LOCK:
+            return keep_days(tf, path, bars, cols)
     with CSV_LOCK:
         with open(path, "rb") as f:
             f.seek(max(0, os.path.getsize(path) - 400))
@@ -190,7 +220,11 @@ def history(force, offline=False):
             raise ValueError("Twelve Data: " + j.get("message", "error"))
         data = summarize(j["values"])
         write_json(HISTORY, data)
-        return data
+        try:
+            note = keep_history("1day", j["values"])
+        except Exception as e:
+            note = f"เก็บข้อมูลย้อนหลังไม่สำเร็จ ({e})"
+        return {**data, "warning": note} if note else data
     except Exception as e:
         if cache:
             return {**cache, "warning": f"ใช้ข้อมูลเก่าถึง {cache['last']} ({e})"}
@@ -388,7 +422,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send({"bars": rows[max(0, i - 2000):i]})
             elif path == "/api/news":
                 import news
-                self.send(news.history() if "history=1" in query else news.events(force="force=1" in query))
+                self.send(news.history(offline) if "history=1" in query else news.events(force="force=1" in query, offline=offline))
             elif path == "/api/config":
                 c = config()
                 c["has_key"] = bool(c.pop("key"))

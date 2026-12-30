@@ -13,6 +13,17 @@ import java.io.*;
 public class MainActivity extends Activity {
     private WebView web;
     private View full;
+    private boolean ready;
+
+    private void deliverFired() {
+        if (!ready) return;
+        android.content.SharedPreferences p = getSharedPreferences("alerts", 0);
+        String fired = p.getString("fired", "[]");
+        if (fired.equals("[]")) return;
+        web.evaluateJavascript("window.goldFired?(goldFired(" + fired + "),true):false", done -> {
+            if ("true".equals(done)) p.edit().remove("fired").apply();
+        });
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -32,7 +43,13 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                ready = true;
+                deliverFired();
+            }
+        });
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void sync(String list, float offset) {
@@ -87,12 +104,7 @@ public class MainActivity extends Activity {
         stopService(new android.content.Intent(this, AlertService.class));
         web.resumeTimers();
         web.onResume();
-        android.content.SharedPreferences p = getSharedPreferences("alerts", 0);
-        String fired = p.getString("fired", "[]");
-        if (!fired.equals("[]")) {
-            web.evaluateJavascript("window.goldFired&&goldFired(" + fired + ")", null);
-            p.edit().remove("fired").apply();
-        }
+        deliverFired();
     }
 
     @Override
