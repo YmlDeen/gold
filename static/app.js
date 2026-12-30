@@ -8,7 +8,7 @@
  grid.addEventListener("click",e=>{const b=e.target.closest("[data-fib]");if(b)document.getElementById("dpreset").value=b.dataset.fib},true);
  const o2=document.createElement("option");o2.value="nw";o2.textContent="NeoWave Hit";document.getElementById("dpreset").append(o2);
  sub("Principle");add("wavePImpulse","Impulse 1-5");add("waveDiagL","Leading Diagonal");add("waveDiagE","Ending Diagonal");add("wavePABC","Correction ABC");add("waveWXY","Double WXY");add("waveWXYXZ","Triple WXYXZ");add("wavePTri","Triangle ABCDE");add("ewAB","Principle B");add("ewABC","Principle C");
- sub("NeoWave");add("elliott","Impulse 1-5");add("waveABC","Correction ABC");add("waveABCDE","Triangle ABCDE");add("waveDiametric","Diametric A-G");add("waveSymmetrical","Symmetrical A-I");add("neoAB","NeoWave B");add("neoABC","NeoWave C");
+ sub("NeoWave");add("elliott","Impulse 1-5");add("waveABC","Correction ABC");add("waveABCDE","Triangle ABCDE");add("waveDiametric","Diametric A-G");add("waveSymmetrical","Symmetrical A-I");add("neoA","NeoWave A");add("neoAB","NeoWave B");add("neoABC","NeoWave C");
  const tab=document.querySelector('[data-tab="wave"]');if(tab)tab.textContent="Elliott Wave";
 })();
 const FONT="'Choco cooky','IBM Plex Sans Thai',sans-serif";
@@ -327,8 +327,33 @@ function registerRuler(){
    };
    [["ewAB","pb",2],["ewABC","pc",3]].forEach(([name,set,n])=>klinecharts.registerOverlay({name,totalStep:n+1,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
     createPointFigures:({coordinates:c,overlay:o,bounding,yAxis})=>c.length<2?[]:c.length<n?[{type:"line",attrs:{coordinates:c}}]:fibHit(set,n===3,c,o.points.map(p=>p.value),bounding.width,yAxis,o)}));
-   shape("neoAB",3,({coordinates:c,overlay:o,bounding})=>neo(c,o,bounding.width,false));
-  shape("neoABC",4,({coordinates:c,overlay:o,bounding})=>neo(c,o,bounding.width,true));
+   const neoTime=(kind,o,h,w,yAxis)=>{
+    const k=window.gKc,i=o.points.map(p=>p.dataIndex),v=o.points.map(p=>p.value);
+    if(!k||i.length<2||i.some(n=>n===undefined))return [];
+    const now=k.getDataList().length-1,px=n=>k.convertToPixel({dataIndex:Math.round(n)},{paneId:"candle_pane"}).x,out=[];
+    const text=(x,y,t,color,align="left")=>out.push({type:"text",ignoreEvent:true,attrs:{x,y,text:t,align,baseline:"bottom"},styles:{color,size:10,backgroundColor:"rgba(19,23,34,.85)"}});
+    const mark=(n,t,row)=>{const done=now>=n,color=done?"#f2c14e":"rgba(150,156,170,.7)",x=px(n);
+      out.push({type:"line",ignoreEvent:true,attrs:{coordinates:[{x,y:0},{x,y:h}]},styles:{style:done?"solid":"dashed",dashedValue:[3,4],size:1,color}});
+      text(x+3,h-8-row*18,(done?"✓ ":"")+t+" · "+Math.round(n-i[i.length-1])+" แท่ง",color)};
+    const tA=i[1]-i[0];if(tA<=0)return out;
+    if(kind==="A")[.382,.618,1,1.618].forEach((r,n)=>mark(i[1]+tA*r,"A "+(r*100).toFixed(1)+"%",n));
+    if(kind==="B")[[1,"B ขั้นต่ำ"],[1.618,"B 1.618"],[2.618,"B 2.618"]].forEach(([r,t],n)=>mark(i[1]+tA*r,t,n));
+    if(kind==="C"&&i.length>2){
+      const tB=i[2]-i[1],q=tB/tA,all=tA+tB;
+      mark(i[2]+tA,"C ต้องนานกว่า",0);
+      if(q>=1.618)mark(i[2]+all/2,"C เป้า (A+B)/2",1);
+      mark(i[2]+all,q>=.8&&q<=1.25?"C เป้า=เพดาน A+B":"C เพดาน A+B",2);
+      const cap=v[2]+Math.sign(v[1]-v[0])*1.618*Math.max(Math.abs(v[1]-v[0]),Math.abs(v[2]-v[1])),y=yAxis.convertToPixel(cap);
+      out.push({type:"line",ignoreEvent:true,attrs:{coordinates:[{x:px(i[2]),y},{x:w,y}]},styles:{size:2,color:"#f92855"}});
+      text(w-4,y,"เพดานราคา C · "+cap.toFixed(2),"#f92855","right");
+      text(px(i[2]),h-62,(q>=1?"✓":"✗")+" เวลา B = "+(q*100).toFixed(0)+"% ของ A",q>=1?"#2dc08e":"#f92855");
+    }
+    return out;
+   };
+   klinecharts.registerOverlay({name:"neoA",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
+    createPointFigures:({coordinates:c,overlay:o,bounding,yAxis})=>c.length<2?[]:fibHit("na",false,c,o.points.map(p=>p.value),bounding.width,yAxis,o).concat(neoTime("A",o,bounding.height))});
+   shape("neoAB",3,({coordinates:c,overlay:o,bounding})=>neo(c,o,bounding.width,false).concat(neoTime("B",o,bounding.height)));
+  shape("neoABC",4,({coordinates:c,overlay:o,bounding,yAxis})=>neo(c,o,bounding.width,true).concat(neoTime("C",o,bounding.height,bounding.width,yAxis)));
   klinecharts.registerOverlay({name:"ruler",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c,overlay:o})=>{
    if(c.length<2)return [];
@@ -588,7 +613,7 @@ async function initChart(){
    pending=kc.createOverlay(Object.assign(options(type,role,st),{onDrawEnd:e=>{
    const made={type,role,pts:pts(e.overlay),...st},id=e.overlay.id;pending=null;hint="";pick();say(stash?"":"บันทึกแล้ว ✓");
    setTimeout(()=>{kc.removeOverlay({id});remember(k,made);change([...items,made])},0);return false}}));if(waveEnd)waveEnd.id=pending;
-  hint=type==="path"?"แตะต่อได้เรื่อยๆ · แตะซ้ำจุดสุดท้ายหรือกด ✓ Finish":type==="ewABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="ewAB"?"แตะ 2 จุด: หัว A และท้าย A":type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5,wavePABC:4,waveDiametric:8,waveSymmetrical:10}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
+  hint=type==="path"?"แตะต่อได้เรื่อยๆ · แตะซ้ำจุดสุดท้ายหรือกด ✓ Finish":type==="ewABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="ewAB"?"แตะ 2 จุด: หัว A และท้าย A":type==="neoA"?"แตะ 2 จุด: หัวและท้ายคลื่นก่อน A":type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5,wavePABC:4,waveDiametric:8,waveSymmetrical:10}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const memo={},zf={};
  const off=(t,tz)=>{const h=Math.floor(t/36e5),k=tz+h;
@@ -2314,7 +2339,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
  const box=$("tbox"),grid=$("dgrid");document.body.append(box);
  const I={horizontalStraightLine:"M2 12h20",hray:"M5 12h17M5 10v4",segment:"M5 19L19 5",rayLine:"M4 20L22 2M9 15v.1",priceChannelLine:"M3 15L15 3M9 21L21 9",
   fibonacciLine:"M4 5h16M4 10h16M4 14h16M4 19h16",fibExt:"M4 9l6-5M4 13h16M4 17h16M4 21h16",elliott:"M2 19l5-8 4 4 5-10 6 6",waveABC:"M3 6l6 12 5-8 7 10",
-  waveWXY:"M3 7l6 10 6-7 6 9",ewAB:"M3 4l8 14M11 9h10M11 13h10",ewABC:"M2 5l6 13 6-8M14 15h8M14 19h8",neoAB:"M3 4l8 14M11 9h10M11 13h10",neoABC:"M2 5l6 13 6-8M14 15h8M14 19h8",waveWXYXZ:"M2 6l4 9 4-5 4 8 3-4 5 6",wavePImpulse:"M2 19l5-8 4 4 5-10 6 6",wavePABC:"M3 6l6 12 5-8 7 10",wavePTri:"M2 4l5 16 5-13 4 10 4-6 2 3",waveDiagL:"M3 20l5-11 2 6 5-9 1 5 5-7",waveDiagE:"M3 20l5-13 2 8 5-9 1 5 4-5",waveDiametric:"M2 14l3-5 3 7 3-12 3 15 3-11 3 8 2-4",waveSymmetrical:"M2 15l2-7 3 9 2-9 3 9 2-9 3 9 2-9 3 7",waveABCDE:"M2 4l5 16 5-13 4 10 4-6 2 3",path:"M3 18l6-7 5 4 7-10M15 5h6v6",
+  waveWXY:"M3 7l6 10 6-7 6 9",ewAB:"M3 4l8 14M11 9h10M11 13h10",ewABC:"M2 5l6 13 6-8M14 15h8M14 19h8",neoA:"M3 20L11 4M11 4l5 9M16 13h5",neoAB:"M3 4l8 14M11 9h10M11 13h10",neoABC:"M2 5l6 13 6-8M14 15h8M14 19h8",waveWXYXZ:"M2 6l4 9 4-5 4 8 3-4 5 6",wavePImpulse:"M2 19l5-8 4 4 5-10 6 6",wavePABC:"M3 6l6 12 5-8 7 10",wavePTri:"M2 4l5 16 5-13 4 10 4-6 2 3",waveDiagL:"M3 20l5-11 2 6 5-9 1 5 5-7",waveDiagE:"M3 20l5-13 2 8 5-9 1 5 4-5",waveDiametric:"M2 14l3-5 3 7 3-12 3 15 3-11 3 8 2-4",waveSymmetrical:"M2 15l2-7 3 9 2-9 3 9 2-9 3 9 2-9 3 7",waveABCDE:"M2 4l5 16 5-13 4 10 4-6 2 3",path:"M3 18l6-7 5 4 7-10M15 5h6v6",
   rect:"M4 6h16v12H4z",circle:"M12 3a9 9 0 100 18 9 9 0 100-18M12 12v.1",ruler:"M4 4h16v16H4zM12 17V7M9 10l3-3 3 3",note:"M5 5h14M12 5v14",
   stop:"M3 17h18M12 4v9M8 9l4 4 4-4",tp:"M3 19h18M12 15V4M8 8l4-4 4 4",sr:"M3 7h18M3 17h18",zone:"M3 8h18v8H3z"};
  let fav=["horizontalStraightLine","segment","fibonacciLine","elliott","rect"],tab="fav";
@@ -2346,7 +2371,7 @@ function fibCfg(k){
   try{return{...def,...JSON.parse(localStorage[(k==="ext"?"gold_fib2_":"gold_fib_")+k])}}catch(e){return def}
 }
 function fibHit(set,ext,c,v,w,y,o){
-  const pb=set==="pb",pc=set==="pc",nw=set==="nw",lv=pb?[.382,.5,.618,.786,.9,1,1.236,1.382]:pc?[.618,1,1.236,1.618]:ext?(nw?[.618,1,1.382,1.618,2.618]:[1,1.618,2.618]):(nw?[.382,.618,.81,1,1.236,1.382,1.618,2.618]:[.236,.382,.5,.618,.786]);
+  const pb=set==="pb",pc=set==="pc",nw=set==="nw",na=set==="na",lv=na?[.236,.382,.5,.618,1]:pb?[.382,.5,.618,.786,.9,1,1.236,1.382]:pc?[.618,1,1.236,1.618]:ext?(nw?[.618,1,1.382,1.618,2.618]:[1,1.618,2.618]):(nw?[.382,.618,.81,1,1.236,1.382,1.618,2.618]:[.236,.382,.5,.618,.786]);
   const col={.236:"#80deea",.382:"#42a5f5",.5:"#ab47bc",.618:"#f2c14e",.786:"#ff9800",.81:"#ff9800",.9:"#2dc08e",1:"#2dc08e",1.236:"#ec407a",1.382:"#ff7043",1.618:"#f92855",2.618:"#d500f9"};
   const note=pb?{.382:" Zigzag",.786:" Zigzag max",.9:" Flat",1.236:" Expanded"}:pc?{.618:" สั้น",1:" C=A",1.618:" ยาว"}:nw&&!ext?{.618:" Weak B",.81:" Normal B",1:" Strong B",1.382:" Running"}:{};
   const d=window.gKc?window.gKc.getDataList():[],last=o.points[ext?2:1]?.dataIndex??d.length;
@@ -2366,7 +2391,7 @@ function fibHit(set,ext,c,v,w,y,o){
   if(pb){let m=0;for(let i=Math.max(0,Math.round(last)+1);i<d.length;i++)m=Math.max(m,(up?d[i].high-base:base-d[i].low)/Math.abs(size));info=" · B สูงสุด "+(m*100).toFixed(1)+"% "+kind(m)}
   if(pc){const b=(v[1]-v[2])/(v[1]-v[0]);info=" · B "+(b*100).toFixed(1)+"% "+kind(b)}
   out.push({type:"line",attrs:{coordinates:c},styles:{style:"dashed",size:1,color:"rgba(150,156,170,.8)"}},
-    {type:"text",ignoreEvent:true,attrs:{x:c[0].x,y:c[0].y,text:({pb:"Principle B",pc:"Principle C"}[set]||(nw?"NeoWave Hit":"Principle Hit"))+" · ชนแล้ว "+count+"/"+lv.length+info,align:"center",baseline:"bottom"},styles:{color:"white",size:11,backgroundColor:"rgba(19,23,34,.85)"}});
+    {type:"text",ignoreEvent:true,attrs:{x:c[0].x,y:c[0].y,text:({pb:"Principle B",pc:"Principle C",na:"NeoWave A"}[set]||(nw?"NeoWave Hit":"Principle Hit"))+" · ชนแล้ว "+count+"/"+lv.length+info,align:"center",baseline:"bottom"},styles:{color:"white",size:11,backgroundColor:"rgba(19,23,34,.85)"}});
   return out;
 }
 function fibFigures(k,c,v,w,y){
