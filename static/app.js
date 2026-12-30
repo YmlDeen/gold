@@ -169,6 +169,7 @@ async function loadBars(){
   if(v!==view||window.gReplay)return;
   const d=raw.map(b=>({timestamp:ts(b.datetime),open:+b.open+offset,high:+b.high+offset,low:+b.low+offset,close:+b.close+offset})).filter(x=>{
    return !/(min|[0-9]h)$/.test(v)||!closed(new Date(x.timestamp))||(x.high-x.low>=3&&!holiday(new Date(x.timestamp)))});
+  if(!d.length){say(warn||"ไม่มีข้อมูลแท่งราคา");return}
   const key=v+"|"+offset+"|"+off;
   if(shown!==key){kc.applyNewData(d);shown=key;redraw()}else d.filter(x=>x.timestamp>=lastTs).forEach(x=>kc.updateData(x));
   lastTs=d[d.length-1].timestamp;tick();say(warn)
@@ -823,13 +824,14 @@ async function initChart(){
  window.addEventListener("touchend",e=>{if(pan&&pan.go&&kc._chartEvent.mouseUpEvent)kc._chartEvent.mouseUpEvent(ev(e.changedTouches[0]));pan=null},{capture:true,passive:true});
  $("bare").onclick=()=>{
   closeSheet();
-  if(showZone||keys.some(k=>S[k])){
-   prev={zone:showZone};keys.forEach(k=>{prev[k]=S[k];S[k]=0});
+  if(showZone||keys.some(k=>S[k])||srCfg().show||ymCfg().show){
+   prev={zone:showZone,sup:[srCfg().show,ymCfg().show]};window.gSupers([false,false]);keys.forEach(k=>{prev[k]=S[k];S[k]=0});
    try{localStorage.gold_prev=JSON.stringify(prev)}catch(e){}
    if(showZone)$("zone").click();
   }else{
    keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["ema","macd","struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","kz","sweep"].includes(k)?0:1));
    if(!prev||prev.zone)$("zone").click();
+   window.gSupers(prev&&prev.sup?prev.sup:[true,true]);
   }
   apply();
  };
@@ -2645,6 +2647,12 @@ function gYml(kc){
   void("MA 20","Super",ymCfg,"gold_ymsuper",apply,open);
 }
 
+window.gSupers=want=>{
+ [["gold_super",srCfg,"srApply"],["gold_ymsuper",ymCfg,"ymApply"]].forEach(([key,read,run],i)=>{
+  localStorage[key]=JSON.stringify({...read(),show:want[i]});if(window[run])window[run]();
+  const b=document.querySelector('[data-g="'+key+'"]');if(b){b.style.borderColor=want[i]?"\x23f2c14e":"";b.style.background=want[i]?"\x23423c2c":""}
+ });
+};
 function gMenu(){
   [["RSI 14","RSI Div","gold_super","RSI ⚙"],["MA 20","Super","gold_ymsuper","Super ⚙"]].forEach(([near,label,key,gear])=>{
     const all=[...document.querySelectorAll("button")],by=t=>all.find(b=>b.textContent.trim()===t),ref=by(near),set=by(gear);
@@ -2747,16 +2755,6 @@ const status=()=>{
 };
 new MutationObserver(status).observe(mode,{childList:true});
 setInterval(status,15000);status();
-const known="#px,#mode,#menu,#msg,#home,#panel,#sheet,#alhit,#chart,#tfbar,#bar,.head,.price";
-const find=()=>{
- const box=[...document.querySelectorAll("main>*,#home>*,.head>*")].find(e=>!e.matches(known)&&e.textContent.includes("อีก"));
- if(!box)return false;
- box.removeAttribute("style");box.classList.add("nchip");head.append(box);
- const far=()=>box.classList.toggle("far",box.textContent.includes("วัน"));
- new MutationObserver(far).observe(box,{childList:true,subtree:true,characterData:true});far();
- return true;
-};
-const wait=setInterval(()=>{if(find())clearInterval(wait)},500);
 })();
 
 ;/* mini-v1 */(()=>{
@@ -3039,7 +3037,7 @@ kc.createIndicator("SRZ",true,{id:"candle_pane"});
 ;/* ui-scan2 */(()=>{
 const p=document.querySelector("[data-page=scan]"),b=document.createElement("button");
 b.id="clrall";b.textContent="Hide All Indicators";
-b.onclick=()=>p.querySelectorAll(".seg button.on").forEach(x=>{if(x.id!=="line"&&x.id!=="log")x.click()});
+b.onclick=()=>{p.querySelectorAll(".seg button.on").forEach(x=>{if(x.id!=="line"&&x.id!=="log")x.click()});window.gSupers([false,false])};
 p.append(b);
 })();
 

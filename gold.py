@@ -123,6 +123,12 @@ CSV_LOCK = threading.Lock()
 GAPS = {}
 
 
+def backup_path(name):
+    folder = os.path.join(HOME_DIR, "backups")
+    os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, name)
+
+
 def keep_history(tf, bars):
     path = os.path.join(HOME_DIR, "history_utc", f"XAUUSD_{tf}.csv")
     if tf in ("1week", "1month") or not os.path.exists(path):
@@ -140,8 +146,9 @@ def keep_history(tf, bars):
             return f"ข้อมูลย้อนหลัง {tf} ขาดช่วงหลัง {last} UTC"
         new = [[t] + [b[c] for c in cols] for t, b in rows if t > last]
         if new:
-            if not os.path.exists(f"{path}.bak-patch1"):
-                shutil.copy(path, f"{path}.bak-patch1")
+            bak = backup_path(f"XAUUSD_{tf}.csv.bak-patch1")
+            if not os.path.exists(bak):
+                shutil.copy(path, bak)
             with open(path, "a", newline="", encoding="utf-8") as f:
                 if not tail.endswith(b"\n"):
                     f.write("\r\n")
@@ -404,7 +411,7 @@ class Handler(BaseHTTPRequestHandler):
                 drawings()
                 if os.path.exists(DRAWINGS2):
                     shutil.copy(DRAWINGS2, DRAWINGS2 + ".bak")
-                    day = f"{DRAWINGS2}.{date.today():%Y%m%d}.bak"
+                    day = backup_path(f"drawings2.json.{date.today():%Y%m%d}.bak")
                     if not os.path.exists(day):
                         shutil.copy(DRAWINGS2, day)
                 write_json(DRAWINGS2, items)
@@ -422,24 +429,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def install():
-    os.makedirs(HOME_DIR, exist_ok=True)
-    target = os.path.join(HOME_DIR, "gold.py")
-    if os.path.abspath(__file__) != target:
-        if os.path.exists(target):
-            shutil.copy(target, target + ".bak")
-        shutil.copy(__file__, target)
-    rc = os.path.expanduser("~/.zshrc")
-    old = open(rc).read() if os.path.exists(rc) else ""
-    if "alias gold=" not in old:
-        with open(rc, "a") as f:
-            f.write("\nalias gold='python ~/projects/gold/gold.py'\n")
-    print("✓ ติดตั้งแล้ว")
-
-
 def main():
-    if "--install" in sys.argv:
-        return install()
     try:
         server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError:

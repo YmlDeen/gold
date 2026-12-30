@@ -66,7 +66,8 @@ for iv, start in PLAN:
         with path.open() as f:
             rows = {r["datetime"]: r for r in csv.DictReader(f)}
     if path.exists():
-        shutil.copy(path, f"{path}.bak")
+        pathlib.Path("backups").mkdir(exist_ok=True)
+        shutil.copy(path, pathlib.Path("backups") / f"{path.name}.bak")
     newest = max(rows) if rows else ""
     fresh, end = {}, None
     while newest:

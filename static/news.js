@@ -116,9 +116,6 @@ if(window.gDrag)window.gDrag(box,()=>box.hidden=true);
 const big=e=>e.impact==="High"||e.impact==="Medium";
 let showLine=true,week=[],old=[];
 try{showLine=localStorage.gold_newsline!=="0"}catch(e){}
-const next=el("button","","padding:6px 10px;font-size:13px;text-align:left;flex:none");
-next.className="news-next";next.hidden=true;next.onclick=()=>open.onclick();
-$("msg").after(next);
 const sw=el("button","News");
 $("ema").parentElement.append(sw);
 sw.onclick=()=>{showLine=!showLine;try{localStorage.gold_newsline=showLine?"1":"0"}catch(e){}paint();if(showLine)refresh()};
@@ -131,13 +128,7 @@ function syncNews(){
 function paint(){
  syncNews();
  sw.classList.toggle("on",showLine);
- const now=Date.now(),e=showLine&&week.find(x=>big(x)&&Date.parse(x.date)>now);
- next.hidden=!e;
- if(e){
-  const m=Math.ceil((Date.parse(e.date)-now)/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);
-  next.textContent="● "+e.title+" อีก "+(d?d+" วัน "+h+" ชม.":h?h+" ชม. "+m%60+" น.":m+" น.");
-  next.style.color=IMPACT[e.impact][0];
- }
+ const now=Date.now();
  if(!kc)return;
  kc.removeOverlay({groupId:"news"});
  const bars=kc.getDataList();
