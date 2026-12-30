@@ -59,8 +59,10 @@ def clean_drawings(items):
             out[-1]["color"] = c
         if d.get("width") in (1, 3, 4):
             out[-1]["width"] = d["width"]
-        if d.get("preset") in ("neo", "ew", "nw", "harm", "abcd", "d1", "d2", "d3"):
+        if d.get("preset") in ("neo", "ew", "nw", "harm", "abcd", *(f"d{i}" for i in range(1, 15))):
             out[-1]["preset"] = d["preset"]
+        if d.get("noline"):
+            out[-1]["noline"] = True
         if d.get("fill") in ("solid", "none"):
             out[-1]["fill"] = d["fill"]
         if d.get("group"):
