@@ -1,3 +1,16 @@
+;(()=>{
+ const grid=document.getElementById("dgrid");if(!grid)return;
+ grid.querySelectorAll('.dsub[data-sub="wave"]').forEach(n=>n.remove());
+ const sub=t=>{const d=document.createElement("div");d.className="dsub";d.dataset.sub="wave";d.textContent=t;grid.append(d)};
+ const add=(tool,name)=>{let b=grid.querySelector('[data-tool="'+tool+'"]');if(!b){b=document.createElement("button");b.dataset.cat="wave";b.dataset.tool=tool}b.textContent=name;grid.append(b)};
+ const fib=(tool,name,preset)=>{const b=document.createElement("button");b.dataset.cat="wave";b.dataset.tool=tool;b.dataset.key=preset+"_"+tool;b.dataset.fib=preset;b.textContent=name;grid.append(b)};
+ const opt=document.createElement("option");opt.value="ew";opt.textContent="Principle Hit";document.getElementById("dpreset").append(opt);
+ grid.addEventListener("click",e=>{const b=e.target.closest("[data-fib]");if(b)document.getElementById("dpreset").value=b.dataset.fib},true);
+ const o2=document.createElement("option");o2.value="nw";o2.textContent="NeoWave Hit";document.getElementById("dpreset").append(o2);
+ sub("Principle");add("wavePImpulse","Impulse 1-5");add("waveDiagL","Leading Diagonal");add("waveDiagE","Ending Diagonal");add("wavePABC","Correction ABC");add("waveWXY","Double WXY");add("waveWXYXZ","Triple WXYXZ");add("wavePTri","Triangle ABCDE");add("ewAB","Principle B");add("ewABC","Principle C");
+ sub("NeoWave");add("elliott","Impulse 1-5");add("waveABC","Correction ABC");add("waveABCDE","Triangle ABCDE");add("waveDiametric","Diametric A-G");add("waveSymmetrical","Symmetrical A-I");add("neoAB","NeoWave B");add("neoABC","NeoWave C");
+ const tab=document.querySelector('[data-tab="wave"]');if(tab)tab.textContent="Elliott Wave";
+})();
 const FONT="'Choco cooky','IBM Plex Sans Thai',sans-serif";
 ;/* cross-v1 */(()=>{
  let wait=null,from=null,pos=null,drag=null,on=false,held=false;
@@ -233,9 +246,16 @@ function registerRuler(){
   const v=o.points.map(p=>p.value),bad={},red="rgb(214,69,106)";
   const tag=i=>{const t=String(l[i]);if(t==="0")return t;if(o.extendData==="d2")return "("+t+")";if(o.extendData==="d3")return({"1":"i","2":"ii","3":"iii","4":"iv","5":"v"})[t]||t.toLowerCase();return t};
   const side=i=>c.length>1&&c[i].y<c[i?i-1:1].y?-1:1;
-  const neo5=c.length<2?null:rules?neoImpulse(v):l==="0ABC"?neoCorr(v):l==="0ABCDE"?neoTri(v):null;
+  const neo5=c.length<2?null:rules===true?neoImpulse(v):rules?null:l==="0ABC"?neoCorr(v):l==="0ABCDE"?neoTri(v):null;
   if(neo5)neo5.rows.forEach(r=>{if(r.ok===false&&r.at)bad[r.at]="✗"});
+  if((rules==="classic"||rules==="diag")&&c.length>2){
+   const d=Math.sign(v[1]-v[0]),len=i=>Math.abs(v[i]-v[i-1]);
+   if((v[2]-v[0])*d<=0)bad[2]="✗";
+   if(c.length>5&&len(3)<len(1)&&len(3)<len(5))bad[3]="✗";
+   if(rules==="classic"&&c.length>4&&(v[4]-v[1])*d<=0)bad[4]="✗";
+  }
   const out=c.length>1?[{type:"line",attrs:{coordinates:c},styles:{color:col,size:o.styles?.line?.size||1.5}}]:[];
+  if(rules==="diag")[[1,3],[2,4]].forEach(([a,b])=>{if(c[b])out.push({type:"line",attrs:{coordinates:[c[a],c[b]]},styles:{style:"dashed",color:col,size:1}})});
   c.forEach((p,i)=>{
    const s=side(i),mark=bad[i]?red:col;
    out.push({type:"circle",ignoreEvent:true,attrs:{x:p.x,y:p.y+s*15,r:9},styles:{style:"stroke_fill",color:"rgb(19,23,34)",borderColor:mark,borderSize:1}},plain(p.x,p.y+s*15,tag(i),mark));
@@ -259,6 +279,7 @@ function registerRuler(){
  klinecharts.registerOverlay({name:"elliott",totalStep:7,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:wave("012345",true)});
  [["waveABC","0ABC"],["waveWXY","0WXY"],["waveWXYXZ",["0","W","X","Y","X","Z"]],["waveABCDE","0ABCDE"]].forEach(([name,l])=>shape(name,l.length+1,wave(l)));
  [["elliott","012345"],["waveABC","0ABC"],["waveWXY","0WXY"],["waveWXYXZ",["0","W","X","Y","X","Z"]],["waveABCDE","0ABCDE"]].forEach(([name,l])=>{for(let n=2;n<l.length;n++)shape(name+"_"+n,n+1,wave(l,name==="elliott"))});
+  [["wavePImpulse","012345","classic"],["waveDiagL","012345","diag"],["waveDiagE","012345","diag"],["wavePABC","0ABC","plain"],["wavePTri","0ABCDE","plain"],["waveDiametric","0ABCDEFG","plain"],["waveSymmetrical","0ABCDEFGHI","plain"]].forEach(([name,l,r])=>{shape(name,l.length+1,wave(l,r));for(let n=2;n<l.length;n++)shape(name+"_"+n,n+1,wave(l,r))});
   const pathFig=({coordinates:c})=>{
    if(c.length<2)return [];
    const a=c[c.length-2],b=c[c.length-1],g=Math.atan2(b.y-a.y,b.x-a.x),tip=s=>({x:b.x-12*Math.cos(g+s),y:b.y-12*Math.sin(g+s)});
@@ -304,6 +325,8 @@ function registerRuler(){
     badge(1,"A");badge(2,"B");card(2,"B "+pct(b)+" "+kind(b)+" · C "+pct(m)+" "+now);
     return out;
    };
+   [["ewAB","pb",2],["ewABC","pc",3]].forEach(([name,set,n])=>klinecharts.registerOverlay({name,totalStep:n+1,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
+    createPointFigures:({coordinates:c,overlay:o,bounding,yAxis})=>c.length<2?[]:c.length<n?[{type:"line",attrs:{coordinates:c}}]:fibHit(set,n===3,c,o.points.map(p=>p.value),bounding.width,yAxis,o)}));
    shape("neoAB",3,({coordinates:c,overlay:o,bounding})=>neo(c,o,bounding.width,false));
   shape("neoABC",4,({coordinates:c,overlay:o,bounding})=>neo(c,o,bounding.width,true));
   klinecharts.registerOverlay({name:"ruler",totalStep:3,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
@@ -354,7 +377,7 @@ async function initChart(){
  const gate=(id,active)=>{const o=kc.getOverlayById(id);if(!o)return;if(active)o.gActive=active;const f=o.createPointFigures;if(!f)return;o.createPointFigures=q=>{const r=[].concat(f.call(o,q)||[]);return active&&active()?r:r.map(x=>x.ignoreEvent===true?x:{...x,ignoreEvent:["mouseDownEvent",...(x.ignoreEvent||[])]})}};
  const buttons=()=>{$("undo").disabled=!undo.length;$("redo").disabled=!redo.length};
  const save=()=>stash?null:loaded?api("/api/drawings",items).catch(e=>say(e.message)):say("ยังโหลดเส้นเดิมไม่สำเร็จ จึงไม่เซฟ");
- const options=(type,role,st={})=>({name:type,mode:"normal",magnet:true,extendData:(type==="fibonacciLine"||/^(wave|elliott)/.test(type)?st.preset:type==="rect"?st.fill:st.text)||"",styles:{line:{color:st.color||ROLE[role]||"#c9a7ff",size:st.width||2}},onRightClick:()=>true});
+ const options=(type,role,st={})=>({name:type,mode:"normal",magnet:true,extendData:(/^fib/.test(type)||/^(wave|elliott)/.test(type)?st.preset:type==="rect"?st.fill:st.text)||"",styles:{line:{color:st.color||ROLE[role]||"#c9a7ff",size:st.width||2}},onRightClick:()=>true});
   const style=()=>{const s={},t=$("dtext").value.trim(),c=$("dcolor").value,w=+$("dwidth").value;if(t)s.text=t;if(c)s.color=c;if(w!==2)s.width=w;if($("dpreset").value)s.preset=$("dpreset").value;return s};
   let mem={};try{mem=JSON.parse(localStorage.gold_toolmem)||{}}catch(e){}
   const remember=(k,x)=>{const m={};["color","width","preset","fill"].forEach(n=>{if(x[n])m[n]=x[n]});mem[k]=m;try{localStorage.gold_toolmem=JSON.stringify(mem)}catch(e){}api("/api/toolmem",mem).catch(e=>say(e.message))};
@@ -367,7 +390,7 @@ async function initChart(){
  const fbtn=(text,fn,color)=>{const b=document.createElement("button");b.textContent=text;if(color)b.style.background=color;b.onclick=fn;fl.append(b);return b};
  ["","#ffffff","#f2c14e","#2dc08e","#f92855","#42a5f5"].forEach(c=>fbtn(c?"":"Default",()=>patch(it=>{if(c)it.color=c;else delete it.color}),c));
  fbtn("Size",()=>patch(it=>{const w=(it.width||2)%4+1;if(w===2)delete it.width;else it.width=w}));
- const fset=fbtn("Fib Set",()=>patch(it=>{const k=["neo","harm","abcd"];it.preset=k[(k.indexOf(it.preset||"neo")+1)%3]}));
+ const fset=fbtn("Fib Set",()=>patch(it=>{const k=it.type==="fibExt"?["neo","ew","nw"]:["neo","ew","nw","harm","abcd"];it.preset=k[(k.indexOf(it.preset||"neo")+1)%k.length]}));
  const fcfg=fbtn("Fib Settings",()=>fibSettings(items[sel].type==="fibExt"?"ext":"ret"));
   const ffill=fbtn("",()=>patch(it=>{const n={solid:"none",none:undefined}[it.fill||""];it.fill=it.fill?n:"solid"}));
   const fedit=fbtn("Edit Text",()=>{const t=(prompt("Edit Text",items[sel]?.text||"")||"").trim();if(t)patch(it=>{it.text=t})});
@@ -423,7 +446,7 @@ async function initChart(){
  new MutationObserver(()=>{if(fl.hidden)pal.hidden=true}).observe(fl,{attributes:true,attributeFilter:["hidden"]});
  function paintFloat(){
   const it=items[sel];fl.hidden=!(sel>=0&&it);if(fl.hidden)return;
-  fset.hidden=it.type!=="fibonacciLine";fset.textContent={neo:"NeoWave",harm:"Harmonic",abcd:"AB=CD"}[it.preset]||"NeoWave";
+  fset.hidden=!/^fib(onacciLine|Ext)$/.test(it.type);fset.textContent={neo:"Normal",ew:"Principle Hit",nw:"NeoWave Hit",harm:"Harmonic",abcd:"AB=CD"}[it.preset]||"Normal";
   fedit.hidden=it.type!=="note";ffill.hidden=it.type!=="rect";ffill.textContent="Fill: "+({solid:"Solid",none:"None"}[it.fill]||"Clear");
    fcfg.hidden=!(it.type==="fibExt"||(it.type==="fibonacciLine"&&(it.preset||"neo")==="neo"));
    flock.textContent=it.lock?"Unlock":"Lock";
@@ -443,7 +466,7 @@ async function initChart(){
   items.forEach((it,i)=>{
    if(!ready&&it.type!=="horizontalStraightLine")return;
    const before=JSON.stringify(it);
-   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role,it),{...(it.type==="path"&&it.pts.length<100||/^(wave|elliott)/.test(it.type)&&it.pts.length<(/^elliott|XZ|ABCDE/.test(it.type)?6:4)?{name:it.type+"_"+it.pts.length}:{}),lock:!!it.lock,visible:!!S.lines&&!it.hidden,
+   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role,it),{...(it.type==="path"&&it.pts.length<100||/^(wave|elliott)/.test(it.type)&&it.pts.length<({wavePImpulse:6,waveDiagL:6,waveDiagE:6,wavePABC:4,wavePTri:6,waveDiametric:8,waveSymmetrical:10}[it.type]||(/^elliott|XZ|ABCDE/.test(it.type)?6:4))?{name:it.type+"_"+it.pts.length}:{}),lock:!!it.lock,visible:!!S.lines&&!it.hidden,
     points:it.pts.map(p=>p.t===null?{value:p.v}:{dataIndex:toIndex(p.t),value:p.v}),
     onSelected:e=>{sel=i;window.gPick=e.overlay.id;paintLock();return false},onDeselected:e=>{if(window.gPick===e.overlay.id)window.gPick=null;if(sel===i)sel=-1;paintLock();return false},
     onPressedMoveEnd:e=>{
@@ -560,12 +583,12 @@ async function initChart(){
   cancel();
   if(!kc.getDataList().length){say("รอกราฟโหลดก่อน");return}
   if(!S.lines){S.lines=1;apply()}
-  const k=role||type,st={...(k==="fibonacciLine"?{preset:"neo"}:{}),...mem[k],...style()};["dcolor","dpreset"].forEach(n=>$(n).value="");$("dwidth").value="2";$("dtext").value="";if(type==="note"&&!st.text){st.text=(prompt("พิมพ์ข้อความ")||"").trim();if(!st.text)return}
+  const k=role||type,st={...(k==="fibonacciLine"?{preset:"neo"}:{}),...(({preset,...m})=>!preset||/^(ew|nw)$/.test(preset)?m:{preset,...m})(mem[k]||{}),...style()};["dcolor","dpreset"].forEach(n=>$(n).value="");$("dwidth").value="2";$("dtext").value="";if(type==="note"&&!st.text){st.text=(prompt("พิมพ์ข้อความ")||"").trim();if(!st.text)return}
    waveEnd=null;if(/^(wave|elliott)/.test(type)){delete st.preset;if($("ddeg").value)st.preset=$("ddeg").value;waveEnd={type,role,st,k}}if(type==="path")waveEnd={type,role,st,k};
    pending=kc.createOverlay(Object.assign(options(type,role,st),{onDrawEnd:e=>{
    const made={type,role,pts:pts(e.overlay),...st},id=e.overlay.id;pending=null;hint="";pick();say(stash?"":"บันทึกแล้ว ✓");
    setTimeout(()=>{kc.removeOverlay({id});remember(k,made);change([...items,made])},0);return false}}));if(waveEnd)waveEnd.id=pending;
-  hint=type==="path"?"แตะต่อได้เรื่อยๆ · แตะซ้ำจุดสุดท้ายหรือกด ✓ Finish":type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
+  hint=type==="path"?"แตะต่อได้เรื่อยๆ · แตะซ้ำจุดสุดท้ายหรือกด ✓ Finish":type==="ewABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="ewAB"?"แตะ 2 จุด: หัว A และท้าย A":type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5,wavePABC:4,waveDiametric:8,waveSymmetrical:10}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const memo={},zf={};
  const off=(t,tz)=>{const h=Math.floor(t/36e5),k=tz+h;
@@ -1065,15 +1088,15 @@ function registerExtra(){
   }});
  const W="#e6e8ee",G="#00e676",R="#ff1744";
   const pair=k=>[0,.382,.5,.618,.707,.786,.886,1,1.13,1.272,1.414,1.618,2,2.618].map((r,i)=>[r,k[[0,1,2,3,4,5,6,0,6,5,4,3,2,1][i]]]);
-  const SETS={neo:[0,.333,.382,.5,.618,.81,1,1.236,1.382,1.618].map(r=>[r,r===.618?G:r===1.618?R:W]),
+  const SETS={ew:[0,.236,.382,.5,.618,.786,1,1.618].map(r=>[r,r===.618?G:r===1.618?R:W]),neo:[0,.333,.382,.5,.618,.81,1,1.236,1.382,1.618].map(r=>[r,r===.618?G:r===1.618?R:W]),
    harm:pair([W,"#9c27b0","#ff6ea8","#ff1744","#3fae5a","#00ff41","#448aff"]),
    abcd:pair([W,"#ff1744","#ff9800","#4caf50","#00bcd4","#7e57c2","#ec407a"])};
   const preset=(set,c,v,w,y)=>set.flatMap(([r,color])=>{
    const price=v[1]+(v[0]-v[1])*r,py=y.convertToPixel(price),x=Math.min(c[0].x,c[1].x);
    return [{type:"line",attrs:{coordinates:[{x,y:py},{x:w,y:py}]},styles:{style:"dashed",size:1,color}},
     {type:"text",ignoreEvent:true,attrs:{x:w-4,y:py,text:r+" ("+price.toFixed(2)+")",align:"right",baseline:"bottom"},styles:{color,backgroundColor:"transparent"}}]});
-  fibAdd("fibonacciLine",3,(c,v,w,y,o)=>(o.extendData||"neo")==="neo"?fibFigures("ret",c,v,w,y):SETS[o.extendData]?preset(SETS[o.extendData],c,v,w,y):fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
-  fibAdd("fibExt",4,(c,v,w,y)=>c.length<3?[]:fibFigures("ext",c,v,w,y));
+  fibAdd("fibonacciLine",3,(c,v,w,y,o)=>/^(ew|nw)$/.test(o.extendData)?fibHit(o.extendData,false,c,v,w,y,o):(o.extendData||"neo")==="neo"?fibFigures("ret",c,v,w,y):SETS[o.extendData]?preset(SETS[o.extendData],c,v,w,y):fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
+  fibAdd("fibExt",4,(c,v,w,y,o)=>c.length<3?[]:/^(ew|nw)$/.test(o?.extendData)?fibHit(o.extendData,true,c,v,w,y,o):fibFigures("ext",c,v,w,y));
  klinecharts.registerOverlay({name:"rect",totalStep:3,needDefaultPointFigure:false,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c,overlay:o})=>{
    if(c.length<2)return [];
@@ -2291,12 +2314,12 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
  const box=$("tbox"),grid=$("dgrid");document.body.append(box);
  const I={horizontalStraightLine:"M2 12h20",hray:"M5 12h17M5 10v4",segment:"M5 19L19 5",rayLine:"M4 20L22 2M9 15v.1",priceChannelLine:"M3 15L15 3M9 21L21 9",
   fibonacciLine:"M4 5h16M4 10h16M4 14h16M4 19h16",fibExt:"M4 9l6-5M4 13h16M4 17h16M4 21h16",elliott:"M2 19l5-8 4 4 5-10 6 6",waveABC:"M3 6l6 12 5-8 7 10",
-  waveWXY:"M3 7l6 10 6-7 6 9",neoAB:"M3 4l8 14M11 9h10M11 13h10",neoABC:"M2 5l6 13 6-8M14 15h8M14 19h8",waveWXYXZ:"M2 6l4 9 4-5 4 8 3-4 5 6",waveABCDE:"M2 4l5 16 5-13 4 10 4-6 2 3",path:"M3 18l6-7 5 4 7-10M15 5h6v6",
+  waveWXY:"M3 7l6 10 6-7 6 9",ewAB:"M3 4l8 14M11 9h10M11 13h10",ewABC:"M2 5l6 13 6-8M14 15h8M14 19h8",neoAB:"M3 4l8 14M11 9h10M11 13h10",neoABC:"M2 5l6 13 6-8M14 15h8M14 19h8",waveWXYXZ:"M2 6l4 9 4-5 4 8 3-4 5 6",wavePImpulse:"M2 19l5-8 4 4 5-10 6 6",wavePABC:"M3 6l6 12 5-8 7 10",wavePTri:"M2 4l5 16 5-13 4 10 4-6 2 3",waveDiagL:"M3 20l5-11 2 6 5-9 1 5 5-7",waveDiagE:"M3 20l5-13 2 8 5-9 1 5 4-5",waveDiametric:"M2 14l3-5 3 7 3-12 3 15 3-11 3 8 2-4",waveSymmetrical:"M2 15l2-7 3 9 2-9 3 9 2-9 3 9 2-9 3 7",waveABCDE:"M2 4l5 16 5-13 4 10 4-6 2 3",path:"M3 18l6-7 5 4 7-10M15 5h6v6",
   rect:"M4 6h16v12H4z",circle:"M12 3a9 9 0 100 18 9 9 0 100-18M12 12v.1",ruler:"M4 4h16v16H4zM12 17V7M9 10l3-3 3 3",note:"M5 5h14M12 5v14",
   stop:"M3 17h18M12 4v9M8 9l4 4 4-4",tp:"M3 19h18M12 15V4M8 8l4-4 4 4",sr:"M3 7h18M3 17h18",zone:"M3 8h18v8H3z"};
  let fav=["horizontalStraightLine","segment","fibonacciLine","elliott","rect"],tab="fav";
  try{fav=JSON.parse(localStorage.gold_drawfav)||fav}catch(e){}
- const cards=[...grid.querySelectorAll("button")],subs=[...grid.querySelectorAll(".dsub")],key=b=>b.dataset.tool||b.dataset.role;
+ const cards=[...grid.querySelectorAll("button")],subs=[...grid.querySelectorAll(".dsub")],key=b=>b.dataset.key||b.dataset.tool||b.dataset.role;
  const show=()=>{const st=box.querySelector(".dstyle");st.hidden=!["style","fib","wave"].includes(tab);[...st.children].forEach(n=>n.hidden=!(n.id==="dpreset"?tab==="fib":n.id==="ddeg"?tab==="wave":n.id==="dapply"?tab==="style"||tab==="fib":tab==="style"));cards.forEach(b=>{const on=fav.includes(key(b));b.hidden=tab==="fav"?!on:b.dataset.cat!==tab;b.querySelector("i").textContent=on?"★":""});subs.forEach(s=>s.hidden=tab!==s.dataset.sub);let run=[];const flush=()=>{if(run.length%2)run[run.length-1].classList.add("wide");run=[]};[...grid.children].forEach(n=>{n.classList.remove("wide");if(n.hidden)return;if(n.tagName==="BUTTON")run.push(n);else flush()});flush();
   box.querySelectorAll("[data-tab]").forEach(t=>t.classList.toggle("sel",t.dataset.tab===tab))};
  let held=false,timer=0;
@@ -2307,7 +2330,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
  grid.addEventListener("contextmenu",e=>e.preventDefault());
  cards.forEach(b=>{
   b.addEventListener("pointerdown",()=>{held=false;drop();timer=setTimeout(()=>{held=true;const k=key(b);fav=fav.includes(k)?fav.filter(x=>x!==k):[...fav,k];try{localStorage.gold_drawfav=JSON.stringify(fav)}catch(x){}show()},550)});
-  b.insertAdjacentHTML("afterbegin",'<i></i><svg viewBox="0 0 24 24"><path d="'+I[key(b)]+'"/></svg>');
+  b.insertAdjacentHTML("afterbegin",'<i></i><svg viewBox="0 0 24 24"><path d="'+I[b.dataset.tool||b.dataset.role]+'"/></svg>');
  });
  box.querySelectorAll("[data-tab]").forEach(t=>t.onclick=()=>{tab=t.dataset.tab;show()});
  $("dclose").onclick=()=>$("tmain").click();
@@ -2316,11 +2339,35 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
 })();
 
 function fibCfg(k){
-  const on=[0,.333,.382,.5,.618,.81,1,1.236,1.382,1.618].concat(k==="ext"?[2,2.618]:[]);
+  const on=k==="ext"?[0,.328,.618,1,1.414,1.618,2,3]:[0,.333,.382,.5,.618,.81,1,1.236,1.382,1.618];
   const def={line:"dotted",extend:true,price:true,level:true,left:false,flip:false,size:12,
-    levels:[0,.236,.333,.382,.5,.618,.786,.81,.886,.942,1,1.236,1.382,1.618,2,2.618,3,3.618,4].map(r=>
-      [r,r===.618?"#00ff00":r===1.618&&k==="ret"?"#ff1744":"#ffffff",on.includes(r)])};
-  try{return{...def,...JSON.parse(localStorage["gold_fib_"+k])}}catch(e){return def}
+    levels:(k==="ext"?on:[0,.236,.333,.382,.5,.618,.786,.81,.886,.942,1,1.236,1.382,1.618,2,2.618,3,3.618,4]).map(r=>
+      [r,k==="ext"?"#ffffff":r===.618?"#00ff00":r===1.618&&k==="ret"?"#ff1744":"#ffffff",on.includes(r)])};
+  try{return{...def,...JSON.parse(localStorage[(k==="ext"?"gold_fib2_":"gold_fib_")+k])}}catch(e){return def}
+}
+function fibHit(set,ext,c,v,w,y,o){
+  const pb=set==="pb",pc=set==="pc",nw=set==="nw",lv=pb?[.382,.5,.618,.786,.9,1,1.236,1.382]:pc?[.618,1,1.236,1.618]:ext?(nw?[.618,1,1.382,1.618,2.618]:[1,1.618,2.618]):(nw?[.382,.618,.81,1,1.236,1.382,1.618,2.618]:[.236,.382,.5,.618,.786]);
+  const col={.236:"#80deea",.382:"#42a5f5",.5:"#ab47bc",.618:"#f2c14e",.786:"#ff9800",.81:"#ff9800",.9:"#2dc08e",1:"#2dc08e",1.236:"#ec407a",1.382:"#ff7043",1.618:"#f92855",2.618:"#d500f9"};
+  const note=pb?{.382:" Zigzag",.786:" Zigzag max",.9:" Flat",1.236:" Expanded"}:pc?{.618:" สั้น",1:" C=A",1.618:" ยาว"}:nw&&!ext?{.618:" Weak B",.81:" Normal B",1:" Strong B",1.382:" Running"}:{};
+  const d=window.gKc?window.gKc.getDataList():[],last=o.points[ext?2:1]?.dataIndex??d.length;
+  const x=ext?c[2].x:Math.min(c[0].x,c[1].x),base=ext?v[2]:v[1],size=ext?v[1]-v[0]:v[0]-v[1],up=size>0;
+  let count=0;
+  const out=lv.flatMap(r=>{
+    const price=base+size*r,py=y.convertToPixel(price);
+    let hit=-1;for(let i=Math.max(0,Math.round(last)+1);i<d.length;i++)if(up?d[i].high>=price:d[i].low<=price){hit=i;break}
+    const done=hit>=0,color=done?col[r]:"rgba(150,156,170,.6)";if(done)count++;
+    const f=[{type:"line",attrs:{coordinates:[{x,y:py},{x:w,y:py}]},styles:{style:done?"solid":"dashed",dashedValue:[3,4],size:done?2:1,color}},
+      {type:"text",ignoreEvent:true,attrs:{x:w-4,y:py,text:(done?"✓ ":"")+(r*100).toFixed(1)+(note[r]||"")+" · "+price.toFixed(2),align:"right",baseline:"bottom"},styles:{color,size:11,backgroundColor:"transparent"}}];
+    if(done)f.push({type:"circle",ignoreEvent:true,attrs:{x:window.gKc.convertToPixel({dataIndex:hit},{paneId:"candle_pane"}).x,y:py,r:5},styles:{style:"stroke_fill",color,borderColor:"white",borderSize:1}});
+    return f;
+  });
+  const kind=b=>b<=.786?"Zigzag":b<.9?"ก้ำกึ่ง":b<=1.05?"Regular Flat":"Expanded/Running";
+  let info="";
+  if(pb){let m=0;for(let i=Math.max(0,Math.round(last)+1);i<d.length;i++)m=Math.max(m,(up?d[i].high-base:base-d[i].low)/Math.abs(size));info=" · B สูงสุด "+(m*100).toFixed(1)+"% "+kind(m)}
+  if(pc){const b=(v[1]-v[2])/(v[1]-v[0]);info=" · B "+(b*100).toFixed(1)+"% "+kind(b)}
+  out.push({type:"line",attrs:{coordinates:c},styles:{style:"dashed",size:1,color:"rgba(150,156,170,.8)"}},
+    {type:"text",ignoreEvent:true,attrs:{x:c[0].x,y:c[0].y,text:({pb:"Principle B",pc:"Principle C"}[set]||(nw?"NeoWave Hit":"Principle Hit"))+" · ชนแล้ว "+count+"/"+lv.length+info,align:"center",baseline:"bottom"},styles:{color:"white",size:11,backgroundColor:"rgba(19,23,34,.85)"}});
+  return out;
 }
 function fibFigures(k,c,v,w,y){
   const g=fibCfg(k),ext=k==="ext";
@@ -2353,13 +2400,13 @@ function fibSettings(k){
     b.type="number";b.step="0.001";b.value=r;c.type="color";c.value=color;return[a,b,c]});
   const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#0d1017;padding:12px 0",box);
   const btn=(t,fn)=>{const b=el("button",field+";flex:1",bar);b.textContent=t;b.onclick=fn};
-  btn("Default",()=>{delete localStorage["gold_fib_"+k];box.remove();window.gKc.setStyles({})});
+  btn("Default",()=>{delete localStorage[(k==="ext"?"gold_fib2_":"gold_fib_")+k];box.remove();window.gKc.setStyles({})});
   btn("Cancel",()=>box.remove());
   btn("OK",()=>{
     const out={line:line.value,size:+size.value,left:!!side.value,
       levels:levels.map(([a,b,c])=>[+b.value,c.value,a.checked])};
     flags.forEach(([n,i])=>out[n]=i.checked);
-    localStorage["gold_fib_"+k]=JSON.stringify(out);box.remove();window.gKc.setStyles({})});
+    localStorage[(k==="ext"?"gold_fib2_":"gold_fib_")+k]=JSON.stringify(out);box.remove();window.gKc.setStyles({})});
 }
 
 /* RSI_Div & SMA & ADX & Stochastic: ported from Pine, original by tone#4695 (FOR DISCORD SRISIAM), not for sale */
