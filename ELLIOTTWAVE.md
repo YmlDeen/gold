@@ -25,7 +25,8 @@
 
 ### เครื่องมือในแอป
 - Impulse, Correction ABC, Triangle: เช็กกฎอัตโนมัติ
-- Diametric A-G, Symmetrical A-I: วางจุดและป้าย ยังไม่เช็กกฎ
+- Diametric A-G: เช็กกฎ และมีกรอบคาดขาถัดไป
+- Symmetrical A-I: วางจุดและป้าย ยังไม่เช็กกฎ
 - NeoWave B / NeoWave C
 
 ### สเปกจาก NEOWAVE.md เดิม (ยังทำไม่ครบทุกข้อ)

@@ -31,6 +31,13 @@ GitHub Actions workflow `apk` สร้าง artifact `gold-apk`
 
 ## เอกสาร
 
-- [ROADMAP.md](ROADMAP.md) งานต่อไป
-- [HANDOFF.md](HANDOFF.md) สถานะล่าสุดและกติกา
+- [HANDOFF.md](HANDOFF.md) สถานะ งานต่อไป และกติกา
 - [DESIGN.md](DESIGN.md) แนวทาง UI
+
+เมนู
+----
+
+- Draw: Favorites, Lines, Shapes, Fib, Elliott Wave, Harmonic, Trade Plan, Style (☰ = Object Tree)
+- Analysis: On Chart, Sub Chart, Price Action, SMC, ICT, Chart Type, Indicator Set
+- Trade Plan: Lot Calc, Practice & History, News, Paper Trade
+- Settings: Lines, Chart Info, Chart Control, Screen, Price Alert, API & Risk, Data Transfer
