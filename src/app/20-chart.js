@@ -130,7 +130,7 @@ async function initChart(){
    if(!ready&&it.type!=="horizontalStraightLine")return;
    const before=JSON.stringify(it);
    if(window.gPriceOn()&&/^(horizontalStraightLine|hray)$/.test(it.type)&&S.lines&&!it.hidden)ids.push(kc.createOverlay({name:"priceTag",lock:true,points:[{value:it.pts[0].v}],extendData:it.color||ROLE[it.role]||"#c9a7ff"}));
-   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role,it),{...(it.type==="path"&&it.pts.length<100||/^(wave|elliott)/.test(it.type)&&it.pts.length<({wavePImpulse:6,waveDiagL:6,waveDiagE:6,wavePABC:4,wavePTri:6,waveDiametric:8,waveSymmetrical:10}[it.type]||(/^elliott|XZ|ABCDE/.test(it.type)?6:4))?{name:it.type+"_"+it.pts.length}:{}),lock:!!it.lock,visible:!!S.lines&&!it.hidden,
+   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role,it),{...(it.type==="path"&&it.pts.length<100||/^(wave|elliott)/.test(it.type)&&it.pts.length<({wavePImpulse:6,waveDiagL:6,waveDiagE:6,wavePABC:4,wavePTri:6,waveDiametric:8,waveSymmetrical:10,waveABCD:3}[it.type]||(/^elliott|XZ|ABCDE/.test(it.type)?6:4))?{name:it.type+"_"+it.pts.length}:{}),lock:!!it.lock,visible:!!S.lines&&!it.hidden,
     points:it.pts.map(p=>p.t===null?{value:p.v}:{dataIndex:toIndex(p.t),value:p.v}),
     onSelected:e=>{window.gSelAt=Date.now();sel=i;window.gPick=e.overlay.id;paintLock();return false},onDeselected:e=>{if(window.gPick!==e.overlay.id&&Date.now()-window.gSelAt<80)return false;if(window.gPick===e.overlay.id)window.gPick=null;if(sel===i)sel=-1;paintLock();return false},
     onPressedMoveEnd:e=>{

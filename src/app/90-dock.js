@@ -95,6 +95,10 @@ watch(lockB,b=>icon(b,/^Unlock$/.test(b.textContent)?"🔒":"🔓","Lock"));
 watch($("magnet"),b=>icon(b,"🧲"+(/Weak/.test(b.textContent)?"W":/Strong/.test(b.textContent)?"S":"–"),"Magnet"));
 icon($("undo"),"↶","Undo");icon($("redo"),"↷","Redo");icon($("del"),"🗑","Delete");icon($("loupe"),"🔍","Loupe");icon($("clear"),"⌫","Clear All");
 if(tree){tree.id="gtree";icon(tree,"☰","Object Tree")}
+if(tree){const t2=document.createElement("button");t2.id="gtree2";t2.textContent="☰ Object Tree";
+ t2.style.cssText="display:block;flex:none;width:calc(100% - 24px);margin:8px 12px;padding:10px;border:0;border-radius:12px;background:rgb(35,39,51);color:rgb(242,193,78);font:inherit";
+ t2.onclick=()=>{$("tmain").click();tree.click()};
+ box.querySelector(".dtabs").after(t2)}
 icon(grip,"⠿","Move");icon(dots,"⋯","More");
 main.append($("undo"),$("redo"),$("del"));
 tools.append(...(tree?[tree]:[]),$("clear"),deg);

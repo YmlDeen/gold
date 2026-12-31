@@ -623,7 +623,7 @@ async function initChart(){
    if(!ready&&it.type!=="horizontalStraightLine")return;
    const before=JSON.stringify(it);
    if(window.gPriceOn()&&/^(horizontalStraightLine|hray)$/.test(it.type)&&S.lines&&!it.hidden)ids.push(kc.createOverlay({name:"priceTag",lock:true,points:[{value:it.pts[0].v}],extendData:it.color||ROLE[it.role]||"#c9a7ff"}));
-   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role,it),{...(it.type==="path"&&it.pts.length<100||/^(wave|elliott)/.test(it.type)&&it.pts.length<({wavePImpulse:6,waveDiagL:6,waveDiagE:6,wavePABC:4,wavePTri:6,waveDiametric:8,waveSymmetrical:10}[it.type]||(/^elliott|XZ|ABCDE/.test(it.type)?6:4))?{name:it.type+"_"+it.pts.length}:{}),lock:!!it.lock,visible:!!S.lines&&!it.hidden,
+   ids.push(kc.createOverlay(Object.assign(options(it.type,it.role,it),{...(it.type==="path"&&it.pts.length<100||/^(wave|elliott)/.test(it.type)&&it.pts.length<({wavePImpulse:6,waveDiagL:6,waveDiagE:6,wavePABC:4,wavePTri:6,waveDiametric:8,waveSymmetrical:10,waveABCD:3}[it.type]||(/^elliott|XZ|ABCDE/.test(it.type)?6:4))?{name:it.type+"_"+it.pts.length}:{}),lock:!!it.lock,visible:!!S.lines&&!it.hidden,
     points:it.pts.map(p=>p.t===null?{value:p.v}:{dataIndex:toIndex(p.t),value:p.v}),
     onSelected:e=>{window.gSelAt=Date.now();sel=i;window.gPick=e.overlay.id;paintLock();return false},onDeselected:e=>{if(window.gPick!==e.overlay.id&&Date.now()-window.gSelAt<80)return false;if(window.gPick===e.overlay.id)window.gPick=null;if(sel===i)sel=-1;paintLock();return false},
     onPressedMoveEnd:e=>{
@@ -1543,16 +1543,17 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   const find = (x, y) => {
     const list = overlays();
     if (list.some(o => o.currentStep !== undefined && o.currentStep !== -1)) return null;
-    let best = null, tap = null, off = false;
+    let best = null, tap = null, off = false, oid = null;
     const offer = (d, tx, ty, rank) => {
       if (d > REACH) return;
       const cur = off ? tap : best;
       if (cur && !(rank < cur.rank || (rank === cur.rank && d < cur.d))) return;
-      const c = { d, x: tx, y: ty, rank, off };
+      const c = { d, x: tx, y: ty, rank, off, id: oid };
       if (off) tap = c; else best = c;
     };
     list.forEach(o => {
       if (o.visible === false || (o.lock && !o.gActive)) return;
+      oid = o.id;
       off = !!o.gActive && !o.gActive();
       const points = o.points.map(p => kc.convertToPixel(p, { paneId: 'candle_pane', absolute: true }));
       if (flat.includes(o.name)) {
@@ -1643,7 +1644,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     const hit = find(q.x, q.y);
     if (!hit) return;
     if (hit.off) {
-      pick = { x: hit.x, y: hit.y, pageX: q.pageX + hit.x - q.x, pageY: q.pageY + hit.y - q.y, start: q };
+      pick = { id: hit.id, x: hit.x, y: hit.y, pageX: q.pageX + hit.x - q.x, pageY: q.pageY + hit.y - q.y, start: q };
       return;
     }
     grab = { dx: hit.x - q.x, dy: hit.y - q.y, start: q, last: q, moved: false };
@@ -1671,7 +1672,11 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
     if (pick) {
       const t = pick;
       pick = null;
-      if (name === 'touchend') setTimeout(() => kc._chartEvent.mouseClickEvent(t), 0);
+      if (name === 'touchend') setTimeout(() => {
+        kc._chartEvent.mouseClickEvent(t);
+        const o = kc.getOverlayById(t.id);
+        if (o && o.onSelected) o.onSelected({ overlay: o });
+      }, 0);
     }
     if (!grab) return;
     block(e);
@@ -3294,6 +3299,10 @@ watch(lockB,b=>icon(b,/^Unlock$/.test(b.textContent)?"🔒":"🔓","Lock"));
 watch($("magnet"),b=>icon(b,"🧲"+(/Weak/.test(b.textContent)?"W":/Strong/.test(b.textContent)?"S":"–"),"Magnet"));
 icon($("undo"),"↶","Undo");icon($("redo"),"↷","Redo");icon($("del"),"🗑","Delete");icon($("loupe"),"🔍","Loupe");icon($("clear"),"⌫","Clear All");
 if(tree){tree.id="gtree";icon(tree,"☰","Object Tree")}
+if(tree){const t2=document.createElement("button");t2.id="gtree2";t2.textContent="☰ Object Tree";
+ t2.style.cssText="display:block;flex:none;width:calc(100% - 24px);margin:8px 12px;padding:10px;border:0;border-radius:12px;background:rgb(35,39,51);color:rgb(242,193,78);font:inherit";
+ t2.onclick=()=>{$("tmain").click();tree.click()};
+ box.querySelector(".dtabs").after(t2)}
 icon(grip,"⠿","Move");icon(dots,"⋯","More");
 main.append($("undo"),$("redo"),$("del"));
 tools.append(...(tree?[tree]:[]),$("clear"),deg);

@@ -25,16 +25,17 @@
   const find = (x, y) => {
     const list = overlays();
     if (list.some(o => o.currentStep !== undefined && o.currentStep !== -1)) return null;
-    let best = null, tap = null, off = false;
+    let best = null, tap = null, off = false, oid = null;
     const offer = (d, tx, ty, rank) => {
       if (d > REACH) return;
       const cur = off ? tap : best;
       if (cur && !(rank < cur.rank || (rank === cur.rank && d < cur.d))) return;
-      const c = { d, x: tx, y: ty, rank, off };
+      const c = { d, x: tx, y: ty, rank, off, id: oid };
       if (off) tap = c; else best = c;
     };
     list.forEach(o => {
       if (o.visible === false || (o.lock && !o.gActive)) return;
+      oid = o.id;
       off = !!o.gActive && !o.gActive();
       const points = o.points.map(p => kc.convertToPixel(p, { paneId: 'candle_pane', absolute: true }));
       if (flat.includes(o.name)) {
@@ -125,7 +126,7 @@
     const hit = find(q.x, q.y);
     if (!hit) return;
     if (hit.off) {
-      pick = { x: hit.x, y: hit.y, pageX: q.pageX + hit.x - q.x, pageY: q.pageY + hit.y - q.y, start: q };
+      pick = { id: hit.id, x: hit.x, y: hit.y, pageX: q.pageX + hit.x - q.x, pageY: q.pageY + hit.y - q.y, start: q };
       return;
     }
     grab = { dx: hit.x - q.x, dy: hit.y - q.y, start: q, last: q, moved: false };
@@ -153,7 +154,11 @@
     if (pick) {
       const t = pick;
       pick = null;
-      if (name === 'touchend') setTimeout(() => kc._chartEvent.mouseClickEvent(t), 0);
+      if (name === 'touchend') setTimeout(() => {
+        kc._chartEvent.mouseClickEvent(t);
+        const o = kc.getOverlayById(t.id);
+        if (o && o.onSelected) o.onSelected({ overlay: o });
+      }, 0);
     }
     if (!grab) return;
     block(e);
