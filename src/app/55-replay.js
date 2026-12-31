@@ -784,7 +784,7 @@
 
 (()=>{
  const box=$("tbox"),grid=$("dgrid");document.body.append(box);
- const I={horizontalStraightLine:"M2 12h20",hray:"M5 12h17M5 10v4",segment:"M5 19L19 5",rayLine:"M4 20L22 2M9 15v.1",priceChannelLine:"M3 15L15 3M9 21L21 9",
+ const I={waveABCD:"M3 19l6-10 5 5 7-10",waveHarm:"M2 18l5-12 4 8 5-9 6 13M2 18h20",waveGartley:"M2 19l5-13 4 8 4-6 7 8",waveBat:"M2 19l5-13 4 6 4-4 7 9",waveButterfly:"M2 15l5-10 4 8 4-6 7 14",waveCrab:"M2 14l5-10 4 6 4-5 7 16",waveCypher:"M2 18l5-9 4 5 5-11 6 11",horizontalStraightLine:"M2 12h20",hray:"M5 12h17M5 10v4",segment:"M5 19L19 5",rayLine:"M4 20L22 2M9 15v.1",priceChannelLine:"M3 15L15 3M9 21L21 9",
   fibonacciLine:"M4 5h16M4 10h16M4 14h16M4 19h16",fibExt:"M4 9l6-5M4 13h16M4 17h16M4 21h16",elliott:"M2 19l5-8 4 4 5-10 6 6",waveABC:"M3 6l6 12 5-8 7 10",
   waveWXY:"M3 7l6 10 6-7 6 9",ewAB:"M3 4l8 14M11 9h10M11 13h10",ewABC:"M2 5l6 13 6-8M14 15h8M14 19h8",neoA:"M3 20L11 4M11 4l5 9M16 13h5",neoAB:"M3 4l8 14M11 9h10M11 13h10",neoABC:"M2 5l6 13 6-8M14 15h8M14 19h8",waveWXYXZ:"M2 6l4 9 4-5 4 8 3-4 5 6",wavePImpulse:"M2 19l5-8 4 4 5-10 6 6",wavePABC:"M3 6l6 12 5-8 7 10",wavePTri:"M2 4l5 16 5-13 4 10 4-6 2 3",waveDiagL:"M3 20l5-11 2 6 5-9 1 5 5-7",waveDiagE:"M3 20l5-13 2 8 5-9 1 5 4-5",waveDiametric:"M2 14l3-5 3 7 3-12 3 15 3-11 3 8 2-4",waveSymmetrical:"M2 15l2-7 3 9 2-9 3 9 2-9 3 9 2-9 3 7",waveABCDE:"M2 4l5 16 5-13 4 10 4-6 2 3",path:"M3 18l6-7 5 4 7-10M15 5h6v6",
   rect:"M4 6h16v12H4z",circle:"M12 3a9 9 0 100 18 9 9 0 100-18M12 12v.1",ruler:"M4 4h16v16H4zM12 17V7M9 10l3-3 3 3",note:"M5 5h14M12 5v14",

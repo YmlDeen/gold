@@ -442,6 +442,47 @@ function registerRuler(){
     {type:"text",attrs:{x:c[1].x,y:c[1].y+(d>=0?-6:6),text:(d>=0?"+":"")+d.toFixed(2)+" ("+(d/a.value*100).toFixed(2)+"%) "+bars+" แท่ง"+(a.timestamp&&b.timestamp?" · "+(Math.abs(b.timestamp-a.timestamp)/864e5).toFixed(1)+" วัน":""),align:"center",baseline:d>=0?"bottom":"top"},styles:{color:"#fff",backgroundColor:color},ignoreEvent:true}]
   }})
 }
+;(()=>{
+const grid=document.getElementById("dgrid");
+if(grid){
+ const sub=t=>{const d=document.createElement("div");d.className="dsub";d.dataset.sub="harm";d.textContent=t;grid.append(d)};
+ const add=(t,n)=>{const b=document.createElement("button");b.dataset.cat="harm";b.dataset.tool=t;b.textContent=n;grid.append(b)};
+ sub("Auto · X A B C");add("waveHarm","Auto Harmonic");add("waveABCD","AB=CD");
+ sub("Pattern · X A B C");["Gartley","Bat","Butterfly","Crab","Cypher"].forEach(n=>add("wave"+n,n));
+}
+const PAT={Gartley:{b:[.618,.618],d:.786,s:1},Bat:{b:[.382,.5],d:.886,s:1},Butterfly:{b:[.786,.786],d:1.27,s:1.414},Crab:{b:[.382,.618],d:1.618,s:2},Cypher:{b:[.382,.618],c:[1.272,1.414],d:.786,s:1}};
+const off=(x,r)=>Math.max(r[0]-x,x-r[1],0);
+const score=(n,v)=>{const p=PAT[n],[X,A,B,C]=v;let e=off(Math.abs((A-B)/(A-X)),p.b);
+ if(C!==undefined)e+=p.c?off((C-X)/(A-X),p.c):off(Math.abs((C-B)/(A-B)),[.382,.886]);
+ return Math.max(0,Math.round(100-e*300))};
+const GRAY="rgb(120,126,140)",GOLD="rgb(242,193,78)",RED="rgb(242,54,69)";
+const fig=(type)=>({coordinates:c,overlay:o,bounding,yAxis})=>{
+ if(c.length<2)return [];
+ const v=o.points.slice(0,c.length).map(p=>p.value),abcd=type==="ABCD";
+ const out=[{type:"line",attrs:{coordinates:c},styles:{color:o.styles?.line?.color||GOLD,size:1.5}}];
+ const text=(x,y,t,color)=>out.push({type:"text",ignoreEvent:true,attrs:{x,y,text:t,align:"left",baseline:"bottom"},styles:{color,size:11,family:FONT,backgroundColor:"rgba(19,23,34,.88)"}});
+ c.forEach((p,i)=>text(p.x+3,p.y-3,(abcd?"ABC":"XABC")[i]||"",GOLD));
+ if(c.length<3)return out;
+ const data=window.gKc?.getDataList()||[],from=o.points[c.length-1].dataIndex;
+ const hit=(lo,hi)=>from!==undefined&&data.slice(from+1).some(k=>k.low<=hi&&k.high>=lo);
+ const x=c[c.length-1].x,w=Math.max(80,bounding.width-x);
+ const zone=(price,half,label)=>{const on=hit(price-half,price+half),col=on?GOLD:GRAY,y=yAxis.convertToPixel(price+half),h=Math.max(3,yAxis.convertToPixel(price-half)-y);
+  out.push({type:"rect",ignoreEvent:true,attrs:{x,y,width:w,height:h},styles:{style:"stroke_fill",color:on?"rgba(242,193,78,.25)":"rgba(120,126,140,.15)",borderColor:col,borderSize:1}});
+  text(x+4,y,label+" "+price.toFixed(2)+(on?" · แตะแล้ว":""),col)};
+ if(abcd){const [A,B,C]=v;[1,1.272,1.618].forEach(r=>zone(C+(B-A)*r,Math.abs(B-A)*.02,"D "+r*100+"%"));return out}
+ const [X,A,B,C]=v,rank=(type?[type]:Object.keys(PAT)).map(n=>[n,score(n,v)]).sort((a,b)=>b[1]-a[1]),[n,s]=rank[0],p=PAT[n];
+ if(!type&&s<80){text(x+4,c[c.length-1].y,"ยังไม่เข้าแพทเทิร์น",GRAY);return out}
+ if(n==="Cypher"&&C===undefined){text(x+4,c[c.length-1].y,"Cypher รอจุด C",GRAY);return out}
+ const base=n==="Cypher"?C:A,D=base+(X-base)*p.d,stop=n==="Cypher"?X:p.s===1?X:A+(X-A)*p.s;
+ zone(D,Math.abs(A-X)*.02,n+" "+s+"%"+(!type&&rank[1][1]>=80?" (หรือ "+rank[1][0]+")":"")+" · PRZ");
+ const y=yAxis.convertToPixel(stop);
+ out.push({type:"line",ignoreEvent:true,attrs:{coordinates:[{x,y},{x:x+w,y}]},styles:{color:RED,style:"dashed",dashedValue:[4,4]}});
+ text(x+4,y,"ยกเลิกแผน "+stop.toFixed(2),RED);
+ return out};
+[["Harm",null,4],["ABCD","ABCD",3],...Object.keys(PAT).map(n=>[n,n,4])].forEach(([n,t,k])=>{
+ ["",...Array.from({length:k-2},(_,i)=>"_"+(i+2))].forEach(s=>klinecharts.registerOverlay({name:"wave"+n+s,totalStep:(s?+s.slice(1):k)+1,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:fig(t)}));
+});
+})();
 const ROLE={stop:"rgb(249,40,85)",tp:"rgb(45,192,142)",sr:"rgb(66,165,245)",zone:"rgb(255,255,255)"};
 function registerZone(){
  klinecharts.registerOverlay({name:"planLine",totalStep:2,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:true,
@@ -576,7 +617,7 @@ async function initChart(){
    if(window.gPriceOn()&&/^(horizontalStraightLine|hray)$/.test(it.type)&&S.lines&&!it.hidden)ids.push(kc.createOverlay({name:"priceTag",lock:true,points:[{value:it.pts[0].v}],extendData:it.color||ROLE[it.role]||"#c9a7ff"}));
    ids.push(kc.createOverlay(Object.assign(options(it.type,it.role,it),{...(it.type==="path"&&it.pts.length<100||/^(wave|elliott)/.test(it.type)&&it.pts.length<({wavePImpulse:6,waveDiagL:6,waveDiagE:6,wavePABC:4,wavePTri:6,waveDiametric:8,waveSymmetrical:10}[it.type]||(/^elliott|XZ|ABCDE/.test(it.type)?6:4))?{name:it.type+"_"+it.pts.length}:{}),lock:!!it.lock,visible:!!S.lines&&!it.hidden,
     points:it.pts.map(p=>p.t===null?{value:p.v}:{dataIndex:toIndex(p.t),value:p.v}),
-    onSelected:e=>{sel=i;window.gPick=e.overlay.id;paintLock();return false},onDeselected:e=>{if(window.gPick===e.overlay.id)window.gPick=null;if(sel===i)sel=-1;paintLock();return false},
+    onSelected:e=>{window.gSelAt=Date.now();sel=i;window.gPick=e.overlay.id;paintLock();return false},onDeselected:e=>{if(window.gPick!==e.overlay.id&&Date.now()-window.gSelAt<80)return false;if(window.gPick===e.overlay.id)window.gPick=null;if(sel===i)sel=-1;paintLock();return false},
     onPressedMoveEnd:e=>{
      const now=pts(e.overlay);
      it.pts.forEach((p,k)=>{const moved=e.overlay.points[k];if(p.t!==null&&moved.dataIndex===toIndex(p.t))now[k].t=p.t});
@@ -2421,7 +2462,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
 
 (()=>{
  const box=$("tbox"),grid=$("dgrid");document.body.append(box);
- const I={horizontalStraightLine:"M2 12h20",hray:"M5 12h17M5 10v4",segment:"M5 19L19 5",rayLine:"M4 20L22 2M9 15v.1",priceChannelLine:"M3 15L15 3M9 21L21 9",
+ const I={waveABCD:"M3 19l6-10 5 5 7-10",waveHarm:"M2 18l5-12 4 8 5-9 6 13M2 18h20",waveGartley:"M2 19l5-13 4 8 4-6 7 8",waveBat:"M2 19l5-13 4 6 4-4 7 9",waveButterfly:"M2 15l5-10 4 8 4-6 7 14",waveCrab:"M2 14l5-10 4 6 4-5 7 16",waveCypher:"M2 18l5-9 4 5 5-11 6 11",horizontalStraightLine:"M2 12h20",hray:"M5 12h17M5 10v4",segment:"M5 19L19 5",rayLine:"M4 20L22 2M9 15v.1",priceChannelLine:"M3 15L15 3M9 21L21 9",
   fibonacciLine:"M4 5h16M4 10h16M4 14h16M4 19h16",fibExt:"M4 9l6-5M4 13h16M4 17h16M4 21h16",elliott:"M2 19l5-8 4 4 5-10 6 6",waveABC:"M3 6l6 12 5-8 7 10",
   waveWXY:"M3 7l6 10 6-7 6 9",ewAB:"M3 4l8 14M11 9h10M11 13h10",ewABC:"M2 5l6 13 6-8M14 15h8M14 19h8",neoA:"M3 20L11 4M11 4l5 9M16 13h5",neoAB:"M3 4l8 14M11 9h10M11 13h10",neoABC:"M2 5l6 13 6-8M14 15h8M14 19h8",waveWXYXZ:"M2 6l4 9 4-5 4 8 3-4 5 6",wavePImpulse:"M2 19l5-8 4 4 5-10 6 6",wavePABC:"M3 6l6 12 5-8 7 10",wavePTri:"M2 4l5 16 5-13 4 10 4-6 2 3",waveDiagL:"M3 20l5-11 2 6 5-9 1 5 5-7",waveDiagE:"M3 20l5-13 2 8 5-9 1 5 4-5",waveDiametric:"M2 14l3-5 3 7 3-12 3 15 3-11 3 8 2-4",waveSymmetrical:"M2 15l2-7 3 9 2-9 3 9 2-9 3 9 2-9 3 7",waveABCDE:"M2 4l5 16 5-13 4 10 4-6 2 3",path:"M3 18l6-7 5 4 7-10M15 5h6v6",
   rect:"M4 6h16v12H4z",circle:"M12 3a9 9 0 100 18 9 9 0 100-18M12 12v.1",ruler:"M4 4h16v16H4zM12 17V7M9 10l3-3 3 3",note:"M5 5h14M12 5v14",
