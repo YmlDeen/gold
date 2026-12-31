@@ -9,7 +9,7 @@ function registerRuler(){
   const [dg,nl]=String(o.extendData||"").split("|"),D=GDEG.find(d=>d[0]===dg)||GDEG[8];
   const tag=i=>{let t=String(l[i]);if(t==="0")return t;if(/^\d$/.test(t)){if(D[2]!=="1"){t=["0","I","II","III","IV","V"][+t]||t;if(D[2]==="r")t=t.toLowerCase()}}else if(D[3]==="l")t=t.toLowerCase();return D[4]?D[4][0]+t+D[4][1]:t};
   const side=i=>c.length>1&&c[i].y<c[i?i-1:1].y?-1:1;
-  const neo5=c.length<2?null:rules===true?neoImpulse(v):l==="0ABCDEFG"?neoDia(v):rules?null:l==="0ABC"?neoCorr(v):l==="0ABCDE"?neoTri(v):null;
+  const neo5=c.length<2?null:rules===true?neoImpulse(v):l==="0ABCDEFG"?neoDia(v):l==="0ABCDEFGHI"?neoSym(v):rules?null:l==="0ABC"?neoCorr(v):l==="0ABCDE"?neoTri(v):null;
   if(neo5)neo5.rows.forEach(r=>{if(r.ok===false&&r.at)bad[r.at]="✗"});
   if((rules==="classic"||rules==="diag")&&c.length>2){
    const d=Math.sign(v[1]-v[0]),len=i=>Math.abs(v[i]-v[i-1]);
@@ -33,11 +33,11 @@ function registerRuler(){
    R.forEach(r=>list.push({text:(r.ok===null?"รอ ":r.ok?"✓ ":"✗ ")+r.name+(r.info?" · "+r.info:""),color:r.ok===null?"rgb(160,166,180)":r.ok?"rgb(45,192,142)":red}));
    if(rules===true&&c.length>4){const q=(i,j)=>(Math.abs(v[i]-v[i-1])/Math.abs(v[j]-v[j-1])*100).toFixed(0)+"%";
     list.push({text:"Alternation 2/4 ย้อน "+q(2,1)+"/"+q(4,3)+" · เวลา 4 = "+((c[4].x-c[3].x)/(c[2].x-c[1].x)*100).toFixed(0)+"% ของ 2",color:"rgb(160,166,180)"})}
-   if(rules===true||l==="0ABCDEFG"){
-    const dia=l==="0ABCDEFG";
+   if(rules===true||l==="0ABCDEFG"||l==="0ABCDEFGHI"){
+    const dia=l==="0ABCDEFG",sym=l==="0ABCDEFGHI";
     const k=window.gKc,t=o.points.map(p=>p.dataIndex);
     if(k&&t.every(n=>n!==undefined)){
-     const w=(dia?neoDiaTiming:neoTiming)(v,t),miss=w.filter(r=>!r.ok),z=(dia?neoDiaNext:neoNext)(v,t);
+     const w=(sym?neoSymTiming:dia?neoDiaTiming:neoTiming)(v,t),miss=w.filter(r=>!r.ok),z=(sym?neoSymNext:dia?neoDiaNext:neoNext)(v,t);
      if(w.length)list.push({text:"เวลา ✓"+(w.length-miss.length)+" △"+miss.length,color:"rgb(160,166,180)"});
      miss.slice(0,4).forEach(r=>list.push({text:"△ "+r.name+(r.info?" · "+r.info:""),color:"rgb(242,193,78)"}));
      if(z){

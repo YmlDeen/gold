@@ -298,6 +298,44 @@ function neoDiaNext(v,t){
  const a=v[n-1]+d*lo,b=v[n-1]+d*hi;
  return {name:"ABCDEFG"[n-1],lo:Math.min(a,b),hi:Math.max(a,b),from:t[n-1]+Math.round(avg*.8),to:t[n-1]+Math.round(avg*1.25)};
 }
+function neoSym(v){
+ const n=v.length,len=i=>Math.abs(v[i]-v[i-1]),pct=(a,b)=>b?(a/b*100).toFixed(1)+"%":"-",rows=[];
+ const add=(ok,name,info,at)=>rows.push({ok,name,info,at});
+ let turn=true;
+ for(let i=2;i<n;i++)if((v[i]-v[i-1])*(v[i-1]-v[i-2])>=0)turn=false;
+ add(n>2?turn:null,"ขาสลับทิศ","",0);
+ if(n>4)add(len(2)/len(1)>=.382&&len(2)/len(1)<=2.618,"B 38.2-261.8% ของ A",n>4?"B/A "+pct(len(2),len(1)):"",2);
+ if(n>6)add(len(4)/len(3)>=.382&&len(4)/len(3)<=2.618,"D 38.2-261.8% ของ C",n>6?"D/C "+pct(len(4),len(3)):"",4);
+ if(n>8)add(len(6)/len(5)>=.382&&len(6)/len(5)<=2.618,"F 38.2-261.8% ของ E",n>8?"F/E "+pct(len(6),len(5)):"",6);
+ if(n>9)add(len(8)/len(7)>=.382&&len(8)/len(7)<=2.618,"H 38.2-261.8% ของ G",n>9?"H/G "+pct(len(8),len(7)):"",8);
+ let kind="";
+ if(n===10){
+  const sym=[[1,9],[2,8],[3,7],[4,6]].map(([a,b])=>len(a)/len(b));
+  const allSym=sym.every(r=>r>=.618&&r<=1.618);
+  add(allSym,"คลื่นคู่สมมาตร A≈I B≈H C≈G D≡F",sym.map(r=>pct(r,1)).join("/"),0);
+  kind=allSym?"สมมาตร":"ไม่สมมาตรสมบูรณ์";
+ }
+ return {title:"Symmetrical A-I",rows,kind};
+}
+function neoSymTiming(v,t){
+ const n=v.length,T=i=>t[i]-t[i-1],rt=(a,b)=>Math.min(a,b)/Math.max(a,b),rows=[];
+ const add=(ok,name,info="")=>rows.push({ok,name,info});
+ for(let i=2;i<n;i++)add(rt(T(i),T(i-1))>=1/3,"สมดุล "+(i-1)+"-"+i);
+ if(n>4)add(rt(T(2),T(1))>=.5&&rt(T(2),T(1))<=2,"เวลา B ≈ A (50%-200%)");
+ if(n>6)add(rt(T(4),T(3))>=.5&&rt(T(4),T(3))<=2,"เวลา D ≈ C (50%-200%)");
+ if(n>8)add(rt(T(6),T(5))>=.5&&rt(T(6),T(5))<=2,"เวลา F ≈ E (50%-200%)");
+ if(n>10)add(rt(T(8),T(7))>=.5&&rt(T(8),T(7))<=2,"เวลา H ≈ G (50%-200%)");
+ return rows;
+}
+function neoSymNext(v,t){
+ const n=v.length;if(n<2||n>10)return null;
+ const d=-Math.sign(v[n-1]-v[n-2]);
+ if(!d)return null;
+ const len=i=>Math.abs(v[i]-v[i-1]),avg=(t[n-1]-t[0])/(n-1);
+ const base=len(n-1);
+ const a=v[n-1]+d*base*.618,b=v[n-1]+d*base*1.618;
+ return {name:"J",lo:Math.min(a,b),hi:Math.max(a,b),from:t[n-1]+Math.round(avg*.618),to:t[n-1]+Math.round(avg*1.618)};
+}
 function registerRuler(){
  const ink=o=>o.styles?.line?.color||String.fromCharCode(35)+"c9a7ff";
  const label=(x,y,text,o,base="bottom")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:base},styles:{color:"rgb(16,19,26)",backgroundColor:ink(o)}});
@@ -309,7 +347,7 @@ function registerRuler(){
   const [dg,nl]=String(o.extendData||"").split("|"),D=GDEG.find(d=>d[0]===dg)||GDEG[8];
   const tag=i=>{let t=String(l[i]);if(t==="0")return t;if(/^\d$/.test(t)){if(D[2]!=="1"){t=["0","I","II","III","IV","V"][+t]||t;if(D[2]==="r")t=t.toLowerCase()}}else if(D[3]==="l")t=t.toLowerCase();return D[4]?D[4][0]+t+D[4][1]:t};
   const side=i=>c.length>1&&c[i].y<c[i?i-1:1].y?-1:1;
-  const neo5=c.length<2?null:rules===true?neoImpulse(v):l==="0ABCDEFG"?neoDia(v):rules?null:l==="0ABC"?neoCorr(v):l==="0ABCDE"?neoTri(v):null;
+  const neo5=c.length<2?null:rules===true?neoImpulse(v):l==="0ABCDEFG"?neoDia(v):l==="0ABCDEFGHI"?neoSym(v):rules?null:l==="0ABC"?neoCorr(v):l==="0ABCDE"?neoTri(v):null;
   if(neo5)neo5.rows.forEach(r=>{if(r.ok===false&&r.at)bad[r.at]="✗"});
   if((rules==="classic"||rules==="diag")&&c.length>2){
    const d=Math.sign(v[1]-v[0]),len=i=>Math.abs(v[i]-v[i-1]);
@@ -333,11 +371,11 @@ function registerRuler(){
    R.forEach(r=>list.push({text:(r.ok===null?"รอ ":r.ok?"✓ ":"✗ ")+r.name+(r.info?" · "+r.info:""),color:r.ok===null?"rgb(160,166,180)":r.ok?"rgb(45,192,142)":red}));
    if(rules===true&&c.length>4){const q=(i,j)=>(Math.abs(v[i]-v[i-1])/Math.abs(v[j]-v[j-1])*100).toFixed(0)+"%";
     list.push({text:"Alternation 2/4 ย้อน "+q(2,1)+"/"+q(4,3)+" · เวลา 4 = "+((c[4].x-c[3].x)/(c[2].x-c[1].x)*100).toFixed(0)+"% ของ 2",color:"rgb(160,166,180)"})}
-   if(rules===true||l==="0ABCDEFG"){
-    const dia=l==="0ABCDEFG";
+   if(rules===true||l==="0ABCDEFG"||l==="0ABCDEFGHI"){
+    const dia=l==="0ABCDEFG",sym=l==="0ABCDEFGHI";
     const k=window.gKc,t=o.points.map(p=>p.dataIndex);
     if(k&&t.every(n=>n!==undefined)){
-     const w=(dia?neoDiaTiming:neoTiming)(v,t),miss=w.filter(r=>!r.ok),z=(dia?neoDiaNext:neoNext)(v,t);
+     const w=(sym?neoSymTiming:dia?neoDiaTiming:neoTiming)(v,t),miss=w.filter(r=>!r.ok),z=(sym?neoSymNext:dia?neoDiaNext:neoNext)(v,t);
      if(w.length)list.push({text:"เวลา ✓"+(w.length-miss.length)+" △"+miss.length,color:"rgb(160,166,180)"});
      miss.slice(0,4).forEach(r=>list.push({text:"△ "+r.name+(r.info?" · "+r.info:""),color:"rgb(242,193,78)"}));
      if(z){
