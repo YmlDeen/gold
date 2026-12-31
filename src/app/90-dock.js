@@ -148,3 +148,21 @@ chart.addEventListener("pointerdown",e=>{if(dock.contains(e.target)||box.contain
 addEventListener("resize",place);
 sync();
 }catch(e){console.error("dock",e)}})();
+
+;/* sheet-swipe */(()=>{
+const box=$("tbox"),panel=$("panel"),scan=document.querySelector("[data-page=scan]");
+const tabs=()=>[...box.querySelectorAll(".dtabs button")].filter(b=>b.offsetParent);
+const current=list=>{const bg=list.map(b=>getComputedStyle(b).backgroundColor+getComputedStyle(b).color);
+ return Math.max(0,bg.findIndex(x=>bg.indexOf(x)===bg.lastIndexOf(x)))};
+const draw=last=>{$("close").click();if(box.hidden)$("tmain").click();const l=tabs();if(l.length)l[last?l.length-1:0].click()};
+const analysis=()=>{if(!box.hidden)$("tmain").click();$("scanbtn").click()};
+const swipe=(el,go)=>{let s=null;
+ el.addEventListener("touchstart",e=>{s=e.touches.length===1&&!e.target.closest("input,textarea,select")?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}:null},{passive:true});
+ el.addEventListener("touchend",e=>{if(!s)return;const t=e.changedTouches[0],dx=t.clientX-s.x,dy=t.clientY-s.y,quick=Date.now()-s.t<600;s=null;
+  if(!quick||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
+  if(go(dx<0?1:-1)&&e.cancelable)e.preventDefault()},{passive:false});
+ el.addEventListener("touchcancel",()=>s=null)};
+swipe(box,d=>{const l=tabs();if(!l.length)return false;const n=current(l)+d;
+ if(n<0||n>=l.length)analysis();else l[n].click();return true});
+swipe(panel,d=>{if(!scan||!scan.offsetParent)return false;draw(d<0?false:true);return true});
+})();

@@ -411,3 +411,45 @@ body [id=tbox] .dtabs{display:grid!important;grid-template-columns:repeat(4,minm
 body [id=tbox] .dtabs button{min-width:0!important;padding:0 4px}
 body [id=tbox]{background-color:rgb(28,33,45)!important}
 body [id=tbox] [id=dgrid]>button[data-tool=ewABC]{grid-column:auto!important}
+
+/* compact-v1 */
+body [id=tbox],body [id=panel]{height:auto!important;max-height:92dvh!important;gap:6px!important;padding:6px 10px 10px!important}
+body [id=tbox] .dhead{gap:6px}
+body [id=tbox] .dhead h4{margin-right:auto}
+body [id=tbox] .dhead small{display:none}
+body [id=tbox] .dhead button{width:44px!important;height:40px!important;min-height:40px!important;margin:0!important;flex:none}
+body [id=tbox] .dtabs{margin:0!important;gap:4px!important}
+body [id=tbox] .dtabs button{height:36px!important;min-height:36px!important;font-size:12px!important}
+body [id=tbox] [id=dgrid]{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+body [id=tbox] [id=dgrid] button{flex-direction:column!important;justify-content:center;gap:2px!important;height:50px!important;min-height:50px!important;padding:2px!important;font-size:11px!important;line-height:1.15;text-align:center}
+body [id=tbox] [id=dgrid] svg{width:18px;height:18px;flex:0 0 18px}
+body [id=tbox] [id=dgrid] i{width:18px;height:18px;line-height:18px;font-size:11px}
+body [id=tbox] [id=dgrid]>button.wide{grid-column:auto!important}
+[id=dgrid]>.dsub{padding:2px 2px 0!important;font-size:12px!important;line-height:1.3}
+body [id=tbox] [id=gwrap] button{flex-direction:row!important;height:40px!important;min-height:40px!important}
+body [id=tbox] .dstyle>*,body [id=tbox] .drow button{height:40px!important;min-height:40px!important}
+body [data-page] h3{margin:6px 2px 2px!important;font-size:12px!important}
+body [data-page=scan] .seg,body .trow{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+body [data-page=scan] .seg button,body .trow button,body [id=clrall]{height:38px!important;min-height:38px!important;font-size:12px!important}
+body [data-page=scan] .seg>button:last-child:nth-child(odd),body .trow>button:last-child:nth-child(odd){grid-column:auto!important}
+body .trow>button:only-child{grid-column:1/-1!important}
+body [data-page=set] .seg{display:grid!important;grid-template-columns:1fr 1fr;gap:1px!important;background:#272d3b}
+body [data-page=set] .seg button[id]{min-height:40px!important;padding:0 8px!important;font-size:12px!important;border:0!important;background:#1c212d!important}
+body [data-page=set] .seg button[id]::after{flex:0 0 40px}
+body [data-page=set] .seg>button:last-child:nth-child(odd){grid-column:1/-1}
+body [id=set]{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px}
+body [id=set] label{margin:0!important;font-size:12px!important}
+body [id=set] input{margin-top:2px!important;padding:6px 8px!important}
+body [id=set] label:last-of-type,body [id=set] [id=save]{grid-column:1/-1}
+body [id=set] textarea{margin-top:2px!important;height:56px}
+body [id=panel] .top{min-height:40px!important}
+body [id=panel] .top button{height:40px;margin:0}
+body [id=panel],body [id=panel] .page{gap:3px!important}
+body [data-page] h3{margin:3px 2px 0!important;line-height:1.3}
+body [data-page=scan] .seg button,body [id=clrall]{height:34px!important;min-height:34px!important}
+body main [data-page=set] .seg button[id]{font-size:12px!important;font-weight:400!important;min-height:40px!important;padding:0 8px!important}
+body [data-page=set] .seg button[id]::after{flex:0 0 40px;margin-left:4px}
+body [data-page=set] [id=mode]{min-height:36px}
+body [data-page=set] details summary{padding:8px 10px}
+body [id=tbox] .dhead h4{margin:0 auto 0 0!important}
+body main [data-page=set] .seg #free{font-size:12px!important;font-weight:400!important;padding:0 8px!important}
