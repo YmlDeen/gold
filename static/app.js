@@ -464,6 +464,10 @@ const fig=(type)=>({coordinates:c,overlay:o,bounding,yAxis})=>{
  c.forEach((p,i)=>text(p.x+3,p.y-3,(abcd?"ABC":"XABC")[i]||"",GOLD));
  if(c.length<3)return out;
  const data=window.gKc?.getDataList()||[],from=o.points[c.length-1].dataIndex;
+ const ratio=(i,j,r)=>{out.push({type:"line",ignoreEvent:true,attrs:{coordinates:[c[i],c[j]]},styles:{color:GRAY,style:"dashed",dashedValue:[3,3]}});
+  text((c[i].x+c[j].x)/2,(c[i].y+c[j].y)/2,r.toFixed(3),GOLD)};
+ ratio(0,2,Math.abs((v[1]-v[2])/(v[1]-v[0])));
+ if(!abcd&&c.length>3){ratio(1,3,Math.abs((v[3]-v[2])/(v[1]-v[2])));ratio(0,3,Math.abs((v[3]-v[0])/(v[1]-v[0])))}
  const hit=(lo,hi)=>from!==undefined&&data.slice(from+1).some(k=>k.low<=hi&&k.high>=lo);
  const x=c[c.length-1].x,w=Math.max(80,bounding.width-x);
  const zone=(price,half,label)=>{const on=hit(price-half,price+half),col=on?GOLD:GRAY,y=yAxis.convertToPixel(price+half),h=Math.max(3,yAxis.convertToPixel(price-half)-y);
@@ -474,6 +478,10 @@ const fig=(type)=>({coordinates:c,overlay:o,bounding,yAxis})=>{
  if(!type&&s<80){text(x+4,c[c.length-1].y,"ยังไม่เข้าแพทเทิร์น",GRAY);return out}
  if(n==="Cypher"&&C===undefined){text(x+4,c[c.length-1].y,"Cypher รอจุด C",GRAY);return out}
  const base=n==="Cypher"?C:A,D=base+(X-base)*p.d,stop=n==="Cypher"?X:p.s===1?X:A+(X-A)*p.s;
+ [[0,"#e6e8ee"],[.382,"#9c27b0"],[.5,"#ff6ea8"],[.618,"#3fae5a"],[.786,"#00bcd4"],[.886,"#448aff"],[1,"#e6e8ee"],[1.272,"#ff9800"],[1.414,"#ff6ea8"],[1.618,"#ff1744"]].forEach(([r,color])=>{
+  const price=base+(X-base)*r,py=yAxis.convertToPixel(price);
+  out.push({type:"line",ignoreEvent:true,attrs:{coordinates:[{x,y:py},{x:x+w,y:py}]},styles:{style:"dashed",size:1,color}});
+  out.push({type:"text",ignoreEvent:true,attrs:{x:x+w-4,y:py,text:r+" ("+price.toFixed(2)+")",align:"right",baseline:"bottom"},styles:{color,size:10,family:FONT,backgroundColor:"transparent"}})});
  zone(D,Math.abs(A-X)*.02,n+" "+s+"%"+(!type&&rank[1][1]>=80?" (หรือ "+rank[1][0]+")":"")+" · PRZ");
  const y=yAxis.convertToPixel(stop);
  out.push({type:"line",ignoreEvent:true,attrs:{coordinates:[{x,y},{x:x+w,y}]},styles:{color:RED,style:"dashed",dashedValue:[4,4]}});
