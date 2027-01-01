@@ -1498,7 +1498,7 @@ function openPage(name,title){
  panel(true);[["set","menu"],["scan","scanbtn"],["trade","tradebtn"]].forEach(([n,i])=>$(i).classList.toggle("on",n===name));document.querySelector(".top b").textContent=title;
  document.querySelectorAll("[data-page]").forEach(p=>p.hidden=p.dataset.page!==name);$("panel").scrollTop=0}
 const barTap=(id,name,title)=>$(id).onclick=()=>!$("panel").hidden&&$(id).classList.contains("on")?panel(false):openPage(name,title);
-barTap("menu","set","Settings");barTap("scanbtn","scan","Analysis");barTap("tradebtn","trade","Trade Plan");
+barTap("menu","set","Settings");barTap("scanbtn","scan","Indicators");barTap("tradebtn","trade","Trade Plan");
 $("planbtn").addEventListener("click",()=>panel(false));
 
 let alerts=[],audio=null;
