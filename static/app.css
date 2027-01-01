@@ -453,3 +453,7 @@ body [data-page=set] [id=mode]{min-height:36px}
 body [data-page=set] details summary{padding:8px 10px}
 body [id=tbox] .dhead h4{margin:0 auto 0 0!important}
 body main [data-page=set] .seg #free{font-size:12px!important;font-weight:400!important;padding:0 8px!important}
+
+/* draw-half */
+body [id=tbox]{height:50dvh!important;max-height:50dvh!important;box-sizing:border-box;overflow:auto}
+body [id=tbox]>*{flex-shrink:0}

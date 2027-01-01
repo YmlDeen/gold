@@ -24,7 +24,6 @@
 
   const find = (x, y) => {
     const list = overlays();
-    if (list.some(o => o.currentStep !== undefined && o.currentStep !== -1)) return null;
     let best = null, tap = null, off = false, oid = null;
     const offer = (d, tx, ty, rank) => {
       if (d > REACH) return;
@@ -34,6 +33,7 @@
       if (off) tap = c; else best = c;
     };
     list.forEach(o => {
+      if (o.currentStep !== undefined && o.currentStep !== -1) return;
       if (o.visible === false || (o.lock && !o.gActive)) return;
       oid = o.id;
       off = !!o.gActive && !o.gActive();
@@ -68,9 +68,9 @@
 
   const rectHandle = q => {
     const list = overlays();
-    if (list.some(o => o.currentStep !== undefined && o.currentStep !== -1)) return null;
     let best = null;
     list.forEach(o => {
+      if (o.currentStep !== undefined && o.currentStep !== -1) return;
       if (o.lock || o.visible === false || (o.gActive && !o.gActive())) return;
       if (o.name === 'note') {
         const t = kc.convertToPixel(o.points[0], PANE), w = String(o.extendData || '').length * 9 + 48;
@@ -108,7 +108,7 @@
     if (e.cancelable) e.preventDefault();
   };
   const release = q => {
-    const end = shifted(q);
+    const end = shifted(q); const id = grab.id; if (!grab.moved && id) setTimeout(() => { const o = kc.getOverlayById(id); if (o && o.onSelected) o.onSelected({ overlay: o }); }, 0);
     if (kc._chartEvent.mouseUpEvent) kc._chartEvent.mouseUpEvent(end);
     if (!grab.moved && kc._chartEvent.mouseClickEvent) kc._chartEvent.mouseClickEvent(end);
     grab = null;
@@ -118,6 +118,8 @@
   window.addEventListener('touchstart', e => {
     pick = null;
     if (grab || e.touches.length !== 1 || !chart.contains(e.target) || e.target.closest('#tools')) return;
+    const bad = overlays().filter(o => o.currentStep !== undefined && o.currentStep !== -1);
+    if (bad.length) say('ค้าง: ' + bad.map(o => o.name + ' ' + o.points.length + (o.id === window.gPendingId ? ' (pending)' : '')).join(', '));
     const q = at(e.touches[0]);
     const main = kc.getDom('candle_pane', 'main');
     if (!main || e.touches[0].clientX > main.getBoundingClientRect().right) return;
@@ -125,11 +127,12 @@
     if (handle) { grab = { handle }; window.gGrab = true; block(e); return; }
     const hit = find(q.x, q.y);
     if (!hit) return;
+    if (window.gPending && window.gPending()) window.gCancel?.();
     if (hit.off) {
       pick = { id: hit.id, x: hit.x, y: hit.y, pageX: q.pageX + hit.x - q.x, pageY: q.pageY + hit.y - q.y, start: q };
       return;
     }
-    grab = { dx: hit.x - q.x, dy: hit.y - q.y, start: q, last: q, moved: false };
+    grab = { id: hit.id, dx: hit.x - q.x, dy: hit.y - q.y, start: q, last: q, moved: false };
     window.gGrab = true;
     block(e);
     kc._chartEvent.mouseDownEvent(shifted(q));

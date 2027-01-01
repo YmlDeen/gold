@@ -17,3 +17,4 @@ backups/
 run.sh
 price_diff.csv
 check_output.txt
+ghsync.json
