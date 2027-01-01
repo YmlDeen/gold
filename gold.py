@@ -13,7 +13,7 @@ PRICE = os.path.join(HOME_DIR, "price.json")
 HISTORY = os.path.join(HOME_DIR, "history.json")
 DRAWINGS = os.path.join(HOME_DIR, "drawings.json")
 DRAWINGS2 = os.path.join(HOME_DIR, "drawings2.json")
-SHAPES = {"waveHarm": 4, "waveABCD": 3, "waveGartley": 4, "waveBat": 4, "waveButterfly": 4, "waveCrab": 4, "waveCypher": 4, "horizontalStraightLine": 1, "segment": 2, "fibonacciLine": 2, "ruler": 2, "rect": 2, "priceChannelLine": 3, "rayLine": 2, "fibExt": 3, "zoneBand": 2, "elliott": 6, "waveABC": 4, "waveWXY": 4, "waveWXYXZ": 6, "waveABCDE": 6, "wavePImpulse": 6, "waveDiagL": 6, "waveDiagE": 6, "wavePABC": 4, "wavePTri": 6, "waveDiametric": 8, "waveSymmetrical": 10, "path": 100, "circle": 2, "hray": 1, "note": 1, "neoAB": 2, "neoABC": 3, "neoA": 2, "ewAB": 2, "ewABC": 3}
+SHAPES = {"fgChannel": 3, "fgTimeZone": 2, "fgFan": 2, "fgTime": 3, "fgCircles": 2, "fgSpiral": 2, "fgArcs": 2, "fgWedge": 3, "fgPitchfan": 3, "fgBox": 2, "fgFixed": 2, "fgSquare": 2, "fgGannFan": 2, "waveHarm": 4, "waveABCD": 3, "waveGartley": 4, "waveBat": 4, "waveButterfly": 4, "waveCrab": 4, "waveCypher": 4, "horizontalStraightLine": 1, "segment": 2, "fibonacciLine": 2, "ruler": 2, "rect": 2, "priceChannelLine": 3, "rayLine": 2, "fibExt": 3, "zoneBand": 2, "elliott": 6, "waveABC": 4, "waveWXY": 4, "waveWXYXZ": 6, "waveABCDE": 6, "wavePImpulse": 6, "waveDiagL": 6, "waveDiagE": 6, "wavePABC": 4, "wavePTri": 6, "waveDiametric": 8, "waveSymmetrical": 10, "path": 100, "circle": 2, "hray": 1, "note": 1, "neoAB": 2, "neoABC": 3, "neoA": 2, "ewAB": 2, "ewABC": 3}
 DEFAULTS = {"key": "", "bal": "500", "risk": "1", "buf": "4", "offset": "0", "levels": ""}
 PERIODS = [("เมื่อวาน", 1), ("1 สัปดาห์", 5), ("1 เดือน", 22), ("3 เดือน", 66), ("6 เดือน", 132)]
 
@@ -320,9 +320,22 @@ def intraday(tf, offline=False):
 COOL = [0]
 
 
+DIFF_TRY = [0]
+
+
 def log_diff(price, at):
+    if time.time() - at > 60:
+        return
     got = BARS.get("1min")
-    if not got or time.time() - got[0] > 20 or time.time() - at > 60:
+    if not got or time.time() - got[0] > 20:
+        if time.time() - DIFF_TRY[0] < 900:
+            return
+        if got and time.time() - got[0] < TTL["1min"]:
+            return
+        DIFF_TRY[0] = time.time()
+        intraday("1min")
+        got = BARS.get("1min")
+    if not got or time.time() - got[0] > 20:
         return
     bar = got[1][-1]
     path = os.path.join(HOME_DIR, "price_diff.csv")

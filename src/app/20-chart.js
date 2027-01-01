@@ -132,10 +132,11 @@ async function initChart(){
    if(window.gPriceOn()&&/^(horizontalStraightLine|hray)$/.test(it.type)&&S.lines&&!it.hidden)ids.push(kc.createOverlay({name:"priceTag",lock:true,points:[{value:it.pts[0].v}],extendData:it.color||ROLE[it.role]||"#c9a7ff"}));
    ids.push(kc.createOverlay(Object.assign(options(it.type,it.role,it),{...(it.type==="path"&&it.pts.length<100||/^(wave|elliott)/.test(it.type)&&it.pts.length<({wavePImpulse:6,waveDiagL:6,waveDiagE:6,wavePABC:4,wavePTri:6,waveDiametric:8,waveSymmetrical:10,waveABCD:3}[it.type]||(/^elliott|XZ|ABCDE/.test(it.type)?6:4))?{name:it.type+"_"+it.pts.length}:{}),lock:!!it.lock,visible:!!S.lines&&!it.hidden,
     points:it.pts.map(p=>p.t===null?{value:p.v}:{dataIndex:toIndex(p.t),value:p.v}),
-    onSelected:e=>{window.gSelAt=Date.now();sel=i;window.gPick=e.overlay.id;paintLock();return false},onDeselected:e=>{if(window.gPick!==e.overlay.id&&Date.now()-window.gSelAt<80)return false;if(window.gPick===e.overlay.id)window.gPick=null;if(sel===i)sel=-1;paintLock();return false},
+    onSelected:e=>{window.gSelAt=Date.now();sel=i;window.gPick=e.overlay.id;paintLock();return false},onDeselected:e=>{if(!ids.includes(e.overlay.id))return false;if(window.gPick!==e.overlay.id&&Date.now()-window.gSelAt<80)return false;if(window.gPick===e.overlay.id)window.gPick=null;if(sel===i)sel=-1;paintLock();return false},
     onPressedMoveEnd:e=>{
      const now=pts(e.overlay);
      it.pts.forEach((p,k)=>{const moved=e.overlay.points[k];if(p.t!==null&&moved.dataIndex===toIndex(p.t))now[k].t=p.t});
+     if(now.length===it.pts.length&&now.every((p,k)=>p.t===it.pts[k].t&&p.v===it.pts[k].v))return false;
      undo.push(JSON.parse(JSON.stringify(items)));undo[undo.length-1][i]=JSON.parse(before);redo=[];
      it.pts=now;save();buttons();if(it.text||window.gPriceOn())setTimeout(render,0);return false}})));
      if(i===sel)window.gPick=ids[ids.length-1];
@@ -145,7 +146,8 @@ async function initChart(){
   })
  }
  redraw=render;window.gRender=render;
- const cancel=()=>{if(pending){kc.removeOverlay({id:pending});pending=null;hint="";pick();say("")}};
+ const cancel=()=>{if(pending){kc.removeOverlay({id:pending});pending=null;window.gPendingId=null;hint="";pick();say("")}};
+window.gCancel=cancel;
  const change=next=>{undo.push(items);if(undo.length>50)undo.shift();redo=[];items=next;sel=-1;render();save();buttons();window.gDockRecent&&window.gDockRecent()};
  const travel=(from,to)=>{cancel();if(!from.length)return;to.push(items);items=from.pop();sel=-1;render();save();buttons()};
  let waveEnd=null;
@@ -159,7 +161,7 @@ async function initChart(){
   let got=o.points.slice(0,o.currentStep-1);
    if(f.type==="path"){const px=p=>kc.convertToPixel(p,{paneId:"candle_pane"});got=got.filter((p,i)=>!i||Math.hypot(px(p).x-px(got[i-1]).x,px(p).y-px(got[i-1]).y)>=24)}if(got.length<2){say("แตะอย่างน้อย 2 จุดก่อน");return}
   const made={type:f.type,role:f.role,pts:pts({name:f.type,points:got}),...f.st};
-  kc.removeOverlay({id:pending});pending=null;waveEnd=null;hint="";pick();remember(f.k,made);change([...items,made]);say(stash?"":"บันทึกแล้ว ✓")};
+  kc.removeOverlay({id:pending});pending=null;window.gPendingId=null;waveEnd=null;hint="";pick();remember(f.k,made);change([...items,made]);say(stash?"":"บันทึกแล้ว ✓")};
  let tapFrom=null,lastTap=null;
   $("chart").addEventListener("touchstart",e=>{tapFrom=e.touches.length===1?e.touches[0]:null},{capture:true,passive:true});
   $("chart").addEventListener("touchend",e=>{
@@ -197,7 +199,7 @@ async function initChart(){
   function drawTree(){
    const old=tree.querySelector("[data-list]"),top=old?old.scrollTop:0;
    tree.textContent="";rows=[];
-   tree.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:200;background:rgb(12,14,18);color:rgb(209,212,220);display:flex;flex-direction:column;font-size:15px;border-radius:14px 14px 0 0;height:"+(full?"100%":"55%");
+   tree.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:200;background:rgb(12,14,18);color:rgb(209,212,220);display:flex;flex-direction:column;font-size:15px;border-radius:14px 14px 0 0;height:"+(full?"100%":"50%");
    const head=node("display:flex;align-items:center;padding:4px 4px 4px 16px",tree);
    node("flex:1;font-size:19px",head,"Object Tree");
    const allHid=items.length>0&&items.every(x=>x.hidden);
@@ -206,6 +208,7 @@ async function initChart(){
    tap(head,"full",()=>{full=!full;drawTree()});
    tap(head,"x",()=>{chosen.clear();tree.remove()});
    const list=node("flex:1;overflow:auto",tree);list.dataset.list=1;
+   const ca=node("padding:12px;text-align:center;color:rgb(255,120,140);border-top:1px solid rgb(44,51,69)",tree,"⌫ Clear All");ca.onclick=()=>{chosen.clear();$("clear").onclick();drawTree()};
    const row=(u,label,indent)=>{const on=u.kids.every(k=>chosen.has(k)),hid=u.kids.every(k=>k.hidden),set=o=>act(items.map(x=>u.kids.includes(x)?{...x,...o}:x));
     const r=node("display:flex;align-items:center;min-height:46px;padding-left:"+indent+"px"+(on?";background:rgb(20,45,95)":""),list);
     grip(r,u);if(u.g)tap(r,opened.has(u.g)?"open":"shut",()=>{opened.has(u.g)?opened.delete(u.g):opened.add(u.g);drawTree()});
@@ -247,12 +250,12 @@ async function initChart(){
   cancel();
   if(!kc.getDataList().length){say("รอกราฟโหลดก่อน");return}
   if(!S.lines){S.lines=1;apply()}
-  const k=role||type,st={...(k==="fibonacciLine"?{preset:"neo"}:{}),...(({preset,...m})=>!preset||/^(ew|nw)$/.test(preset)?m:{preset,...m})(mem[k]||{}),...style()};["dcolor","dpreset"].forEach(n=>$(n).value="");$("dwidth").value="2";$("dtext").value="";if(type==="note"&&!st.text){st.text=(prompt("พิมพ์ข้อความ")||"").trim();if(!st.text)return}
+  const k=role||type,st={...(k==="fibonacciLine"?{preset:"neo"}:{}),...(mem[k]||{}),...style()};["dcolor","dpreset"].forEach(n=>$(n).value="");$("dwidth").value="2";$("dtext").value="";if(type==="note"&&!st.text){st.text=(prompt("พิมพ์ข้อความ")||"").trim();if(!st.text)return}
    waveEnd=null;if(/^(wave|elliott)/.test(type)){delete st.preset;if($("ddeg").value)st.preset=$("ddeg").value;waveEnd={type,role,st,k}}if(type==="path")waveEnd={type,role,st,k};
    pending=kc.createOverlay(Object.assign(options(type,role,st),{onDrawEnd:e=>{
-   const made={type,role,pts:pts(e.overlay),...st},id=e.overlay.id;pending=null;hint="";pick();say(stash?"":"บันทึกแล้ว ✓");
-   setTimeout(()=>{kc.removeOverlay({id});remember(k,made);change([...items,made])},0);return false}}));if(waveEnd)waveEnd.id=pending;
-  hint=type==="path"?"แตะต่อได้เรื่อยๆ · แตะซ้ำจุดสุดท้ายหรือกด ✓ Finish":type==="ewABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="ewAB"?"แตะ 2 จุด: หัว A และท้าย A":type==="neoA"?"แตะ 2 จุด: หัวและท้ายคลื่นก่อน A":type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5,wavePABC:4,waveDiametric:8,waveSymmetrical:10}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
+   const made={type,role,pts:pts(e.overlay),...st},id=e.overlay.id;pending=null;window.gPendingId=null;hint="";pick();say(stash?"":"บันทึกแล้ว ✓");
+   setTimeout(()=>{kc.removeOverlay({id});remember(k,made);change([...items,made])},0);return false}}));window.gPendingId=pending;if(waveEnd)waveEnd.id=pending;
+  hint=type==="path"?"แตะต่อได้เรื่อยๆ · แตะซ้ำจุดสุดท้ายหรือกด ✓ Finish":type==="ewABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="ewAB"?"แตะ 2 จุด: หัว A และท้าย A":type==="neoA"?"แตะ 2 จุด: หัวและท้ายคลื่นก่อน A":type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5,wavePABC:4,waveDiametric:8,waveSymmetrical:10}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type.startsWith("fg")?window.gFgHint[type]:type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const memo={},zf={};
  const off=(t,tz)=>{const h=Math.floor(t/36e5),k=tz+h;
@@ -464,7 +467,9 @@ async function initChart(){
   apply();
  };
  $("tmain").onclick=()=>{$("tbox").hidden=!$("tbox").hidden;$("tmain").classList.toggle("on",!$("tbox").hidden);if($("tbox").hidden)cancel()};
- document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>startTool(b.dataset.tool));
+ document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{
+ if(b.classList.contains("on")&&window.gPending&&window.gPending()){window.gCancel();return}
+ startTool(b.dataset.tool)});
  document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>startTool(b.dataset.role==="zone"?"zoneBand":"horizontalStraightLine",b.dataset.role));
  $("undo").onclick=()=>travel(undo,redo);
  $("redo").onclick=()=>travel(redo,undo);

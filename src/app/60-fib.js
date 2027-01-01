@@ -8,7 +8,7 @@ function fibCfg(k){
 function fibHit(set,ext,c,v,w,y,o){
   const pb=set==="pb",pc=set==="pc",nw=set==="nw",na=set==="na",lv=na?[.236,.382,.5,.618,1]:pb?[.382,.5,.618,.786,.9,1,1.236,1.382]:pc?[.618,1,1.236,1.618]:ext?(nw?[.618,1,1.382,1.618,2.618]:[1,1.618,2.618]):(nw?[.382,.618,.81,1,1.236,1.382,1.618,2.618]:[.236,.382,.5,.618,.786]);
   const col={.236:"#80deea",.382:"#42a5f5",.5:"#ab47bc",.618:"#f2c14e",.786:"#ff9800",.81:"#ff9800",.9:"#2dc08e",1:"#2dc08e",1.236:"#ec407a",1.382:"#ff7043",1.618:"#f92855",2.618:"#d500f9"};
-  const note=pb?{.382:" Zigzag",.786:" Zigzag max",.9:" Flat",1.236:" Expanded"}:pc?{.618:" สั้น",1:" C=A",1.618:" ยาว"}:nw&&!ext?{.618:" Weak B",.81:" Normal B",1:" Strong B",1.382:" Running"}:{};
+  const note=pb?{.382:" Zigzag",.786:" Zigzag max",.9:" Flat",1.236:" Expanded"}:pc?{.618:" สั้น",1:" C=A",1.618:" ยาว"}:nw&&!ext?{.618:" Weak B",.81:" Normal B",1:" Strong B",1.382:" Running"}:nw?{.618:" Failure C",1:" Equal C",1.382:" Strong C",1.618:" Extended C",2.618:" Elongated C"}:{};
   const d=window.gKc?window.gKc.getDataList():[],last=o.points[ext?2:1]?.dataIndex??d.length;
   const x=ext?c[2].x:Math.min(c[0].x,c[1].x),base=ext?v[2]:v[1],size=ext?v[1]-v[0]:v[0]-v[1],up=size>0;
   let count=0;

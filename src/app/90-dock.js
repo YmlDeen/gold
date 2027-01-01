@@ -101,7 +101,7 @@ if(tree){const t2=document.createElement("button");t2.id="gtree2";t2.textContent
  box.querySelector(".dtabs").after(t2)}
 icon(grip,"⠿","Move");icon(dots,"⋯","More");
 main.append($("undo"),$("redo"),$("del"));
-tools.append(...(tree?[tree]:[]),$("clear"),deg);
+tools.append(deg);
 const grid=$("dgrid"),wrap=make("div","gwrap"),probe=grid.querySelector('.dsub[data-sub="line"]');
 wrap.append($("magnet"),$("loupe"));grid.append(wrap);
 const pb=make("button","gprice"),ptxt=()=>{pb.textContent="Price on Lines: "+(window.gPriceOn()?"On":"Off");pb.classList.toggle("on",window.gPriceOn())};
