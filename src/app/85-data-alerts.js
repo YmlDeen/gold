@@ -27,7 +27,7 @@ inn.onclick=async()=>{try{
 
 ;/* tapclose-v1 */(()=>{
 let from=null;
-document.addEventListener("pointerdown",e=>{from=e.target.closest("#chart")&&!e.target.closest("button,[data-grip]")?{x:e.clientX,y:e.clientY}:null},true);
+document.addEventListener("pointerdown",e=>{from=e.target.closest("#chart")&&!e.target.closest("button,[data-grip],[id=tbox]")?{x:e.clientX,y:e.clientY}:null},true);
 document.addEventListener("pointerup",e=>{
  if(!from||Math.hypot(e.clientX-from.x,e.clientY-from.y)>10)return;
  from=null;
@@ -98,7 +98,5 @@ window.gDrag=(el,close)=>{
  });
  el.addEventListener("touchcancel",reset);
 };
-gDrag($("panel"),()=>$("close").click());
-gDrag($("tbox"),()=>$("tmain").click());
 })();
 

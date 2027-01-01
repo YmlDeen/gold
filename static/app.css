@@ -446,3 +446,6 @@ body main [data-page=set] .seg #free{font-size:12px!important;font-weight:400!im
 /* draw-half */
 body [id=tbox]{height:50dvh!important;max-height:50dvh!important;box-sizing:border-box;overflow:auto}
 body [id=tbox]>*{flex-shrink:0}
+
+/* half-full sheet */
+body [id=panel],body [id=tbox]{bottom:var(--bar,0px)!important;height:var(--sh,50dvh)!important;max-height:none!important;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;transition:height .25s cubic-bezier(.2,.8,.2,1)}
