@@ -49,6 +49,8 @@ if shutil.which("node") and subprocess.run(["node", "tests/test_plan.js"]).retur
     fails.append("test plan ไม่ผ่าน")
 if shutil.which("node") and subprocess.run(["node", "tests/test_neorules.js"]).returncode:
     fails.append("test neorules ไม่ผ่าน")
+if shutil.which("node") and subprocess.run(["node", "tests/test_tap.js"]).returncode:
+    fails.append("test tap ไม่ผ่าน")
 if subprocess.run([sys.executable, "tests/test_drawings.py"]).returncode:
     fails.append("test drawings ไม่ผ่าน")
 allowed |= {"test_plan.js", "test_drawings.py", "test_neorules.js"}
