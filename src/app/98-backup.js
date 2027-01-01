@@ -1,7 +1,7 @@
 ;(() => {
   const btn = document.createElement('button');
-  btn.textContent = '☁';
-  btn.style.cssText = 'position:fixed;left:8px;top:45%;z-index:50;padding:8px 10px;opacity:.6';
+  btn.textContent = '☁ สำรอง / กู้คืน';
+  btn.style.cssText = 'display:block;width:100%;padding:12px;margin:8px 0';
   const run = async (path, token) => {
     const r = await (await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Gold': '1' }, body: JSON.stringify({ token }) })).json();
     if (r.need) {
@@ -17,5 +17,9 @@
     const path = { 1: '/api/backup', 2: '/api/restore' }[c];
     if (path) run(path).catch(e => alert(e.message));
   };
-  document.body.append(btn);
+  const place = () => {
+    const h = [...document.querySelectorAll('summary')].find(e => e.textContent.includes('Data Transfer'));
+    if (h) h.parentElement.append(btn); else setTimeout(place, 500);
+  };
+  place();
 })();
