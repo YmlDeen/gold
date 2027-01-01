@@ -536,6 +536,43 @@ const fig=(type)=>({coordinates:c,overlay:o,bounding,yAxis})=>{
  ["",...Array.from({length:k-2},(_,i)=>"_"+(i+2))].forEach(s=>klinecharts.registerOverlay({name:"wave"+n+s,totalStep:(s?+s.slice(1):k)+1,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:fig(t)}));
 });
 })();
+/* Adapted from SiMahfud/klinechartpro (longPosition.ts), Apache-2.0.
+   Modified: ported to JS, long and short merged, USD distance instead of pips.
+   License: licenses/klinechartpro-LICENSE */
+;(()=>{
+const GREEN="rgb(8,153,129)",RED="rgb(242,54,69)",GRAY="rgb(90,90,90)";
+const line=(a,b,y,color,style)=>({type:"line",attrs:{coordinates:[{x:a,y},{x:b,y}]},styles:{color,size:1.5,style:style||"solid",dashedValue:[5,3]}});
+const zone=(a,b,y1,y2,color)=>({type:"polygon",attrs:{coordinates:[{x:a,y:y1},{x:b,y:y1},{x:b,y:y2},{x:a,y:y2}]},styles:{style:"fill",color}});
+const label=(x,y,text,bg)=>({type:"text",ignoreEvent:true,attrs:{x,y,text},styles:{color:"white",size:11,backgroundColor:bg,paddingLeft:6,paddingRight:6,paddingTop:3,paddingBottom:3,borderRadius:3}});
+const make=(name,side)=>({
+ name,totalStep:4,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:true,
+ createPointFigures:({overlay,coordinates:c})=>{
+  if(!c.length)return [];
+  const p=overlay.points,entry=p[0].value,a=c[0].x,y=c[0].y,b=c[1]?Math.max(a+20,c[1].x):a+150;
+  const f=[line(a,b,y,GRAY)],text=(i,tag,color,fill)=>{
+   if(!c[i]||p[i].value===undefined||entry===undefined)return;
+   const v=p[i].value,d=Math.abs(v-entry);
+   f.push(zone(a,b,y,c[i].y,fill),line(a,b,c[i].y,color,"dashed"),label(a+6,c[i].y+4,tag+" "+v.toFixed(2)+"  ("+d.toFixed(2)+" / "+(d/entry*100).toFixed(2)+"%)",color));
+  };
+  text(1,"TP",GREEN,"rgba(8,153,129,0.15)");
+  text(2,"SL",RED,"rgba(242,54,69,0.15)");
+  if(entry!==undefined){
+   let t=side+" "+entry.toFixed(2);
+   if(c[2]){const risk=Math.abs(entry-p[2].value);t+="  R:R 1:"+(risk?(Math.abs(p[1].value-entry)/risk).toFixed(2):"∞")}
+   f.push(label(a+6,y+4,t,GRAY));
+  }
+  return f;
+ },
+ performEventMoveForDrawing:({currentStep,points,performPoint})=>{
+  if(currentStep===3&&points[2]&&points[1]){points[2].dataIndex=points[1].dataIndex;points[2].timestamp=points[1].timestamp}
+ },
+ performEventPressedMove:({points,performPointIndex,performPoint})=>{
+  if(performPointIndex>0)[points[1],points[2]].forEach(q=>{if(q){q.dataIndex=performPoint.dataIndex;q.timestamp=performPoint.timestamp}});
+ }
+});
+klinecharts.registerOverlay(make("longPos","LONG"));
+klinecharts.registerOverlay(make("shortPos","SHORT"));
+})();
 ;/* fibgann-v1 */(()=>{
 const TAU=Math.PI*2,G="#cccccc",L=[.236,.382,.5,.618,1];
 const P=(x,y)=>({x,y}),at=(a,b,k)=>P(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k),len=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y),ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
@@ -796,7 +833,7 @@ window.gCancel=cancel;
    if(again)setTimeout(()=>{if(pending===id)endBtn.onclick()},60);
   },{capture:true,passive:true});
   const tree=document.createElement("div");
-  const names={horizontalStraightLine:"Horizontal Line",segment:"Trendline",rect:"Rectangle",priceChannelLine:"Channel",path:"Path",note:"Text",fibonacciLine:"Fib Retracement",fibExt:"Fib Extension",circle:"Circle",ruler:"Date & Price Range",rayLine:"Ray",hray:"Horizontal Ray",zoneBand:"Zone"};
+  const names={horizontalStraightLine:"Horizontal Line",segment:"Trendline",rect:"Rectangle",priceChannelLine:"Channel",path:"Path",note:"Text",fibonacciLine:"Fib Retracement",fibExt:"Fib Extension",circle:"Circle",ruler:"Date & Price Range",rayLine:"Ray",hray:"Horizontal Ray",zoneBand:"Zone",longPos:"Long Position",shortPos:"Short Position"};
   const IC={grip:"M5 8h14M5 12h14M5 16h14",open:"M6 9l6 6 6-6",shut:"M9 6l6 6-6 6",eye:"M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 10a2 2 0 100 4 2 2 0 000-4",off:"M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM4 20L20 4",lock:"M6 11h12v9H6zM9 11V8a3 3 0 016 0v3",trash:"M5 7h14M10 4h4M7 7l1 13h8l1-13",undo:"M9 7L4 12l5 5M4 12h11a5 5 0 010 10",full:"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",x:"M6 6l12 12M18 6L6 18"};
   const opened=new Set(),chosen=new Set();let full=false,rows=[];
   const node=(css,parent,text)=>{const e=document.createElement("div");e.style.cssText=css;if(text)e.textContent=text;if(parent)parent.append(e);return e};
@@ -879,7 +916,7 @@ window.gCancel=cancel;
    pending=kc.createOverlay(Object.assign(options(type,role,st),{onDrawEnd:e=>{
    const made={type,role,pts:pts(e.overlay),...st},id=e.overlay.id;pending=null;window.gPendingId=null;hint="";pick();say(stash?"":"บันทึกแล้ว ✓");
    setTimeout(()=>{kc.removeOverlay({id});remember(k,made);change([...items,made])},0);return false}}));window.gPendingId=pending;if(waveEnd)waveEnd.id=pending;
-  hint=type==="path"?"แตะต่อได้เรื่อยๆ · แตะซ้ำจุดสุดท้ายหรือกด ✓ Finish":type==="ewABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="ewAB"?"แตะ 2 จุด: หัว A และท้าย A":type==="neoA"?"แตะ 2 จุด: หัวและท้ายคลื่นก่อน A":type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5,wavePABC:4,waveDiametric:8,waveSymmetrical:10}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type.startsWith("fg")?window.gFgHint[type]:type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
+  hint=type==="path"?"แตะต่อได้เรื่อยๆ · แตะซ้ำจุดสุดท้ายหรือกด ✓ Finish":type==="ewABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="ewAB"?"แตะ 2 จุด: หัว A และท้าย A":type==="neoA"?"แตะ 2 จุด: หัวและท้ายคลื่นก่อน A":type==="neoABC"?"แตะ 3 จุด: หัว A, ท้าย A, ท้าย B":type==="neoAB"?"แตะ 2 จุด: หัว A และท้าย A":/^wave|^path$/.test(type)?"แตะ "+({waveABC:4,waveWXY:4,path:5,wavePABC:4,waveDiametric:8,waveSymmetrical:10}[type]||6)+" จุดตามลำดับ":type==="hray"||type==="note"?"แตะ 1 จุดบนกราฟ":type==="elliott"?"แตะ 6 จุด: 0 ถึง 5":type==="zoneBand"?"แตะ 2 ครั้ง: ขอบบน และขอบล่าง":type.startsWith("fg")?window.gFgHint[type]:type==="fibExt"?"แตะ 3 จุด: A, B แล้ว C":/Pos$/.test(type)?"แตะ 3 จุด: Entry, TP แล้ว SL":type==="priceChannelLine"?"แตะ 3 จุด: เส้นหลัก 2 จุด แล้วความกว้าง":type==="horizontalStraightLine"?"แตะบนกราฟตรงราคาที่ต้องการ":"แตะจุดแรก แล้วแตะจุดที่สอง";pick(type);say(hint)
  };
  const memo={},zf={};
  const off=(t,tz)=>{const h=Math.floor(t/36e5),k=tz+h;
@@ -2646,7 +2683,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
  const I={waveABCD:"M3 19l6-10 5 5 7-10",waveHarm:"M2 18l5-12 4 8 5-9 6 13M2 18h20",waveGartley:"M2 19l5-13 4 8 4-6 7 8",waveBat:"M2 19l5-13 4 6 4-4 7 9",waveButterfly:"M2 15l5-10 4 8 4-6 7 14",waveCrab:"M2 14l5-10 4 6 4-5 7 16",waveCypher:"M2 18l5-9 4 5 5-11 6 11",horizontalStraightLine:"M2 12h20",hray:"M5 12h17M5 10v4",segment:"M5 19L19 5",rayLine:"M4 20L22 2M9 15v.1",priceChannelLine:"M3 15L15 3M9 21L21 9",
   fibonacciLine:"M4 5h16M4 10h16M4 14h16M4 19h16",fibExt:"M4 9l6-5M4 13h16M4 17h16M4 21h16",elliott:"M2 19l5-8 4 4 5-10 6 6",waveABC:"M3 6l6 12 5-8 7 10",
   waveWXY:"M3 7l6 10 6-7 6 9",ewAB:"M3 4l8 14M11 9h10M11 13h10",ewABC:"M2 5l6 13 6-8M14 15h8M14 19h8",neoA:"M3 20L11 4M11 4l5 9M16 13h5",neoAB:"M3 4l8 14M11 9h10M11 13h10",neoABC:"M2 5l6 13 6-8M14 15h8M14 19h8",waveWXYXZ:"M2 6l4 9 4-5 4 8 3-4 5 6",wavePImpulse:"M2 19l5-8 4 4 5-10 6 6",wavePABC:"M3 6l6 12 5-8 7 10",wavePTri:"M2 4l5 16 5-13 4 10 4-6 2 3",waveDiagL:"M3 20l5-11 2 6 5-9 1 5 5-7",waveDiagE:"M3 20l5-13 2 8 5-9 1 5 4-5",waveDiametric:"M2 14l3-5 3 7 3-12 3 15 3-11 3 8 2-4",waveSymmetrical:"M2 15l2-7 3 9 2-9 3 9 2-9 3 9 2-9 3 7",waveABCDE:"M2 4l5 16 5-13 4 10 4-6 2 3",path:"M3 18l6-7 5 4 7-10M15 5h6v6",
-  rect:"M4 6h16v12H4z",circle:"M12 3a9 9 0 100 18 9 9 0 100-18M12 12v.1",ruler:"M4 4h16v16H4zM12 17V7M9 10l3-3 3 3",note:"M5 5h14M12 5v14",
+  rect:"M4 6h16v12H4z",circle:"M12 3a9 9 0 100 18 9 9 0 100-18M12 12v.1",ruler:"M4 4h16v16H4zM12 17V7M9 10l3-3 3 3",longPos:"M4 4h16v16H4zM4 15h16M12 12V7M9 10l3-3 3 3",shortPos:"M4 4h16v16H4zM4 9h16M12 12v5M9 14l3 3 3-3",note:"M5 5h14M12 5v14",
   stop:"M3 17h18M12 4v9M8 9l4 4 4-4",tp:"M3 19h18M12 15V4M8 8l4-4 4 4",sr:"M3 7h18M3 17h18",zone:"M3 8h18v8H3z"};
  let fav=["horizontalStraightLine","segment","fibonacciLine","elliott","rect"],tab="fav";
  try{fav=JSON.parse(localStorage.gold_drawfav)||fav}catch(e){}

@@ -6,7 +6,7 @@ gold.py news.py thaigold.py check.py release.sh
 static/index.html static/app.css static/app.js static/news.js static/news_rules.json
 static/sw.js static/manifest.json static/icon.svg static/choco.ttf
 """.split())
-FOLDERS = ("android/", ".github/", "src/", "tests/", "tools/")
+FOLDERS = ("android/", ".github/", "src/", "tests/", "tools/", "licenses/")
 NODE = shutil.which("node")
 
 def read(path):
