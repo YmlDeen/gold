@@ -578,7 +578,7 @@ if(location.search.includes("debug")){
  requestAnimationFrame(tick)
 }
 
-const panel=open=>{if(open)closeSheet();$("panel").hidden=!open;$("menu").classList.toggle("on",open)};
+const panel=open=>{if(open)closeSheet();$("panel").hidden=!open;if(!open)["menu","scanbtn","tradebtn"].forEach(i=>$(i).classList.remove("on"))};
 $("close").onclick=()=>panel(false);
 $("levelsbtn").addEventListener("click",()=>panel(false));
 

@@ -1195,7 +1195,7 @@ if(location.search.includes("debug")){
  requestAnimationFrame(tick)
 }
 
-const panel=open=>{if(open)closeSheet();$("panel").hidden=!open;$("menu").classList.toggle("on",open)};
+const panel=open=>{if(open)closeSheet();$("panel").hidden=!open;if(!open)["menu","scanbtn","tradebtn"].forEach(i=>$(i).classList.remove("on"))};
 $("close").onclick=()=>panel(false);
 $("levelsbtn").addEventListener("click",()=>panel(false));
 
@@ -1495,11 +1495,10 @@ function dragPlan(){
 }
 $("planbtn").onclick=()=>{$("tbox").hidden=true;$("tmain").classList.remove("on");dragPlan()};
 function openPage(name,title){
- panel(true);document.querySelector(".top b").textContent=title;
+ panel(true);[["set","menu"],["scan","scanbtn"],["trade","tradebtn"]].forEach(([n,i])=>$(i).classList.toggle("on",n===name));document.querySelector(".top b").textContent=title;
  document.querySelectorAll("[data-page]").forEach(p=>p.hidden=p.dataset.page!==name);$("panel").scrollTop=0}
-$("menu").onclick=()=>$("panel").hidden?openPage("set","Settings"):panel(false);
-$("scanbtn").onclick=()=>openPage("scan","Analysis");
-$("tradebtn").onclick=()=>openPage("trade","Trade Plan");
+const barTap=(id,name,title)=>$(id).onclick=()=>!$("panel").hidden&&$(id).classList.contains("on")?panel(false):openPage(name,title);
+barTap("menu","set","Settings");barTap("scanbtn","scan","Analysis");barTap("tradebtn","trade","Trade Plan");
 $("planbtn").addEventListener("click",()=>panel(false));
 
 let alerts=[],audio=null;
