@@ -5,7 +5,6 @@ Read this first. Read DESIGN.md before any UI change.
 NOW
 - Branch main. Last APK: gold-1.40 (13da8d7), install not confirmed
 - Next: use 1.40 for a few days and collect bugs
-- Known bug: .news-next bar is always hidden (head-v4 moves it to .head, then CSS hides it)
 - Not confirmed on device: NeoWave Symmetrical rules, long-press crosshair,
   remember scroll switch, pause on API limit, screen-off news alert
 
