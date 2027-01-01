@@ -500,3 +500,12 @@ body [id=sheet]>input{min-height:48px;box-sizing:border-box;font-size:16px}
 .tg .pick button.on{background:rgb(231,190,90);color:rgb(24,20,8)}
 .tg input{min-height:48px;box-sizing:border-box;font-size:16px}
 body [id=sheet]:has(.tg){max-height:85vh;overflow-y:auto}
+
+/* tg-fit */
+body [id=sheet]:has(.tg){max-height:96vh;max-height:96dvh}
+body [id=sheet] .tg{gap:6px}
+body [id=sheet] .tg th,body [id=sheet] .tg td{padding:5px 4px;line-height:1.35}
+body [id=sheet] .tg tbody td{font-size:15px}
+body [id=sheet] .tg .pick button{min-height:40px}
+body [id=sheet] .tg input{min-height:40px;margin:0}
+body [id=sheet] .tg small:empty{display:none}

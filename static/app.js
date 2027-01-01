@@ -3793,7 +3793,7 @@ const load=async()=>{
  try{data=await api("/api/thaigold"+(off?"?offline=1":""));error=""}catch(e){error=e.message;if(data)data.stale=true}
  show();
 };
-const text=()=>"ราคาทองไทย "+data.date+" "+data.time+"\nทองแท่ง รับซื้อ "+baht(data.bar.buy)+" / ขายออก "+baht(data.bar.sell)+"\nรูปพรรณ รับซื้อ "+baht(data.orn.buy)+" / ขายออก "+baht(data.orn.sell)+(data.stale?"\n(ข้อมูลเก่า)":"");
+const text=()=>["🟡 ราคาทองไทย (บาทละ)",data.date+" "+data.time,"","ทองแท่ง","▸ ขายออก  "+baht(data.bar.sell),"▸ รับซื้อ  "+baht(data.bar.buy),"","ทองรูปพรรณ","▸ ขายออก  "+baht(data.orn.sell),"▸ รับซื้อ  "+baht(data.orn.buy),"",(data.stale?"⚠ ข้อมูลเก่า · ":"")+"ที่มา: สมาคมค้าทองคำ"].join("\n");
 const send=async()=>{
  try{
   if(navigator.share)await navigator.share({text:text()});
@@ -3807,7 +3807,7 @@ const open=()=>{
  const box=$("sheet"),el=document.createElement("div");
  el.className="tg";
  const row=(a,b,c)=>"<tr><th>"+a+"</th><td>"+b+"</td><td>"+c+"</td></tr>";
- el.innerHTML="<table><thead>"+row("บาทละ","ขายออก","รับซื้อ")+"</thead><tbody>"+row("ทองแท่ง",baht(data.bar.sell),baht(data.bar.buy))+row("รูปพรรณ",baht(data.orn.sell),baht(data.orn.buy))+"</tbody></table><div class=pick><button data-k=bar>ทองแท่ง</button><button data-k=orn>รูปพรรณ</button></div><table><thead>"+row("น้ำหนัก","ซื้อจากร้าน","ขายให้ร้าน")+"</thead><tbody class=list></tbody></table><input inputmode=decimal placeholder='น้ำหนักอื่น (บาททอง)'><small></small><small class=src></small>";
+ el.innerHTML="<div class=pick><button data-k=bar>ทองแท่ง</button><button data-k=orn>รูปพรรณ</button></div><table><thead>"+row("น้ำหนัก","ซื้อจากร้าน","ขายให้ร้าน")+"</thead><tbody class=list></tbody></table><input inputmode=decimal placeholder='น้ำหนักอื่น (บาททอง)'><small></small><small class=src></small>";
  const input=el.querySelector("input"),list=el.querySelector(".list");
  let kind="bar";
  const fee=data.orn.sell-data.bar.sell;
