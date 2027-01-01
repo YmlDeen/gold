@@ -3646,3 +3646,5 @@ pairs.forEach(([el,close],i)=>{
 });
 addEventListener("resize",()=>pairs.forEach(([el])=>{if(!el.hidden)fit(el)}));
 })();
+
+document.body.append(document.getElementById("full"));
