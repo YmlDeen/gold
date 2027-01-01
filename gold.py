@@ -436,6 +436,9 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/news":
                 import news
                 self.send(news.history(offline) if "history=1" in query else news.events(force="force=1" in query, offline=offline))
+            elif path == "/api/thaigold":
+                import thaigold
+                self.send(thaigold.latest(offline))
             elif path == "/api/config":
                 c = config()
                 c["has_key"] = bool(c.pop("key"))

@@ -15,7 +15,7 @@ jobs:
         run: |
           M=android/app/src/main
           mkdir -p $M/assets
-          cp gold.py news.py $M/python/
+          cp gold.py news.py thaigold.py $M/python/
           cp -r static $M/assets/
           curl -fL https://cdn.jsdelivr.net/npm/klinecharts@9.8.10/dist/umd/klinecharts.min.js -o $M/assets/klinecharts.js
       - name: Build

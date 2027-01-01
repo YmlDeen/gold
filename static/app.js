@@ -3130,7 +3130,7 @@ const bar=()=>{
 };
 const count=()=>{
  const now=Date.now(),e=events.find(x=>(x.impact==="High"||x.impact==="Medium")&&Date.parse(x.date)>now);
- if(!e){news.textContent=failed?"ดึงข่าวไม่ได้":"ไม่มีข่าวแดง/ส้มที่เหลือ"+(stale?" (ข้อมูลเก่า)":"");news.style.color="";return}
+ window.gNewsEl=news;if(!e){news.textContent=failed?"ดึงข่าวไม่ได้":"ไม่มีข่าวแดง/ส้มที่เหลือ"+(stale?" (ข้อมูลเก่า)":"");news.style.color="";return}
  const m=Math.ceil((Date.parse(e.date)-now)/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60);
  const left=d?d+" วัน "+h+" ชม.":h?h+" ชม. "+m%60+" น.":m+" น.";
  news.textContent=(stale?"⚠ ":"● ")+e.title+" อีก "+left;
@@ -3577,51 +3577,91 @@ mag.addEventListener("click",()=>say("แม่เหล็ก: "+(/Weak/.test(m
 loupe.addEventListener("click",()=>say("แว่นขยาย: "+(loupe.classList.contains("on")?"เปิด":"ปิด")));
 })();
 if(kc){
- const KEYS={MA:["ma20","ma50"],EMA:["ema"],RSI:["rsi"],MACD:["macd"],STRUCT:["struct"],OB:["ob"],FVG:["fvg"],BRK:["brk"],LIQ:["liq"],PD:["pdz"],OTE:["ote"],SB:["sbul"],NYO:["nyo"],SD:["sd"],PAT:["pat"],KZ:["kz"],SWEEP:["sweep"],PDHL:["pdhl"],SESS:["sess"]};
- const hidden=new Set(),make=kc.createIndicator.bind(kc);
- kc.createIndicator=(v,...a)=>{const o=typeof v==="string"?{name:v}:{...v};if(hidden.has(o.name))o.visible=false;return make(o,...a)};
- const icon=(id,text,marginLeft)=>({id,icon:text,position:"middle",marginLeft,marginTop:1,marginRight:0,marginBottom:0,paddingLeft:6,paddingTop:2,paddingRight:6,paddingBottom:2,size:16,fontFamily:"sans-serif",color:"#b0b0b0",activeColor:"#ffffff",backgroundColor:"transparent",activeBackgroundColor:"#414141"});
- kc.setStyles({indicator:{tooltip:{icons:[icon("eye","◉",8),icon("del","✕",6)]}}});
- kc.subscribeAction("onTooltipIconClick",({paneId,indicatorName:name,iconId})=>{
-  if(iconId==="eye"){
-   const show=hidden.has(name);show?hidden.delete(name):hidden.add(name);
-   kc.overrideIndicator({name,visible:show},paneId);return;
-  }
-  hidden.delete(name);
-  if(name==="SuperRSI"||name==="YmlSuper"){
-   window.gSupers([name!=="SuperRSI"&&srCfg().show!==false,name!=="YmlSuper"&&ymCfg().show!==false]);return;
-  }
-  (KEYS[name]||[]).forEach(k=>{const b=document.getElementById(k);if(b&&b.classList.contains("on"))b.click()});
- });
-}
-if(kc){
- const host=document.getElementById("chart"),btn=document.createElement("button");
- btn.type="button";
- btn.style.cssText="all:unset;position:absolute;left:12px;z-index:6;height:44px;min-width:44px;display:flex;align-items:center;cursor:pointer";
- host.append(btn);
- let hide=false,want=kc.getStyles().indicator.tooltip.showRule;
- try{hide=localStorage.gold_names==="0"}catch(e){}
- const set=kc.setStyles.bind(kc);
- kc.setStyles=s=>{
-  const t=s&&s.indicator&&s.indicator.tooltip;
-  if(t&&t.showRule){want=t.showRule;if(hide)s={...s,indicator:{...s.indicator,tooltip:{...t,showRule:"none"}}}}
-  return set(s);
+ const GROUPS={Price:["MA","EMA","YmlSuper"],PA:["SRZ","PAT","SD"],SMC:["OB","BRK","FVG","STRUCT","LIQ","PD"],ICT:["KZ","SB","SWEEP","OTE","NYO","PDHL"]},OF={};
+ Object.entries(GROUPS).forEach(([g,l])=>l.forEach(n=>OF[n]=g));
+ const KEYS={MA:["ma20","ma50"],EMA:["ema"],SRZ:["zone"],PAT:["pat"],SD:["sd"],OB:["ob"],BRK:["brk"],FVG:["fvg"],STRUCT:["struct"],LIQ:["liq"],PD:["pdz"],KZ:["kz"],SB:["sbul"],SWEEP:["sweep"],OTE:["ote"],NYO:["nyo"],PDHL:["pdhl"],RSI:["rsi"],MACD:["macd"]};
+ const $id=i=>document.getElementById(i),isOn=i=>!!$id(i)&&$id(i).classList.contains("on");
+ let saved=[];try{saved=JSON.parse(localStorage.gold_hidden)||[]}catch(e){}
+ const hidden=new Set(saved),blank=()=>({name:"",calcParamsText:"",values:[],icons:[]});
+ const make=kc.createIndicator.bind(kc);
+ kc.createIndicator=(v,...a)=>{const o=typeof v==="string"?{name:v}:{...v};if(OF[o.name])o.createTooltipDataSource=blank;if(hidden.has(OF[o.name]||o.name))o.visible=false;return make(o,...a)};
+ const box=document.createElement("div");
+ box.style.cssText="position:absolute;inset:0;z-index:6;pointer-events:none";
+ $id("chart").append(box);
+ ["pointerdown","touchstart","mousedown"].forEach(n=>box.addEventListener(n,e=>e.stopPropagation(),{passive:true}));
+ let folded=false,arm="",timer=0;
+ try{folded=localStorage.gold_names==="0"}catch(e){}
+ const btn="all:unset;pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center;height:34px;";
+ const chip=(w,c,body)=>'<span style="display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;height:24px;width:'+w+'px;border:1px solid #333333;border-radius:6px;background:rgba(23,23,23,.75);font-size:12px;color:'+c+'">'+body+'</span>';
+ const row=(id,style)=>{
+  const c=hidden.has(id)?"#ffffff":"#2ebd85",ask=arm===id;
+  return '<div style="position:absolute;display:flex;gap:14px;'+style+'">'
+   +'<button data-t="'+id+'" style="'+btn+'">'+chip(68,c,'<span style="width:6px;height:6px;border-radius:3px;background:'+c+'"></span>'+(id==="SuperRSI"?"RSI Div":id))+'</button>'
+   +(id==="News"?'<button data-n="1" style="'+btn+'">'+chip(32,"#b0b0b0","ดู")+'</button>':"")
+   +'<button data-x="'+id+'" style="'+btn+'">'+chip(32,ask?"#ff5252":"#808080",ask?"ลบ?":"✕")+'</button></div>';
  };
  const draw=()=>{
-  const panes=kc.getIndicatorByPaneId(),main=[...(panes.get("candle_pane")||new Map()).values()].filter(v=>v.shortName).length;
-  let total=0;panes.forEach(m=>m.forEach((v,n)=>{if(v.shortName)total++}));
-  btn.hidden=!total||want==="none";
-  const svg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(hide?"M6 9l6 6 6-6":"M6 15l6-6 6 6")+'"/></svg>';
-  const look='<span style="display:flex;align-items:center;justify-content:center;gap:4px;height:24px;min-width:32px;padding:0 4px;border:1px solid #333333;border-radius:6px;background:rgba(23,23,23,.7);color:#b0b0b0;font-size:12px">'+svg+(hide?total:"")+"</span>";
-  if(btn.dataset.look!==look){btn.dataset.look=look;btn.innerHTML=look}
-  btn.style.top=(kc.getStyles().candle.tooltip.offsetTop+(hide?0:main*24-4))+"px";
+  const nh=hidden.has("News");
+  if(window.gNewsPaint&&!!window.gNewsHide!==nh){window.gNewsHide=nh;window.gNewsPaint()}
+  const sr=isOn("zone")&&!hidden.has("PA");
+  if(showZone!==sr){showZone=sr;if(sr)zones();else{kc.removeOverlay({groupId:"zone"});zoneTags.length=0}}
+  kc.getIndicatorByPaneId().forEach((m,pane)=>m.forEach((v,n)=>{if(v.visible&&hidden.has(OF[n]||n))kc.overrideIndicator({name:n,visible:false},pane)}));
+  const panes=kc.getIndicatorByPaneId(),main=panes.get("candle_pane")||new Map();
+  main.forEach((v,n)=>{if(OF[n]&&v.createTooltipDataSource!==blank)kc.overrideIndicator({name:n,createTooltipDataSource:blank},"candle_pane")});
+  const groups=Object.keys(GROUPS).filter(g=>GROUPS[g].some(n=>n==="SRZ"?isOn("zone"):main.has(n)));
+  const news=newsBtn();
+  if(news&&news.classList.contains("on"))groups.push("News");
+  const subs=[];
+  panes.forEach((m,pane)=>{if(pane!=="candle_pane")m.forEach((v,n)=>subs.push([n,pane]))});
+  let html="";
+  if(isOn("ohlc")&&(groups.length||subs.length)){
+   let top=kc.getStyles().candle.tooltip.offsetTop;
+   const n=window.gNewsEl;
+   if(n){
+    [["min-height","0"],["height","auto"],["width","fit-content"],["padding","2px 8px"],["border-radius","6px"],["font-size","11px"]].forEach(([k,v])=>n.style.setProperty(k,v,"important"));
+    const empty=n.textContent==="ไม่มีข่าวแดง/ส้มที่เหลือ";
+    if(empty)n.style.setProperty("display","none","important");else n.style.removeProperty("display");
+    if(!empty&&n.getClientRects().length)top=Math.max(top,n.getBoundingClientRect().bottom-box.getBoundingClientRect().top+4);
+   }
+   if(!folded){
+    groups.forEach((g,i)=>html+=row(g,"left:8px;top:"+(top+i*34)+"px"));
+    const axis=kc.getSize("candle_pane","yAxis").width;
+    subs.forEach(([n,pane])=>html+=row(n,"right:"+(axis+6)+"px;top:"+(kc.getSize(pane).top+14)+"px"));
+   }
+   html+='<button data-f="1" style="'+btn+'position:absolute;left:8px;top:'+(top+(folded?0:groups.length*34))+'px">'+chip(40,"#b0b0b0",'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="'+(folded?"M6 9l6 6 6-6":"M6 15l6-6 6 6")+'"/></svg>'+(folded?groups.length+subs.length:""))+'</button>';
+  }
+  if(box.dataset.look!==html){box.dataset.look=html;box.innerHTML=html}
  };
- btn.onclick=()=>{
-  hide=!hide;
-  try{localStorage.gold_names=hide?"0":"1"}catch(e){}
-  set({indicator:{tooltip:{showRule:hide?"none":want}}});draw();
+ const newsBtn=()=>[...document.querySelectorAll("button")].find(b=>!box.contains(b)&&b.textContent==="News");
+ const show=(id,on)=>{
+  on?hidden.delete(id):hidden.add(id);
+  try{localStorage.gold_hidden=JSON.stringify([...hidden])}catch(e){}
+  kc.getIndicatorByPaneId().forEach((m,pane)=>m.forEach((v,n)=>{if((OF[n]||n)===id)kc.overrideIndicator({name:n,visible:on},pane)}));
  };
- if(hide)set({indicator:{tooltip:{showRule:"none"}}});
+ const remove=id=>{
+  show(id,true);
+  if(id==="News"){const b=newsBtn();if(b&&b.classList.contains("on"))b.click();return}
+  if(id==="SuperRSI")return window.gSupers([false,ymCfg().show!==false]);
+  (GROUPS[id]||[id]).forEach(n=>{
+   if(n==="YmlSuper")window.gSupers([srCfg().show!==false,false]);
+   (KEYS[n]||[]).forEach(k=>{if(isOn(k))$id(k).click()});
+  });
+ };
+ box.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const {t,x,f,n}=b.dataset;
+  e.stopPropagation();
+  if(n){const c=[...document.querySelectorAll("button")].find(q=>q.textContent==="News Calendar");if(c)c.click()}
+  clearTimeout(timer);
+  if(x&&arm!==x){arm=x;timer=setTimeout(()=>{arm="";draw()},3000)}
+  else{
+   arm="";
+   if(x)remove(x);
+   if(t)show(t,hidden.has(t));
+   if(f){folded=!folded;try{localStorage.gold_names=folded?"0":"1"}catch(e){}}
+  }
+  draw();
+ });
  draw();setInterval(draw,500);
 }
 ;(() => {
@@ -3734,4 +3774,62 @@ const end=ok=>{clearTimeout(t);if(!on)return;on=false;block=true;
 addEventListener("pointerup",()=>end(true));addEventListener("pointercancel",()=>end(false));
 bar.addEventListener("click",e=>{if(block){e.stopPropagation();e.preventDefault()}},true);
 bar.addEventListener("contextmenu",e=>e.preventDefault());
+})();
+
+;/* thaigold-v1 */(()=>{
+const price=document.querySelector(".price"),line=document.createElement("button");
+line.className="thai";line.textContent="ทองไทย ----";price.append(line);
+let data=null,error="",shown=true;
+try{shown=localStorage.gold_thai!=="0"}catch(e){}
+const sw=document.createElement("button");sw.textContent="Thai Gold";$("ema").parentElement.append(sw);
+const paint=()=>{line.hidden=!shown;sw.classList.toggle("on",shown)};
+const baht=v=>v.toLocaleString("en-US",{maximumFractionDigits:2});
+const clock=()=>(data.time.match(/\d{1,2}:\d{2}/)||[""])[0];
+const show=()=>{
+ line.textContent=data?(data.stale?"⚠ ":"")+"ทองไทย ขายออก "+baht(data.bar.sell)+" · "+data.date.slice(0,5)+" "+clock():"ทองไทย "+(error||"----");
+};
+const load=async()=>{
+ if(!shown)return;
+ try{data=await api("/api/thaigold"+(off?"?offline=1":""));error=""}catch(e){error=e.message;if(data)data.stale=true}
+ show();
+};
+const text=()=>"ราคาทองไทย "+data.date+" "+data.time+"\nทองแท่ง รับซื้อ "+baht(data.bar.buy)+" / ขายออก "+baht(data.bar.sell)+"\nรูปพรรณ รับซื้อ "+baht(data.orn.buy)+" / ขายออก "+baht(data.orn.sell)+(data.stale?"\n(ข้อมูลเก่า)":"");
+const send=async()=>{
+ try{
+  if(navigator.share)await navigator.share({text:text()});
+  else{await navigator.clipboard.writeText(text());say("คัดลอกแล้ว ✓")}
+ }catch(e){if(e.name!=="AbortError")say("ส่งข้อความไม่ได้")}
+};
+const open=()=>{
+ if(!data){say(error||"กำลังดึงราคาทองไทย");load();return}
+ closeSheet();
+ sheet("ราคาทองไทย",[],[],[["ส่งราคา",send],["ปิด",closeSheet]]);
+ const box=$("sheet"),el=document.createElement("div");
+ el.className="tg";
+ const row=(a,b,c)=>"<tr><th>"+a+"</th><td>"+b+"</td><td>"+c+"</td></tr>";
+ el.innerHTML="<table><thead>"+row("บาทละ","ขายออก","รับซื้อ")+"</thead><tbody>"+row("ทองแท่ง",baht(data.bar.sell),baht(data.bar.buy))+row("รูปพรรณ",baht(data.orn.sell),baht(data.orn.buy))+"</tbody></table><div class=pick><button data-k=bar>ทองแท่ง</button><button data-k=orn>รูปพรรณ</button></div><table><thead>"+row("น้ำหนัก","ซื้อจากร้าน","ขายให้ร้าน")+"</thead><tbody class=list></tbody></table><input inputmode=decimal placeholder='น้ำหนักอื่น (บาททอง)'><small></small><small class=src></small>";
+ const input=el.querySelector("input"),list=el.querySelector(".list");
+ let kind="bar";
+ const fee=data.orn.sell-data.bar.sell;
+ const line2=(name,n)=>row(name,baht(kind==="bar"?n*data.bar.sell:n*data.bar.sell+fee*Math.max(1,n)),baht(n*data[kind].buy));
+ const draw=()=>{
+  const sizes=[["ครึ่งสลึง",.125],["1 สลึง",.25],["2 สลึง",.5],["1 บาท",1],["2 บาท",2],["5 บาท",5],["10 บาท",10]];
+  const n=parseFloat(input.value);
+  if(n>0)sizes.unshift([n+" บาท",n]);
+  list.innerHTML=sizes.map(s=>line2(s[0],s[1])).join("");
+  el.querySelectorAll("[data-k]").forEach(b=>b.classList.toggle("on",b.dataset.k===kind));
+  el.querySelector("small").textContent=kind==="orn"?"ราคาซื้อรวมกำเหน็จประมาณ "+baht(fee)+" บาท ต่อบาททอง (ขั้นต่ำต่อชิ้น) แต่ละร้านคิดต่างกัน":"ไม่รวมค่าธรรมเนียมของร้าน";
+ };
+ el.querySelector(".src").textContent=(data.stale?"⚠ ข้อมูลเก่า · ":"")+"สมาคมค้าทองคำ "+data.date+" "+data.time+" · ดึงผ่าน api.chnwt.dev";
+ el.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kind=b.dataset.k;draw()});
+ input.oninput=draw;
+ draw();
+ let at=[...box.querySelectorAll("button")].find(b=>b.textContent==="ส่งราคา");
+ while(at&&at.parentElement!==box)at=at.parentElement;
+ box.insertBefore(el,at||null);
+};
+line.onclick=open;
+sw.onclick=()=>{shown=!shown;try{localStorage.gold_thai=shown?"1":"0"}catch(e){}paint();if(shown)load()};
+paint();
+setInterval(load,300000);$("mode").addEventListener("click",()=>setTimeout(load,300));load();
 })();

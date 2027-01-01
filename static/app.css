@@ -483,3 +483,20 @@ body [data-page="trade"] .seg>button:only-child{grid-column:1/-1}
 
 body [data-page=trade] .trow{grid-template-columns:1fr 1fr!important}
 body [data-page=trade] .trow>:only-child{grid-column:1/-1}
+
+/* thaigold-v1 */
+main>.head .price .thai{order:3;width:auto;max-width:100%;box-sizing:border-box;min-height:44px;margin:-7px 0 -9px;border:solid transparent;border-width:9px 0;background-clip:padding-box;padding:3px 10px;border-radius:13px/22px;background-color:rgba(39,39,39,.85);color:rgb(236,236,236);font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto}
+main>.head .price .news{order:4}
+body [id=sheet]>input{min-height:48px;box-sizing:border-box;font-size:16px}
+
+.tg{display:flex;flex-direction:column;gap:12px;font-variant-numeric:tabular-nums}
+.tg table{width:100%;border-collapse:collapse}
+.tg th,.tg td{padding:9px 4px;text-align:right;border-bottom:1px solid rgba(255,255,255,.08)}
+.tg th:first-child{text-align:left;font-weight:500}
+.tg thead th,.tg thead td,.tg small{color:rgb(160,160,160);font-size:12px}
+.tg tbody td{font-size:16px}
+.tg .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tg .pick button{min-height:44px;border:0;border-radius:12px;background:rgb(39,39,39);color:rgb(236,236,236)}
+.tg .pick button.on{background:rgb(231,190,90);color:rgb(24,20,8)}
+.tg input{min-height:48px;box-sizing:border-box;font-size:16px}
+body [id=sheet]:has(.tg){max-height:85vh;overflow-y:auto}

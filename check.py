@@ -2,7 +2,7 @@ import ast, glob, re, shutil, subprocess, sys
 
 ALLOWED = set("""
 .gitignore README.md HANDOFF.md DESIGN.md ELLIOTTWAVE.md
-gold.py news.py check.py release.sh
+gold.py news.py thaigold.py check.py release.sh
 static/index.html static/app.css static/app.js static/news.js static/news_rules.json
 static/sw.js static/manifest.json static/icon.svg static/choco.ttf
 """.split())
@@ -37,7 +37,7 @@ def git_files():
         return "ไฟล์เกินใน git: " + ", ".join(extra)
 
 def python_syntax():
-    for path in ("gold.py", "news.py"):
+    for path in ("gold.py", "news.py", "thaigold.py"):
         try:
             compile(read(path), path, "exec")
         except SyntaxError as e:
