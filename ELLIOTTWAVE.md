@@ -1,4 +1,4 @@
-# HANDOFF: Elliott Wave
+# คู่มือ: Elliott Wave
 
 แท็บ Elliott Wave มีสองส่วน: Principle และ NeoWave (กฎคนละชุด ห้ามใช้ปนกัน)
 
@@ -26,12 +26,12 @@
 ### เครื่องมือในแอป
 - Impulse, Correction ABC, Triangle: เช็กกฎอัตโนมัติ
 - Diametric A-G: เช็กกฎ และมีกรอบคาดขาถัดไป
-- Symmetrical A-I: วางจุดและป้าย ยังไม่เช็กกฎ
+- Symmetrical A-I: เช็กกฎ
 - NeoWave B / NeoWave C
 
 ### สเปกจาก NEOWAVE.md เดิม (ยังทำไม่ครบทุกข้อ)
 
-### HANDOFF: กลุ่ม Fibonacci + NeoWave
+### สเปก: กลุ่ม Fibonacci + NeoWave
 
 #### 0. งาน
 - แยกกลุ่ม Fib และ NeoWave ออกจากเครื่องมือวาดอื่น

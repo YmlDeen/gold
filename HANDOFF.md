@@ -22,7 +22,6 @@ STATE
 
 NEXT
 - Use 1.40 for a few days and collect bugs
-- Add a test: a tap without moving must not redraw the overlay
 
 OPEN
 - backtest lab (scope not agreed; tools/backtest.js covers SD zones only)
@@ -42,7 +41,8 @@ HOW TO WORK WITH THE OWNER
 - Ask before editing; never guess file contents
 - One paste-ready command block, no hash character inside it, do not use /tmp
 - When output is needed back, copy it with termux-clipboard-set
-- Patch blocks, not files (use a script file only when too long); match exactly once and syntax-check before writing
+- Patch blocks, not files; match exactly once and syntax-check before writing
+- Short code or few files: put it all in the command block. Only with very many files: give files to download plus one command that moves them into place
 - Run git status and git log first; a zip is only a snapshot
 - Large changes on a feature branch; no force push, reset --hard or clean -fd without permission
 - Run python3 check.py before commit, commit after tests pass
