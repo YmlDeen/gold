@@ -11,12 +11,12 @@ const off=(x,r)=>Math.max(r[0]-x,x-r[1],0);
 const score=(n,v)=>{const p=PAT[n],[X,A,B,C]=v;let e=off(Math.abs((A-B)/(A-X)),p.b);
  if(C!==undefined)e+=p.c?off((C-X)/(A-X),p.c):off(Math.abs((C-B)/(A-B)),[.382,.886]);
  return Math.max(0,Math.round(100-e*300))};
-const GRAY="rgb(120,126,140)",GOLD="rgb(242,193,78)",RED="rgb(242,54,69)";
+const GRAY="rgb(126,126,126)",GOLD="rgb(242,193,78)",RED="rgb(242,54,69)";
 const fig=(type)=>({coordinates:c,overlay:o,bounding,yAxis})=>{
  if(c.length<2)return [];
  const v=o.points.slice(0,c.length).map(p=>p.value),abcd=type==="ABCD";
  const out=[{type:"line",attrs:{coordinates:c},styles:{color:o.styles?.line?.color||GOLD,size:1.5}}];
- const text=(x,y,t,color)=>out.push({type:"text",ignoreEvent:true,attrs:{x,y,text:t,align:"left",baseline:"bottom"},styles:{color,size:11,family:FONT,backgroundColor:"rgba(19,23,34,.88)"}});
+ const text=(x,y,t,color)=>out.push({type:"text",ignoreEvent:true,attrs:{x,y,text:t,align:"left",baseline:"bottom"},styles:{color,size:11,family:FONT,backgroundColor:"rgba(23,23,23,.88)"}});
  c.forEach((p,i)=>text(p.x+3,p.y-3,(abcd?"ABC":"XABC")[i]||"",GOLD));
  if(c.length<3)return out;
  const data=window.gKc?.getDataList()||[],from=o.points[c.length-1].dataIndex;
@@ -27,14 +27,14 @@ const fig=(type)=>({coordinates:c,overlay:o,bounding,yAxis})=>{
  const hit=(lo,hi)=>from!==undefined&&data.slice(from+1).some(k=>k.low<=hi&&k.high>=lo);
  const x=c[c.length-1].x,w=Math.max(80,bounding.width-x);
  const zone=(price,half,label)=>{const on=hit(price-half,price+half),col=on?GOLD:GRAY,y=yAxis.convertToPixel(price+half),h=Math.max(3,yAxis.convertToPixel(price-half)-y);
-  out.push({type:"rect",ignoreEvent:true,attrs:{x,y,width:w,height:h},styles:{style:"stroke_fill",color:on?"rgba(242,193,78,.25)":"rgba(120,126,140,.15)",borderColor:col,borderSize:1}});
+  out.push({type:"rect",ignoreEvent:true,attrs:{x,y,width:w,height:h},styles:{style:"stroke_fill",color:on?"rgba(242,193,78,.25)":"rgba(126,126,126,.15)",borderColor:col,borderSize:1}});
   text(x+4,y,label+" "+price.toFixed(2)+(on?" · แตะแล้ว":""),col)};
  if(abcd){const [A,B,C]=v;[1,1.272,1.618].forEach(r=>zone(C+(B-A)*r,Math.abs(B-A)*.02,"D "+r*100+"%"));return out}
  const [X,A,B,C]=v,rank=(type?[type]:Object.keys(PAT)).map(n=>[n,score(n,v)]).sort((a,b)=>b[1]-a[1]),[n,s]=rank[0],p=PAT[n];
  if(!type&&s<80){text(x+4,c[c.length-1].y,"ยังไม่เข้าแพทเทิร์น",GRAY);return out}
  if(n==="Cypher"&&C===undefined){text(x+4,c[c.length-1].y,"Cypher รอจุด C",GRAY);return out}
  const base=n==="Cypher"?C:A,D=base+(X-base)*p.d,stop=n==="Cypher"?X:p.s===1?X:A+(X-A)*p.s;
- [[0,"#e6e8ee"],[.382,"#9c27b0"],[.5,"#ff6ea8"],[.618,"#3fae5a"],[.786,"#00bcd4"],[.886,"#448aff"],[1,"#e6e8ee"],[1.272,"#ff9800"],[1.414,"#ff6ea8"],[1.618,"#ff1744"]].forEach(([r,color])=>{
+ [[0,"#e8e8e8"],[.382,"#9c27b0"],[.5,"#ff6ea8"],[.618,"#3fae5a"],[.786,"#00bcd4"],[.886,"#448aff"],[1,"#e8e8e8"],[1.272,"#ff9800"],[1.414,"#ff6ea8"],[1.618,"#ff1744"]].forEach(([r,color])=>{
   const price=base+(X-base)*r,py=yAxis.convertToPixel(price);
   out.push({type:"line",ignoreEvent:true,attrs:{coordinates:[{x,y:py},{x:x+w,y:py}]},styles:{style:"dashed",size:1,color}});
   out.push({type:"text",ignoreEvent:true,attrs:{x:x+w-4,y:py,text:r+" ("+price.toFixed(2)+")",align:"right",baseline:"bottom"},styles:{color,size:10,family:FONT,backgroundColor:"transparent"}})});

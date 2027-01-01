@@ -179,7 +179,7 @@ window.gCancel=cancel;
   const tap=(parent,name,fn,dim)=>{const e=node("width:40px;height:44px;flex:none;display:flex;align-items:center;justify-content:center"+(dim?";opacity:.35":""),parent);e.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="'+IC[name]+'"/></svg>';e.onclick=ev=>{ev.stopPropagation();fn&&fn()};return e};
   const units=a=>{const u=[],m={};a.forEach(x=>{if(!x.group)u.push({it:x,kids:[x]});else if(m[x.group])m[x.group].kids.push(x);else u.push(m[x.group]={g:x.group,kids:[x]})});return u};
   const act=next=>{cancel();chosen.clear();change(units(next).flatMap(u=>u.kids));drawTree()};
-  const ask=(title,value,done)=>{const back=node("position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.6);padding:80px 24px",document.body),box=node("background:rgb(30,30,32);color:white;border-radius:14px;padding:16px",back,title),i=document.createElement("input");
+  const ask=(title,value,done)=>{const back=node("position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.6);padding:80px 24px",document.body),box=node("background:rgb(30,30,30);color:white;border-radius:14px;padding:16px",back,title),i=document.createElement("input");
    i.value=value||"";i.maxLength=40;i.style.cssText="width:100%;box-sizing:border-box;margin:12px 0;padding:10px;font-size:16px";box.append(i);
    const end=ok=>{const v=i.value.trim();i.blur();back.remove();if(ok&&v)done(v)},bar=node("display:flex;justify-content:flex-end;gap:32px;padding:6px",box);
    node("",bar,"Cancel").onclick=()=>end();node("color:rgb(66,165,245)",bar,"OK").onclick=()=>end(true);i.onkeydown=e=>{if(e.key==="Enter")end(true)};i.focus()};
@@ -199,7 +199,7 @@ window.gCancel=cancel;
   function drawTree(){
    const old=tree.querySelector("[data-list]"),top=old?old.scrollTop:0;
    tree.textContent="";rows=[];
-   tree.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:200;background:rgb(12,14,18);color:rgb(209,212,220);display:flex;flex-direction:column;font-size:15px;border-radius:14px 14px 0 0;height:"+(full?"100%":"50%");
+   tree.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:200;background:rgb(14,14,14);color:rgb(212,212,212);display:flex;flex-direction:column;font-size:15px;border-radius:14px 14px 0 0;height:"+(full?"100%":"50%");
    const head=node("display:flex;align-items:center;padding:4px 4px 4px 16px",tree);
    node("flex:1;font-size:19px",head,"Object Tree");
    const allHid=items.length>0&&items.every(x=>x.hidden);
@@ -208,7 +208,7 @@ window.gCancel=cancel;
    tap(head,"full",()=>{full=!full;drawTree()});
    tap(head,"x",()=>{chosen.clear();tree.remove()});
    const list=node("flex:1;overflow:auto",tree);list.dataset.list=1;
-   const ca=node("padding:12px;text-align:center;color:rgb(255,120,140);border-top:1px solid rgb(44,51,69)",tree,"⌫ Clear All");ca.onclick=()=>{chosen.clear();$("clear").onclick();drawTree()};
+   const ca=node("padding:12px;text-align:center;color:rgb(255,120,140);border-top:1px solid rgb(51,51,51)",tree,"⌫ Clear All");ca.onclick=()=>{chosen.clear();$("clear").onclick();drawTree()};
    const row=(u,label,indent)=>{const on=u.kids.every(k=>chosen.has(k)),hid=u.kids.every(k=>k.hidden),set=o=>act(items.map(x=>u.kids.includes(x)?{...x,...o}:x));
     const r=node("display:flex;align-items:center;min-height:46px;padding-left:"+indent+"px"+(on?";background:rgb(20,45,95)":""),list);
     grip(r,u);if(u.g)tap(r,opened.has(u.g)?"open":"shut",()=>{opened.has(u.g)?opened.delete(u.g):opened.add(u.g);drawTree()});
@@ -223,8 +223,8 @@ window.gCancel=cancel;
     row(u,"📁 "+u.g+" ("+u.kids.length+")",4);if(opened.has(u.g))u.kids.forEach(it=>row({it,kids:[it]},name(it),36))});
    list.scrollTop=top;
    const pick=items.filter(x=>chosen.has(x));if(!pick.length)return;
-   const bar=node("display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:rgb(30,30,32);max-height:40%;overflow:auto",tree);
-   const opt=(text,fn)=>{node("padding:10px 12px;border-radius:10px;background:rgb(45,49,62)",bar,text).onclick=fn};
+   const bar=node("display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:rgb(30,30,30);max-height:40%;overflow:auto",tree);
+   const opt=(text,fn)=>{node("padding:10px 12px;border-radius:10px;background:rgb(49,49,49)",bar,text).onclick=fn};
    const set=o=>act(items.map(x=>chosen.has(x)?{...x,...o}:x));
    const groups=[...new Set(items.map(x=>x.group).filter(Boolean))],g=pick[0].group,whole=g&&pick.every(x=>x.group===g)&&pick.length===items.filter(x=>x.group===g).length;
    opt("📁 New Group ("+pick.length+")",()=>ask("Group Name","",n=>{opened.add(n);set({group:n})}));
@@ -282,7 +282,7 @@ window.gCancel=cancel;
     ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=1;ctx.setLineDash([2,4]);ctx.globalAlpha=.6;
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(left-4,y);ctx.stroke();ctx.setLineDash([]);
     ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,left,y-8,w,16,8);
-    ctx.globalAlpha=1;ctx.fillStyle="rgb(20,23,32)";ctx.fill();ctx.globalAlpha=.6;ctx.stroke();
+    ctx.globalAlpha=1;ctx.fillStyle="rgb(23,23,23)";ctx.fill();ctx.globalAlpha=.6;ctx.stroke();
     ctx.globalAlpha=1;ctx.fillStyle=color;ctx.fillText(t,left+w/2,y+.5);ctx.restore()})});
   ctx.restore();return true}});
  klinecharts.registerIndicator({name:"SESS",shortName:"",figures:[],calc:d=>d.map(()=>({})),draw:({ctx,kLineDataList:d,visibleRange,bounding,barSpace,xAxis})=>{
@@ -365,7 +365,7 @@ window.gCancel=cancel;
   ctx.fillStyle="rgba(45,192,142,.07)";ctx.fillRect(left,mid,w-left,bot-mid);
   ctx.textAlign="left";ctx.fillStyle="rgb(249,70,110)";ctx.fillText("Premium",left+4,top+8);
   ctx.fillStyle="rgb(45,192,142)";ctx.fillText("Discount",left+4,bot-8);
-  ctx.textAlign="right";seg(ctx,left,w,mid,"rgb(170,176,190)","EQ "+((hi.p+lo.p)/2).toFixed(1));
+  ctx.textAlign="right";seg(ctx,left,w,mid,"rgb(176,176,176)","EQ "+((hi.p+lo.p)/2).toFixed(1));
  });
  ind("OTE",(ctx,d,x,y,w)=>{
   const r=structure(d,2),n=d.length-1,g=r.guard,t=r.trend;
@@ -386,7 +386,7 @@ window.gCancel=cancel;
  ind("NYO",(ctx,d,x,y,w)=>{
   if(gap(d)>36e5)return;
   const open=[];d.forEach((b,i)=>{if(hour(b.timestamp)===0&&(!i||hour(d[i-1].timestamp)!==0))open.push(i)});
-  open.slice(-3).forEach((i,k,a)=>seg(ctx,x(i),k<a.length-1?x(a[k+1]):w,y(d[i].open),"rgb(170,176,190)","NY Open "+d[i].open.toFixed(1)));
+  open.slice(-3).forEach((i,k,a)=>seg(ctx,x(i),k<a.length-1?x(a[k+1]):w,y(d[i].open),"rgb(176,176,176)","NY Open "+d[i].open.toFixed(1)));
  });
  const apply=()=>{
   kc.removeIndicator("candle_pane","MA");
@@ -542,13 +542,13 @@ initChart();if(kc)kc.setLoadDataCallback(older);setInterval(loadBars,60000);new 
 addEventListener("resize",()=>setTimeout(()=>{if(kc)kc.resize()},200));
 $("full").onclick=async()=>{try{
  if(document.fullscreenElement){await document.exitFullscreen();return}
- await document.documentElement.requestFullscreen();await screen.orientation.lock("landscape")
+ await document.documentElement.requestFullscreen()
 }catch(e){if(location.port!=="8765")say("หมุนจอเองได้เลย")}};
 const label=()=>{
  const f={hour:"2-digit",minute:"2-digit"};if(off){f.day="numeric";f.month="numeric"}
  const at=priceAt?" · "+new Date(priceAt*1000).toLocaleString("th-TH",f):"",shut=closed(new Date());
  $("mode").textContent="● "+(priceFail?"ดึงราคาไม่ได้":(off?"ออฟไลน์ (แตะต่อ)":shut?"ตลาดปิด":Date.now()/1000-priceAt>180?"ราคาเก่า":"ออนไลน์")+at);
- $("mode").style.color=priceFail?"rgb(255,120,140)":off||shut?"rgb(170,174,184)":"rgb(45,192,142)"};
+ $("mode").style.color=priceFail?"rgb(255,120,140)":off||shut?"rgb(174,174,174)":"rgb(45,192,142)"};
 $("mode").onclick=()=>{off=!off;try{localStorage.gold_online=off?"0":"1"}catch(e){}label();say("");shown="";price();history();loadBars()};label();
 let fav=["1min","5min","15min","1h"];
 try{fav=JSON.parse(localStorage.gold_fav)||fav}catch(e){}

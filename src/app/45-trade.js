@@ -22,7 +22,7 @@ function openPage(name,title){
  panel(true);[["set","menu"],["scan","scanbtn"],["trade","tradebtn"]].forEach(([n,i])=>$(i).classList.toggle("on",n===name));document.querySelector(".top b").textContent=title;
  document.querySelectorAll("[data-page]").forEach(p=>p.hidden=p.dataset.page!==name);$("panel").scrollTop=0}
 const barTap=(id,name,title)=>$(id).onclick=()=>!$("panel").hidden&&$(id).classList.contains("on")?panel(false):openPage(name,title);
-barTap("menu","set","Settings");barTap("scanbtn","scan","Analysis");barTap("tradebtn","trade","Trade Plan");
+barTap("menu","set","Settings");barTap("scanbtn","scan","Indicators");barTap("tradebtn","trade","Trade Plan");
 $("planbtn").addEventListener("click",()=>panel(false));
 
 let alerts=[],audio=null;
@@ -151,7 +151,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
 ;(() => {
   const box = document.createElement('div');
   box.id = 'gsplash';
-  box.style.cssText = 'position:fixed;inset:0;z-index:100;background:#0d1017;transition:opacity .4s';
+  box.style.cssText = 'position:fixed;inset:0;z-index:100;background:#101010;transition:opacity .4s';
   const c = document.createElement('canvas');
   const w = innerWidth, h = innerHeight, d = devicePixelRatio || 1;
   c.width = w * d;
@@ -159,7 +159,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch
   c.style.cssText = 'width:100%;height:100%;display:block';
   const t = document.createElement('div');
   t.textContent = 'XAU/USD';
-  t.style.cssText = 'position:absolute;top:45%;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:14px;background:rgba(13,16,23,.9);color:#f2c14e;font-size:28px;font-weight:600';
+  t.style.cssText = 'position:absolute;top:45%;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:14px;background:rgba(16,16,16,.9);color:#f2c14e;font-size:28px;font-weight:600';
   box.append(c, t);
   document.body.append(box);
   const g = c.getContext('2d');

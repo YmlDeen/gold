@@ -1,6 +1,6 @@
 function registerRuler(){
  const ink=o=>o.styles?.line?.color||String.fromCharCode(35)+"c9a7ff";
- const label=(x,y,text,o,base="bottom")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:base},styles:{color:"rgb(16,19,26)",backgroundColor:ink(o)}});
+ const label=(x,y,text,o,base="bottom")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:base},styles:{color:"rgb(19,19,19)",backgroundColor:ink(o)}});
  const shape=(name,steps,figures)=>klinecharts.registerOverlay({name,totalStep:steps,needDefaultPointFigure:true,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:figures});
  const plain=(x,y,text,color,size=11)=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align:"center",baseline:"middle"},styles:{color,size,family:FONT,backgroundColor:"transparent",borderSize:0,paddingLeft:0,paddingRight:0,paddingTop:0,paddingBottom:0}});
  const wave=(l,rules)=>({coordinates:c,overlay:o,bounding,yAxis})=>{
@@ -21,35 +21,35 @@ function registerRuler(){
   if(rules==="diag")[[1,3],[2,4]].forEach(([a,b])=>{if(c[b])out.push({type:"line",attrs:{coordinates:[c[a],c[b]]},styles:{style:"dashed",color:nl?"rgba(0,0,0,0)":col,size:1}})});
   c.forEach((p,i)=>{
    const s=side(i),mark=bad[i]?red:col;
-   out.push({type:"circle",ignoreEvent:true,attrs:{x:p.x,y:p.y+s*15,r:Math.max(9,tag(i).length*3+2)},styles:{style:"stroke_fill",color:"rgb(19,23,34)",borderColor:mark,borderSize:1}},plain(p.x,p.y+s*15,tag(i),mark));
+   out.push({type:"circle",ignoreEvent:true,attrs:{x:p.x,y:p.y+s*15,r:Math.max(9,tag(i).length*3+2)},styles:{style:"stroke_fill",color:"rgb(23,23,23)",borderColor:mark,borderSize:1}},plain(p.x,p.y+s*15,tag(i),mark));
    if(D[5])out.push({type:"circle",ignoreEvent:true,attrs:{x:p.x,y:p.y+s*15,r:Math.max(9,tag(i).length*3+2)+3},styles:{style:"stroke",borderColor:mark,borderSize:1}});
    if(bad[i])out.push(plain(p.x,p.y+s*34,bad[i],red));
    const base=i>1?Math.abs(v[i-1]-v[i-2]):0;
-   if(base)out.push(plain((p.x+c[i-1].x)/2+22,(p.y+c[i-1].y)/2,(Math.abs(v[i]-v[i-1])/base*100).toFixed(1)+"%","rgb(160,166,180)",10));
+   if(base)out.push(plain((p.x+c[i-1].x)/2+22,(p.y+c[i-1].y)/2,(Math.abs(v[i]-v[i-1])/base*100).toFixed(1)+"%","rgb(166,166,166)",10));
   });
   if(neo5){
    const R=neo5.rows,count=k=>R.filter(r=>r.ok===k).length;
    const list=[{text:(neo5.title||"อิมพัลส์")+" ✓"+count(true)+" ✗"+count(false)+" รอ"+count(null)+(neo5.kind?" · "+neo5.kind:""),color:col}];
-   R.forEach(r=>list.push({text:(r.ok===null?"รอ ":r.ok?"✓ ":"✗ ")+r.name+(r.info?" · "+r.info:""),color:r.ok===null?"rgb(160,166,180)":r.ok?"rgb(45,192,142)":red}));
+   R.forEach(r=>list.push({text:(r.ok===null?"รอ ":r.ok?"✓ ":"✗ ")+r.name+(r.info?" · "+r.info:""),color:r.ok===null?"rgb(166,166,166)":r.ok?"rgb(45,192,142)":red}));
    if(rules===true&&c.length>4){const q=(i,j)=>(Math.abs(v[i]-v[i-1])/Math.abs(v[j]-v[j-1])*100).toFixed(0)+"%";
-    list.push({text:"Alternation 2/4 ย้อน "+q(2,1)+"/"+q(4,3)+" · เวลา 4 = "+((c[4].x-c[3].x)/(c[2].x-c[1].x)*100).toFixed(0)+"% ของ 2",color:"rgb(160,166,180)"})}
+    list.push({text:"Alternation 2/4 ย้อน "+q(2,1)+"/"+q(4,3)+" · เวลา 4 = "+((c[4].x-c[3].x)/(c[2].x-c[1].x)*100).toFixed(0)+"% ของ 2",color:"rgb(166,166,166)"})}
    if(rules===true||l==="0ABCDEFG"||l==="0ABCDEFGHI"){
     const dia=l==="0ABCDEFG",sym=l==="0ABCDEFGHI";
     const k=window.gKc,t=o.points.map(p=>p.dataIndex);
     if(k&&t.every(n=>n!==undefined)){
      const w=(sym?neoSymTiming:dia?neoDiaTiming:neoTiming)(v,t),miss=w.filter(r=>!r.ok),z=(sym?neoSymNext:dia?neoDiaNext:neoNext)(v,t);
-     if(w.length)list.push({text:"เวลา ✓"+(w.length-miss.length)+" △"+miss.length,color:"rgb(160,166,180)"});
+     if(w.length)list.push({text:"เวลา ✓"+(w.length-miss.length)+" △"+miss.length,color:"rgb(166,166,166)"});
      miss.slice(0,4).forEach(r=>list.push({text:"△ "+r.name+(r.info?" · "+r.info:""),color:"rgb(242,193,78)"}));
      if(z){
       const px=i=>k.convertToPixel({dataIndex:i},{paneId:"candle_pane"}).x,x0=px(z.from),x1=px(z.to),y0=yAxis.convertToPixel(z.hi),y1=yAxis.convertToPixel(z.lo);
       out.push({type:"rect",ignoreEvent:true,attrs:{x:x0,y:Math.min(y0,y1),width:Math.max(2,x1-x0),height:Math.max(2,Math.abs(y1-y0))},styles:{style:"stroke_fill",color:"rgba(66,165,245,.14)",borderColor:"rgb(66,165,245)",borderSize:1,borderStyle:"dashed",borderDashedValue:[4,4]}},
-       {type:"text",ignoreEvent:true,attrs:{x:x0,y:Math.min(y0,y1)-2,text:(z.name||"W"+z.wave)+" · "+z.lo.toFixed(0)+"-"+z.hi.toFixed(0)+" · "+(z.from-t[t.length-1])+"-"+(z.to-t[t.length-1])+" แท่ง",align:"left",baseline:"bottom"},styles:{color:"rgb(66,165,245)",size:11,family:FONT,backgroundColor:"rgba(19,23,34,.88)"}});
+       {type:"text",ignoreEvent:true,attrs:{x:x0,y:Math.min(y0,y1)-2,text:(z.name||"W"+z.wave)+" · "+z.lo.toFixed(0)+"-"+z.hi.toFixed(0)+" · "+(z.from-t[t.length-1])+"-"+(z.to-t[t.length-1])+" แท่ง",align:"left",baseline:"bottom"},styles:{color:"rgb(66,165,245)",size:11,family:FONT,backgroundColor:"rgba(23,23,23,.88)"}});
      }
     }
    }
    const ys=c.map(p=>p.y),h=list.length*19,x=Math.max(4,Math.min(c[0].x,bounding.width-230));
    let y=Math.max(...ys)+48;if(y+h>bounding.height)y=Math.max(4,Math.min(...ys)-48-h);
-   list.forEach((r,i)=>out.push({type:"text",ignoreEvent:true,attrs:{x,y:y+i*19,text:r.text,align:"left",baseline:"top"},styles:{color:r.color,size:11,family:FONT,backgroundColor:"rgba(19,23,34,.88)",borderSize:0,borderRadius:4,paddingLeft:5,paddingRight:5,paddingTop:3,paddingBottom:3}}));
+   list.forEach((r,i)=>out.push({type:"text",ignoreEvent:true,attrs:{x,y:y+i*19,text:r.text,align:"left",baseline:"top"},styles:{color:r.color,size:11,family:FONT,backgroundColor:"rgba(23,23,23,.88)",borderSize:0,borderRadius:4,paddingLeft:5,paddingRight:5,paddingTop:3,paddingBottom:3}}));
   }
   return out;
  };
@@ -74,13 +74,13 @@ function registerRuler(){
     const yOf=v=>c[0].y+(v-a0)*(c[1].y-c[0].y)/(a1-a0),last=d[d.length-1].close;
     const reach=(from,dir,base)=>{let m=0;for(let i=Math.max(0,Math.round(from)+1);i<d.length;i++)m=Math.max(m,dir>0?d[i].high-base:base-d[i].low);return m};
     const pct=r=>(r*100).toFixed(1)+"%",kind=b=>b<.618?"Zigzag":b<=.8?"Weak B":b<=1?"Normal B":"Strong B";
-    const col=ink(o),grey="rgb(160,166,180)",fills=["rgba(160,166,180,.06)","rgba(66,165,245,.10)","rgba(45,192,142,.12)","rgba(242,193,78,.12)"];
-    const lab=(x,y,text,color,align="center",baseline="middle")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align,baseline},styles:{color,size:11,family:FONT,backgroundColor:"rgba(19,23,34,.82)",borderSize:0,borderRadius:4,paddingLeft:5,paddingRight:5,paddingTop:3,paddingBottom:3}});
+    const col=ink(o),grey="rgb(166,166,166)",fills=["rgba(166,166,166,.06)","rgba(66,165,245,.10)","rgba(45,192,142,.12)","rgba(242,193,78,.12)"];
+    const lab=(x,y,text,color,align="center",baseline="middle")=>({type:"text",ignoreEvent:true,attrs:{x,y,text,align,baseline},styles:{color,size:11,family:FONT,backgroundColor:"rgba(23,23,23,.82)",borderSize:0,borderRadius:4,paddingLeft:5,paddingRight:5,paddingTop:3,paddingBottom:3}});
     const zone=(x,v0,v1,i,name)=>{const y0=yOf(v0),y1=yOf(v1),h=Math.abs(y1-y0);out.push({type:"rect",ignoreEvent:true,attrs:{x,y:Math.min(y0,y1),width:Math.max(0,w-x),height:h},styles:{style:"fill",color:fills[i%4]}});if(h>18)out.push(lab(x+4,(y0+y1)/2,name,grey,"left"))};
     const ray=(x,v,r,done)=>out.push({type:"line",attrs:{coordinates:[{x,y:yOf(v)},{x:w,y:yOf(v)}]},styles:{style:done?"solid":"dashed",dashedValue:[4,4],size:1,color:done?col:grey}},
      lab(w-2,yOf(v),pct(r)+" · "+v.toFixed(0)+(done?" ✓":" อีก "+Math.abs(v-last).toFixed(0)),done?"white":grey,"right","bottom"));
     const side=i=>c[i].y>c[i-1].y?1:-1;
-    const badge=(i,t)=>{const y=c[i].y+side(i)*14;out.push({type:"circle",ignoreEvent:true,attrs:{x:c[i].x,y,r:9},styles:{style:"stroke_fill",color:"rgb(19,23,34)",borderColor:col,borderSize:1}},plain(c[i].x,y,t,col))};
+    const badge=(i,t)=>{const y=c[i].y+side(i)*14;out.push({type:"circle",ignoreEvent:true,attrs:{x:c[i].x,y,r:9},styles:{style:"stroke_fill",color:"rgb(23,23,23)",borderColor:col,borderSize:1}},plain(c[i].x,y,t,col))};
     const card=(i,text)=>out.push(lab(Math.max(115,Math.min(w-115,c[i].x)),c[i].y+side(i)*38,text,"white"));
     if(!full){
      const b=reach(P[1].dataIndex??d.length,-up,a1)/A,R=[.618,.8,1,1.236],at=r=>a1-up*r*A;
@@ -108,8 +108,8 @@ function registerRuler(){
     const k=window.gKc,i=o.points.map(p=>p.dataIndex),v=o.points.map(p=>p.value);
     if(!k||i.length<2||i.some(n=>n===undefined))return [];
     const now=k.getDataList().length-1,px=n=>k.convertToPixel({dataIndex:Math.round(n)},{paneId:"candle_pane"}).x,out=[];
-    const text=(x,y,t,color,align="left")=>out.push({type:"text",ignoreEvent:true,attrs:{x,y,text:t,align,baseline:"bottom"},styles:{color,size:10,backgroundColor:"rgba(19,23,34,.85)"}});
-    const mark=(n,t,row)=>{const done=now>=n,color=done?"#f2c14e":"rgba(150,156,170,.7)",x=px(n);
+    const text=(x,y,t,color,align="left")=>out.push({type:"text",ignoreEvent:true,attrs:{x,y,text:t,align,baseline:"bottom"},styles:{color,size:10,backgroundColor:"rgba(23,23,23,.85)"}});
+    const mark=(n,t,row)=>{const done=now>=n,color=done?"#f2c14e":"rgba(156,156,156,.7)",x=px(n);
       out.push({type:"line",ignoreEvent:true,attrs:{coordinates:[{x,y:0},{x,y:h}]},styles:{style:done?"solid":"dashed",dashedValue:[3,4],size:1,color}});
       text(x+3,h-8-row*18,(done?"✓ ":"")+t+" · "+Math.round(n-i[i.length-1])+" แท่ง",color)};
     const tA=i[1]-i[0];if(tA<=0)return out;

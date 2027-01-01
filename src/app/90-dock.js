@@ -27,7 +27,7 @@ function gMagnet(chart){
 const host=document.querySelector("main>.head .price"),ref=$("sess");
 if(!host||!ref)return;
 const el=document.createElement("span"),btn=document.createElement("button");
-el.style.cssText="order:2;flex-basis:100%;font-size:11px;white-space:pre;line-height:1.7;color:rgb(170,176,190);pointer-events:auto";
+el.style.cssText="order:2;flex-basis:100%;font-size:11px;white-space:pre;line-height:1.7;color:rgb(176,176,176);pointer-events:auto";
 btn.textContent="Market Hours";ref.after(btn);host.append(el);
 let show=true,open=false;try{show=localStorage.gold_mclock!=="0"}catch(e){}
 const list=[["Tokyo","Asia/Tokyo",9,18],["London","Europe/London",8,17],["New York","America/New_York",8,17]];
@@ -62,12 +62,12 @@ const make=(tag,id)=>{const e=document.createElement(tag);e.id=id;return e};
 const dock=make("div","gdock"),grip=make("button","ggrip"),main=make("div","gmain"),more=make("div","gmore"),tools=make("div","gtools"),dots=make("button","gdots"),css=make("style","gcss");
 css.textContent=`
 #tbox .dfoot{display:none!important}
-#gdock{position:fixed;left:0;top:0;z-index:4;touch-action:none;user-select:none;-webkit-user-select:none;width:max-content;max-width:min(300px,calc(100% - 70px));display:flex;flex-direction:row;align-items:center;gap:4px;padding:4px;background:rgba(22,26,36,.96);border:1px solid #2a3142;border-radius:13px}
+#gdock{position:fixed;left:0;top:0;z-index:4;touch-action:none;user-select:none;-webkit-user-select:none;width:max-content;max-width:min(300px,calc(100% - 70px));display:flex;flex-direction:row;align-items:center;gap:4px;padding:4px;background:rgba(26,26,26,.96);border:1px solid #313131;border-radius:13px}
 #gdock[hidden],#gdock [hidden],body:has(#tbox:not([hidden])) #gdock,body:has(#home[hidden]) #gdock,body:has(#panel:not([hidden])) #gdock{display:none!important}
 #gdock #gmain,#gdock #gmore,#gdock #gtools,#gdock #fbar{position:static!important;inset:auto!important;transform:none!important;translate:none!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;background:none!important;border:0!important;box-shadow:none!important;display:flex;flex-wrap:nowrap!important;align-items:center;justify-content:flex-start;gap:4px}
 #gdock #gmore{flex:0 1 auto;min-width:0!important;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior:contain;scrollbar-width:none}
 #gdock #gtools,#gdock #fbar{flex:none;width:max-content!important;max-width:none!important;overflow:visible!important}
-#gdock button:not(.swmain),#gdock select{flex:none;width:auto!important;min-width:38px;height:36px!important;min-height:36px!important;margin:0!important;padding:0 8px!important;font-size:12px!important;color:#e6e8ee;background:#232938;border:1px solid transparent;border-radius:9px}
+#gdock button:not(.swmain),#gdock select{flex:none;width:auto!important;min-width:38px;height:36px!important;min-height:36px!important;margin:0!important;padding:0 8px!important;font-size:12px!important;color:#e8e8e8;background:#292929;border:1px solid transparent;border-radius:9px}
 #gdock .swmain{flex:none;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:0!important;margin:0 3px!important;border-radius:50%!important}
 #gdock button[data-i]{font-size:0!important;padding:0 6px!important}
 #gdock button[data-i]::before{content:none!important}
@@ -77,7 +77,7 @@ css.textContent=`
 #gdock button:disabled{opacity:.35}
 `;
 css.textContent+=`
-#gdock #gmore{position:absolute!important;left:0;width:200px!important;max-width:200px!important;flex-direction:column;align-items:stretch;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;padding:6px!important;background:rgba(22,26,36,.98)!important;border:1px solid #2a3142!important;border-radius:13px}
+#gdock #gmore{position:absolute!important;left:0;width:200px!important;max-width:200px!important;flex-direction:column;align-items:stretch;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;padding:6px!important;background:rgba(26,26,26,.98)!important;border:1px solid #313131!important;border-radius:13px}
 #gdock #gtools,#gdock #fbar{flex-direction:column;align-items:stretch;width:100%!important}
 #gdock #gmore button:not(.swmain),#gdock #gmore select{width:100%!important;height:40px!important;min-height:40px!important;text-align:left!important;padding:0 10px!important}
 #gdock #gmore button[data-i]::after{content:attr(data-i) "  " attr(title)!important;white-space:pre;font-size:14px}
@@ -96,7 +96,7 @@ watch($("magnet"),b=>icon(b,"🧲"+(/Weak/.test(b.textContent)?"W":/Strong/.test
 icon($("undo"),"↶","Undo");icon($("redo"),"↷","Redo");icon($("del"),"🗑","Delete");icon($("loupe"),"🔍","Loupe");icon($("clear"),"⌫","Clear All");
 if(tree){tree.id="gtree";icon(tree,"☰","Object Tree")}
 if(tree){const t2=document.createElement("button");t2.id="gtree2";t2.textContent="☰ Object Tree";
- t2.style.cssText="display:block;flex:none;width:calc(100% - 24px);margin:8px 12px;padding:10px;border:0;border-radius:12px;background:rgb(35,39,51);color:rgb(242,193,78);font:inherit";
+ t2.style.cssText="display:block;flex:none;width:calc(100% - 24px);margin:8px 12px;padding:10px;border:0;border-radius:12px;background:rgb(39,39,39);color:rgb(242,193,78);font:inherit";
  t2.onclick=()=>{$("tmain").click();tree.click()};
  box.querySelector(".dtabs").after(t2)}
 icon(grip,"⠿","Move");icon(dots,"⋯","More");

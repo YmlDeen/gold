@@ -48,9 +48,9 @@ function srDraw({ctx,indicator,visibleRange,bounding,xAxis,yAxis}){
   const line=(key,color,w)=>{for(let i=from+1;i<to;i++){const a=r[i-1][key],b=r[i][key];
     if(a!=null&&b!=null)seg(x(i-1),y(a),x(i),y(b),typeof color==="function"?color(a,b):color,w)}};
   ctx.save();
-  [[70,"#e53935",[]],[50,"#787b86",[6,4]],[30,"#2962ff",[]]].forEach(([v,c,dash])=>{ctx.setLineDash(dash);seg(0,y(v),bounding.width,y(v),c,1)});
+  [[70,"#e53935",[]],[50,"#7b7b7b",[6,4]],[30,"#2962ff",[]]].forEach(([v,c,dash])=>{ctx.setLineDash(dash);seg(0,y(v),bounding.width,y(v),c,1)});
   ctx.setLineDash([]);
-  line("dip","#2fbf71",1);line("dim","#ef2d56",1);line("adx",(a,b)=>b>g.th?"#111217":"#fdca40",1);
+  line("dip","#2fbf71",1);line("dim","#ef2d56",1);line("adx",(a,b)=>b>g.th?"#121212":"#fdca40",1);
   line("k","#2196f3",1);line("d","#ff5252",1);
   line("ma",(a,b)=>b>=a?"#26a65b":"#a83232",3);line("rsi","#ffffff",1.5);
   const style={"Bull":["#00ff40",3],"H Bull":["#2e8b47",1.5],"Bear":["#ff1020",3],"H Bear":["#b03a3a",1.5]};
@@ -58,7 +58,7 @@ function srDraw({ctx,indicator,visibleRange,bounding,xAxis,yAxis}){
   r.forEach(row=>row.divs.forEach(v=>{
     if(v.b<from||v.a>to)return;const [color,w]=style[v.type],low=v.type.endsWith("Bull"),px=x(v.b),py=y(v.vb)+(low?14:-14);
     seg(x(v.a),y(v.va),px,y(v.vb),color,w);
-    const tw=ctx.measureText(v.type).width+8;ctx.fillStyle=low?"#10301c":"#3a1417";ctx.fillRect(px-tw/2,py-8,tw,16);
+    const tw=ctx.measureText(v.type).width+8;ctx.fillStyle=low?"#242424":"#202020";ctx.fillRect(px-tw/2,py-8,tw,16);
     ctx.fillStyle="#fff";ctx.fillText(v.type,px,py);
   }));
   ctx.restore();return true;
@@ -71,14 +71,14 @@ function gSuper(kc){
     reg();if(srCfg().show)kc.createIndicator("SuperRSI",false,{id:pane,height:+localStorage.gold_paneh||170})};
   window.gKc=kc;window.srApply=apply;const host=$("chart"),open=document.createElement("button");
   if(getComputedStyle(host).position==="static")host.style.position="relative";
-  open.textContent="RSI ⚙";open.style.cssText="position:absolute;left:8px;top:32px;z-index:5;width:auto;padding:0 12px;display:none;min-height:44px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px";
+  open.textContent="RSI ⚙";open.style.cssText="position:absolute;left:8px;top:32px;z-index:5;width:auto;padding:0 12px;display:none;min-height:44px;background:#272727;color:#e8e8e8;border:1px solid #333333;border-radius:8px";
   host.append(open);open.style.display="none";
   let hide;host.addEventListener("pointerup",e=>{const r=host.getBoundingClientRect(),y=e.clientY-r.top;
     if(e.target===open||!(y<30||y>r.height-200))return;
     clearTimeout(hide);hide=setTimeout(()=>open.style.display="none",3000)},true);
   open.onclick=()=>{
     const g=srCfg(),el=(tag,css,parent)=>{const n=document.createElement(tag);n.style.cssText=css;parent.append(n);return n};
-    const box=el("div","position:fixed;inset:0;z-index:999;background:#0d1017;color:#e6e8ee;overflow:auto;padding:16px;font:15px sans-serif",document.body);
+    const box=el("div","position:fixed;inset:0;z-index:999;background:#101010;color:#e8e8e8;overflow:auto;padding:16px;font:15px sans-serif",document.body);
     const inputs={};
     [["show","Show Indicator"],["rsiOn","RSI + SMA"],["len","RSI Length"],["maLen","RSI MA Length"],
      ["adxOn","ADX + DI"],["adxLen","ADX Length"],["th","Threshold"],
@@ -86,10 +86,10 @@ function gSuper(kc){
      ["divOn","Divergence"],["dLen","RSI Period"],["lbL","Pivot Left"],["lbR","Pivot Right"],["max","Max Range"],["min","Min Range"],
      ["bull","Bull"],["hbull","Hidden Bull"],["bear","Bear"],["hbear","Hidden Bear"]].forEach(([key,t])=>{
       const row=el("label","display:flex;justify-content:space-between;align-items:center;min-height:46px",box);el("span","",row).textContent=t;
-      const flag=typeof SR_DEF[key]==="boolean",i=el("input",flag?"width:22px;height:22px":"width:96px;min-height:38px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px;padding:0 10px",row);
+      const flag=typeof SR_DEF[key]==="boolean",i=el("input",flag?"width:22px;height:22px":"width:96px;min-height:38px;background:#272727;color:#e8e8e8;border:1px solid #333333;border-radius:8px;padding:0 10px",row);
       i.type=flag?"checkbox":"number";if(flag)i.checked=g[key];else{i.min=1;i.value=g[key]}inputs[key]=i});
-    const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#0d1017;padding:12px 0",box);
-    const btn=(t,fn)=>{const b=el("button","flex:1;min-height:44px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px",bar);b.textContent=t;b.onclick=fn};
+    const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#101010;padding:12px 0",box);
+    const btn=(t,fn)=>{const b=el("button","flex:1;min-height:44px;background:#272727;color:#e8e8e8;border:1px solid #333333;border-radius:8px",bar);b.textContent=t;b.onclick=fn};
     btn("Default",()=>{delete localStorage.gold_super;box.remove();apply()});
     btn("Cancel",()=>box.remove());
     btn("OK",()=>{const o={};for(const key in inputs){const i=inputs[key];

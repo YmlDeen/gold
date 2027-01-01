@@ -36,7 +36,7 @@
 })();
 
 const $=i=>document.getElementById(i),F=["bal","risk","buf","offset","levels"];
-const COL=["#ffdde4","#dcecff","#dff5e3","#efe2fb","#ffe8d4"];
+const COL=["#e8e8e8","#e9e9e9","#ececec","#e9e9e9","#ededed"];
 let offset=0,now=0,hist=null,mine="",view="15min",kc=null,shown="",lastTs=0,off=true,showZone=true,found=[],groups=[],cfg={},redraw=()=>{},picked=null;
 function zones(){
  if(!hist||!now||!kc||window.gReplay)return;
@@ -78,7 +78,7 @@ function zoneTag(i,value,text,color,onClick){
 const GDEG=[["d4","Supermillennium","R","U","{}",1],["d5","Millennium","R","U","{}",0],["d6","Submillennium","R","U","[]",0],["d7","Grand Supercycle","R","l","",1],["d8","Supercycle","R","l","()",0],["d9","Cycle","R","l","",0],["d1","Primary","1","U","",1],["d2","Intermediate","1","U","()",0],["","Minor","1","U","",0],["d3","Minute","r","l","",1],["d10","Minuette","r","l","()",0],["d11","Subminuette","r","l","",0],["d12","Micro","1","U","[]",0],["d13","Submicro","r","l","[]",0],["d14","Minuscule","r","l","{}",0]];
 window.gPriceOn=()=>{try{return localStorage.gold_price==="1"}catch(e){return false}};
 klinecharts.registerOverlay({name:"priceTag",totalStep:2,needDefaultPointFigure:false,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,createPointFigures:()=>[],
- createYAxisFigures:({overlay:o,bounding:b,yAxis})=>{const v=o.points[0].value,left=yAxis.isFromZero();return{type:"text",ignoreEvent:true,attrs:{x:left?0:b.width,y:yAxis.convertToPixel(v),text:v.toFixed(2),align:left?"left":"right",baseline:"middle"},styles:{color:o.extendData==="#ffffff"?"#131722":"#ffffff",backgroundColor:o.extendData}}}});
+ createYAxisFigures:({overlay:o,bounding:b,yAxis})=>{const v=o.points[0].value,left=yAxis.isFromZero();return{type:"text",ignoreEvent:true,attrs:{x:left?0:b.width,y:yAxis.convertToPixel(v),text:v.toFixed(2),align:left?"left":"right",baseline:"middle"},styles:{color:o.extendData==="#ffffff"?"#171717":"#ffffff",backgroundColor:o.extendData}}}});
 klinecharts.registerOverlay({name:"zoneTag",totalStep:2,needDefaultPointFigure:false,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
  createPointFigures:({overlay,coordinates,bounding})=>{
   const t=zoneTags[overlay.extendData];

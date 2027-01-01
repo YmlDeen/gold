@@ -478,3 +478,8 @@ body [data-page="scan"] button.on{background:#f2f2f2!important;color:#111!import
 
 body [data-page="trade"] .seg{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}
 body [data-page="trade"] .seg>button:only-child{grid-column:1/-1}
+
+.page[data-page]::before{background-image:none!important}
+
+body [data-page=trade] .trow{grid-template-columns:1fr 1fr!important}
+body [data-page=trade] .trow>:only-child{grid-column:1/-1}

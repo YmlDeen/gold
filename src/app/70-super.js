@@ -26,7 +26,7 @@ function ymCalc(data,g){
     const x=ymEma(close,g.smooth),f=ymEma(x,g.fast),sl=ymEma(x,g.slow);let pg=false,pr=false,state=0;
     out.forEach((o,i)=>{const bull=f[i]>sl[i],bear=f[i]<sl[i],v=x[i],green=bull&&v>f[i],red=bear&&v<f[i];
       const col=green?"#4caf50":bear&&v>f[i]&&v>sl[i]?"#2196f3":bear&&v>f[i]&&v<sl[i]?"#00bcd4":red?"#ff5252":
-        bull&&v<f[i]&&v<sl[i]?"#ff9800":bull&&v<f[i]&&v>sl[i]?"#ffeb3b":"#363a45";
+        bull&&v<f[i]&&v<sl[i]?"#ff9800":bull&&v<f[i]&&v>sl[i]?"#ffeb3b":"#3a3a3a";
       const bc=green&&!pg,sc=red&&!pr;Object.assign(o,{fast:f[i],slow:sl[i],col,buy:bc&&state===-1,sell:sc&&state===1});
       if(bc)state=1;else if(sc)state=-1;pg=green;pr=red});
   }
@@ -69,14 +69,14 @@ function gYml(kc){
   const apply=()=>{try{kc.removeIndicator("candle_pane","YmlSuper")}catch(e){}
     if(ymCfg().show)kc.createIndicator("YmlSuper",true,{id:"candle_pane"})};
   window.ymApply=apply;const host=$("chart"),open=document.createElement("button");
-  open.textContent="Super ⚙";open.style.cssText="position:absolute;left:96px;top:32px;z-index:5;width:auto;padding:0 12px;display:none;min-height:44px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px";
+  open.textContent="Super ⚙";open.style.cssText="position:absolute;left:96px;top:32px;z-index:5;width:auto;padding:0 12px;display:none;min-height:44px;background:#272727;color:#e8e8e8;border:1px solid #333333;border-radius:8px";
   host.append(open);open.style.display="none";
   let hide;host.addEventListener("pointerup",e=>{if(e.target===open||e.clientY-host.getBoundingClientRect().top>=30)return;
     clearTimeout(hide);hide=setTimeout(()=>open.style.display="none",3000)},true);
   open.onclick=()=>{
     const g=ymCfg(),el=(tag,css,parent)=>{const n=document.createElement(tag);n.style.cssText=css;parent.append(n);return n};
-    const box=el("div","position:fixed;inset:0;z-index:999;background:#0d1017;color:#e6e8ee;overflow:auto;padding:16px;font:15px sans-serif",document.body),read=[];
-    const num="width:96px;min-height:38px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px;padding:0 10px";
+    const box=el("div","position:fixed;inset:0;z-index:999;background:#101010;color:#e8e8e8;overflow:auto;padding:16px;font:15px sans-serif",document.body),read=[];
+    const num="width:96px;min-height:38px;background:#272727;color:#e8e8e8;border:1px solid #333333;border-radius:8px;padding:0 10px";
     const row=t=>{const n=el("label","display:flex;justify-content:space-between;align-items:center;min-height:46px",box);el("span","",n).textContent=t;return n};
     const input=(parent,v)=>{const i=el("input",typeof v==="boolean"?"width:22px;height:22px":num,parent);
       if(typeof v==="boolean"){i.type="checkbox";i.checked=v;return()=>i.checked}i.type="number";i.step="any";i.value=v;return()=>+i.value>0?+i.value:v};
@@ -89,8 +89,8 @@ function gYml(kc){
     field("maOn","[3] MA");list("ma","MA");
     field("bbOn","[4] Bollinger Band");field("bbLen","BB Length");field("bbDev","StdDev");
     field("cdcOn","[5] CDC ActionZone");field("fast","Fast EMA");field("slow","Slow EMA");field("smooth","Smoothing");field("bars","ระบายสีแท่ง");field("fastOn","เส้น Fast");field("slowOn","เส้น Slow");field("sig","จุด Buy/Sell");
-    const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#0d1017;padding:12px 0",box);
-    const btn=(t,fn)=>{const b=el("button","flex:1;min-height:44px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px",bar);b.textContent=t;b.onclick=fn};
+    const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#101010;padding:12px 0",box);
+    const btn=(t,fn)=>{const b=el("button","flex:1;min-height:44px;background:#272727;color:#e8e8e8;border:1px solid #333333;border-radius:8px",bar);b.textContent=t;b.onclick=fn};
     btn("Default",()=>{delete localStorage.gold_ymsuper;box.remove();apply()});
     btn("Cancel",()=>box.remove());
     btn("OK",()=>{const o={};read.forEach(f=>f(o));localStorage.gold_ymsuper=JSON.stringify(o);box.remove();apply()});

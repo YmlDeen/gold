@@ -24,7 +24,7 @@ function magMode(){try{return localStorage.gold_mag||"normal"}catch(e){return "n
   const b=box.getBoundingClientRect(),w=S/Z,left=c0.x<b.width/2;
   lens.style.display="block";
   lens.style.left=left?"auto":"8px";lens.style.right=left?"60px":"auto";
-  g.fillStyle="rgb(19,23,34)";g.fillRect(0,0,S*2,S*2);
+  g.fillStyle="rgb(23,23,23)";g.fillRect(0,0,S*2,S*2);
   box.querySelectorAll("canvas").forEach(c=>{
    const r=c.getBoundingClientRect();if(c===lens||!c.width||!r.width)return;
    const k=c.width/r.width;

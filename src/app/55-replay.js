@@ -223,7 +223,7 @@
         lines();
         paint();
       });
-      b.style.cssText = 'flex:1;min-height:44px;font-size:12px;color:' + (o.pending ? '#9aa3b8' : pl >= 0 ? '#2dc08e' : '#f92855') + (o === selected ? ';box-shadow:inset 0 0 0 1px #f2c14e' : '');
+      b.style.cssText = 'flex:1;min-height:44px;font-size:12px;color:' + (o.pending ? '#a3a3a3' : pl >= 0 ? '#2dc08e' : '#f92855') + (o === selected ? ';box-shadow:inset 0 0 0 1px #f2c14e' : '');
       if (!o.pending && o.lot >= 0.02) {
         button(row, '½', () => {
           settle(o, exitPrice(o, close()), Math.floor(o.lot * 50) / 100);
@@ -644,7 +644,7 @@
       if (!c.length) return [];
       const x = c[0].x + 4;
       return [
-        { type: 'rect', ignoreEvent: true, attrs: { x, y: 0, width: Math.max(0, b.width - x), height: b.height }, styles: { style: 'fill', color: 'rgba(13,16,23,.72)' } },
+        { type: 'rect', ignoreEvent: true, attrs: { x, y: 0, width: Math.max(0, b.width - x), height: b.height }, styles: { style: 'fill', color: 'rgba(16,16,16,.72)' } },
         { type: 'line', ignoreEvent: true, attrs: { coordinates: [{ x, y: 0 }, { x, y: b.height }] }, styles: { color: 'rgb(242,193,78)', size: 2 } }
       ];
     }
@@ -668,17 +668,17 @@
   };
   banner.classList.add('rp-go');
 
-  const startPage = el('div', 'position:fixed;left:0;right:0;bottom:0;z-index:40;background:#161a23;border-radius:16px 16px 0 0;padding:14px;display:none;flex-direction:column;gap:8px', document.body);
+  const startPage = el('div', 'position:fixed;left:0;right:0;bottom:0;z-index:40;background:#1a1a1a;border-radius:16px 16px 0 0;padding:14px;display:none;flex-direction:column;gap:8px', document.body);
   const closeStart = () => { startPage.style.display = 'none'; };
   el('div', 'font-size:18px;font-weight:600', startPage).textContent = 'Replay Start Point';
   button(startPage, 'Pick on Chart', () => { closeStart(); pick(); });
   button(startPage, 'Random Date', () => { closeStart(); randomStart(); });
-  el('div', 'font-size:13px;color:#9aa3b8', startPage).textContent = 'หรือระบุวันเวลา (เวลาไทย)';
+  el('div', 'font-size:13px;color:#a3a3a3', startPage).textContent = 'หรือระบุวันเวลา (เวลาไทย)';
   const dateInput = el('input', 'width:100%;min-height:48px;font-size:16px', startPage);
   dateInput.type = 'datetime-local';
   button(startPage, 'Go to Date', () => { closeStart(); goDate(dateInput.value); });
   button(startPage, 'Close', closeStart);
-  const range = el('div', 'font-size:12px;color:#9aa3b8;text-align:center', startPage);
+  const range = el('div', 'font-size:12px;color:#a3a3a3;text-align:center', startPage);
 
   const openStart = () => {
     if (orders.length) {
@@ -692,7 +692,7 @@
     startPage.style.display = 'flex';
   };
 
-  const page = el('div', 'position:fixed;inset:0;z-index:40;background:#0d1017;overflow:auto;padding:10px;display:none', document.body);
+  const page = el('div', 'position:fixed;inset:0;z-index:40;background:#101010;overflow:auto;padding:10px;display:none', document.body);
 
   const hidePage = () => { page.style.display = 'none'; };
 

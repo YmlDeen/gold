@@ -1,5 +1,5 @@
 ;/* fibgann-v1 */(()=>{
-const TAU=Math.PI*2,G="#c8ccd6",L=[.236,.382,.5,.618,1];
+const TAU=Math.PI*2,G="#cccccc",L=[.236,.382,.5,.618,1];
 const P=(x,y)=>({x,y}),at=(a,b,k)=>P(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k),len=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y),ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const draw=(name,n,label,hint,icon,fn)=>({name,n,label,hint,icon,fn});
 const tools=[
@@ -51,9 +51,9 @@ fgGannFan:["วัดความแรงของเทรนด์","ยื�
 const flag=k=>{try{return localStorage[k]!=="0"}catch(e){return true}};
 const opt={gold_fg_help:flag("gold_fg_help"),gold_fg_text:flag("gold_fg_text")};
 const card=document.createElement("div"),body=document.createElement("div"),x=document.createElement("button");
-card.hidden=true;card.style.cssText="position:fixed;left:8px;right:8px;bottom:96px;z-index:20;display:flex;gap:8px;padding:10px 12px;border-radius:14px;background:rgba(22,26,36,.94);border:1px solid #3a4154;color:#e6e8ee;font-size:13px;line-height:1.6;pointer-events:none";
+card.hidden=true;card.style.cssText="position:fixed;left:8px;right:8px;bottom:96px;z-index:20;display:flex;gap:8px;padding:10px 12px;border-radius:14px;background:rgba(26,26,26,.94);border:1px solid #414141;color:#e8e8e8;font-size:13px;line-height:1.6;pointer-events:none";
 const css=document.createElement("style");css.textContent='#dgrid button[data-tool^="fg"]:not([hidden]){display:flex!important;flex-direction:column!important;align-items:center;justify-content:center!important;gap:2px!important;padding:0!important;line-height:14px!important}#dgrid button[data-tool^="fg"] svg{margin:0!important}#dgrid button[data-tool^="fg"] svg:not(:last-of-type),#dgrid button.fgopt svg{display:none!important}';
-body.style.cssText="flex:1;white-space:pre-line";x.textContent="✕";x.style.cssText="pointer-events:auto;align-self:flex-start;width:36px;height:36px;border:0;border-radius:10px;background:#232938;color:#e6e8ee";
+body.style.cssText="flex:1;white-space:pre-line";x.textContent="✕";x.style.cssText="pointer-events:auto;align-self:flex-start;width:36px;height:36px;border:0;border-radius:10px;background:#292929;color:#e8e8e8";
 let cur=null,step=1,left=0;
 const hide=()=>{card.hidden=true;cur=null};x.onclick=hide;card.append(body,x);document.body.append(card,css);
 const show=(t,n)=>{if(!opt.gold_fg_help)return;if(cur!==t||step!==n){cur=t;step=n;const p=t.hint.split(/, | แล้ว/).map(v=>v.trim()).filter(Boolean);
@@ -75,7 +75,7 @@ tools.forEach(t=>{
    if(c.length<t.n)s.poly(c);else t.fn(c,s,bounding.height);
    const k=overlay.currentStep;
    if(k>0){show(t,Math.min(k,t.n));c.forEach((p,i)=>{if(i)out.push({type:"line",ignoreEvent:true,attrs:{coordinates:[c[i-1],p]},styles:{style:"dashed",dashedValue:[4,4],size:1,color:"#f2c14e"}});
-    out.push({type:"text",ignoreEvent:true,attrs:{x:p.x+8,y:p.y-8,text:String(i+1),baseline:"bottom"},styles:{color:"#131722",size:12,backgroundColor:"#f2c14e"}})})}
+    out.push({type:"text",ignoreEvent:true,attrs:{x:p.x+8,y:p.y-8,text:String(i+1),baseline:"bottom"},styles:{color:"#171717",size:12,backgroundColor:"#f2c14e"}})})}
    return out}});
  if(grid){const b=document.createElement("button");b.dataset.cat="fib";b.dataset.tool=t.name;
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="'+t.icon+'"/></svg>'+t.label;b.addEventListener("click",()=>setTimeout(()=>{if(window.gPending&&window.gPending()){cur=null;show(t,1)}},0));grid.append(b)}

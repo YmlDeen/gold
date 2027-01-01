@@ -13,7 +13,7 @@ function registerExtra(){
  add("STRUCT",(ctx,a,x,y,width,d)=>{
   ctx.textBaseline="alphabetic";
   const r=cStr(d),col=side=>side>0?UP:DOWN;
-  ctx.strokeStyle="rgba(170,176,190,.55)";ctx.beginPath();
+  ctx.strokeStyle="rgba(176,176,176,.55)";ctx.beginPath();
   r.swings.forEach((m,k)=>k?ctx.lineTo(x(m.i),y(m.p)):ctx.moveTo(x(m.i),y(m.p)));ctx.stroke();
   r.swings.forEach(m=>{ctx.fillStyle=m.up?DOWN:UP;put(ctx,m.text,x(m.i),y(m.p)+(m.up?-7:15),m.up?-1:1)});
   r.breaks.slice(-4).forEach(b=>{ctx.strokeStyle=ctx.fillStyle=col(b.side);ctx.setLineDash(b.name==="BOS"?[4,3]:[]);ctx.lineWidth=b.name==="BOS"?1:2;
@@ -54,7 +54,7 @@ function registerExtra(){
    const c=m.side>0?"rgb(45,192,142)":"rgb(249,40,85)";
    ctx.strokeStyle=ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(px,tip);ctx.lineTo(cx,cy-m.side*8);ctx.stroke();
    ctx.beginPath();ctx.arc(px,tip,2.5,0,7);ctx.fill();
-   ctx.fillStyle="rgba(17,19,26,.85)";ctx.fillRect(cx-w/2,cy-8,w,16);ctx.strokeRect(cx-w/2,cy-8,w,16);ctx.fillStyle=c;ctx.fillText(text,cx,cy);
+   ctx.fillStyle="rgba(19,19,19,.85)";ctx.fillRect(cx-w/2,cy-8,w,16);ctx.strokeRect(cx-w/2,cy-8,w,16);ctx.fillStyle=c;ctx.fillText(text,cx,cy);
   });
  });
  const fibDraw=(x,width,yAxis,base,range,levels,tag)=>levels.flatMap(r=>{
@@ -68,7 +68,7 @@ function registerExtra(){
    const guide={type:"line",attrs:{coordinates:c},styles:{style:"dashed",size:1}};
    return [guide,...figures(c,o.points.map(q=>q.value),bounding.width,yAxis,o)]
   }});
- const W="#e6e8ee",G="#00e676",R="#ff1744";
+ const W="#e8e8e8",G="#00e676",R="#ff1744";
   const pair=k=>[0,.382,.5,.618,.707,.786,.886,1,1.13,1.272,1.414,1.618,2,2.618].map((r,i)=>[r,k[[0,1,2,3,4,5,6,0,6,5,4,3,2,1][i]]]);
   const SETS={ew:[0,.236,.382,.5,.618,.786,1,1.618].map(r=>[r,r===.618?G:r===1.618?R:W]),neo:[0,.333,.382,.5,.618,.81,1,1.236,1.382,1.618].map(r=>[r,r===.618?G:r===1.618?R:W]),
    harm:pair([W,"#9c27b0","#ff6ea8","#ff1744","#3fae5a","#00ff41","#448aff"]),

@@ -51,7 +51,7 @@ function gPanes(){
     if(!g){
       g=gGrips[id]=document.createElement("div");g.dataset.grip=1;
       g.style.cssText="position:absolute;left:50%;width:72px;height:24px;margin:-12px 0 0 -36px;z-index:6;touch-action:none;display:flex;align-items:center;justify-content:center";
-      g.innerHTML='<span style="width:44px;height:5px;border-radius:3px;background:rgb(120,126,144)"></span>';
+      g.innerHTML='<span style="width:44px;height:5px;border-radius:3px;background:rgb(126,126,126)"></span>';
       let from=null;
       g.onpointerdown=e=>{from={y:e.clientY,h:kc.getSize(id).height};g.setPointerCapture(e.pointerId);e.stopPropagation()};
       g.onpointermove=e=>{if(!from)return;const h=Math.round(Math.max(60,Math.min(host.clientHeight-160,from.h+from.y-e.clientY)));

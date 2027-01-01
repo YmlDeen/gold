@@ -4,7 +4,7 @@ const head=document.querySelector("#tbox .dhead"),mag=document.getElementById("m
 if(!head||!mag||!loupe||!ref)return;
 ref.before(mag,loupe);
 const css=document.createElement("style");
-css.textContent=`body [id=tbox] .dhead{position:sticky;top:-6px;z-index:5;background:rgb(28,33,45);padding:6px 0}
+css.textContent=`body [id=tbox] .dhead{position:sticky;top:-6px;z-index:5;background:rgb(33,33,33);padding:6px 0}
 #tbox .dhead #magnet,#tbox .dhead #loupe{font-size:0!important;padding:0!important}
 #tbox .dhead #magnet::after,#tbox .dhead #loupe::after{content:attr(data-i);font-size:17px}
 #tbox .dhead #magnet,#tbox .dhead #loupe{border:1px solid #f2c14e!important}

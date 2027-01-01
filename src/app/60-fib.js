@@ -15,7 +15,7 @@ function fibHit(set,ext,c,v,w,y,o){
   const out=lv.flatMap(r=>{
     const price=base+size*r,py=y.convertToPixel(price);
     let hit=-1;for(let i=Math.max(0,Math.round(last)+1);i<d.length;i++)if(up?d[i].high>=price:d[i].low<=price){hit=i;break}
-    const done=hit>=0,color=done?col[r]:"rgba(150,156,170,.6)";if(done)count++;
+    const done=hit>=0,color=done?col[r]:"rgba(156,156,156,.6)";if(done)count++;
     const f=[{type:"line",attrs:{coordinates:[{x,y:py},{x:w,y:py}]},styles:{style:done?"solid":"dashed",dashedValue:[3,4],size:done?2:1,color}},
       {type:"text",ignoreEvent:true,attrs:{x:w-4,y:py,text:(done?"✓ ":"")+(r*100).toFixed(1)+(note[r]||"")+" · "+price.toFixed(2),align:"right",baseline:"bottom"},styles:{color,size:11,backgroundColor:"transparent"}}];
     if(done)f.push({type:"circle",ignoreEvent:true,attrs:{x:window.gKc.convertToPixel({dataIndex:hit},{paneId:"candle_pane"}).x,y:py,r:5},styles:{style:"stroke_fill",color,borderColor:"white",borderSize:1}});
@@ -25,8 +25,8 @@ function fibHit(set,ext,c,v,w,y,o){
   let info="";
   if(pb){let m=0;for(let i=Math.max(0,Math.round(last)+1);i<d.length;i++)m=Math.max(m,(up?d[i].high-base:base-d[i].low)/Math.abs(size));info=" · B สูงสุด "+(m*100).toFixed(1)+"% "+kind(m)}
   if(pc){const b=(v[1]-v[2])/(v[1]-v[0]);info=" · B "+(b*100).toFixed(1)+"% "+kind(b)}
-  out.push({type:"line",attrs:{coordinates:c},styles:{style:"dashed",size:1,color:"rgba(150,156,170,.8)"}},
-    {type:"text",ignoreEvent:true,attrs:{x:c[0].x,y:c[0].y,text:({pb:"Principle B",pc:"Principle C",na:"NeoWave A"}[set]||(nw?"NeoWave Hit":"Principle Hit"))+" · ชนแล้ว "+count+"/"+lv.length+info,align:"center",baseline:"bottom"},styles:{color:"white",size:11,backgroundColor:"rgba(19,23,34,.85)"}});
+  out.push({type:"line",attrs:{coordinates:c},styles:{style:"dashed",size:1,color:"rgba(156,156,156,.8)"}},
+    {type:"text",ignoreEvent:true,attrs:{x:c[0].x,y:c[0].y,text:({pb:"Principle B",pc:"Principle C",na:"NeoWave A"}[set]||(nw?"NeoWave Hit":"Principle Hit"))+" · ชนแล้ว "+count+"/"+lv.length+info,align:"center",baseline:"bottom"},styles:{color:"white",size:11,backgroundColor:"rgba(23,23,23,.85)"}});
   return out;
 }
 function fibFigures(k,c,v,w,y,o){
@@ -53,9 +53,9 @@ function fibFigures(k,c,v,w,y,o){
 }
 function fibSettings(k){
   const g=fibCfg(k),el=(tag,css,parent)=>{const n=document.createElement(tag);n.style.cssText=css;parent.append(n);return n};
-  const box=el("div","position:fixed;inset:0;z-index:999;background:#0d1017;color:#e6e8ee;overflow:auto;padding:16px;font:15px sans-serif",document.body);
+  const box=el("div","position:fixed;inset:0;z-index:999;background:#101010;color:#e8e8e8;overflow:auto;padding:16px;font:15px sans-serif",document.body);
   el("h3","margin:0 0 12px",box).textContent=k==="ext"?"Fib Extension":"Fib Retracement";
-  const field="min-height:40px;background:#232733;color:#e6e8ee;border:1px solid #2c3345;border-radius:8px;padding:0 10px";
+  const field="min-height:40px;background:#272727;color:#e8e8e8;border:1px solid #333333;border-radius:8px;padding:0 10px";
   const row=()=>el("label","display:flex;align-items:center;gap:12px;min-height:48px",box);
   const check=(parent,val)=>{const i=el("input","width:22px;height:22px",parent);i.type="checkbox";i.checked=val;return i};
   const select=(label,opts,val)=>{const r=row();el("span","width:110px",r).textContent=label;const n=el("select",field,r);
@@ -70,7 +70,7 @@ function fibSettings(k){
   const levels=g.levels.map(addRow);
   const add=el("button",field+";width:100%;margin-top:8px",box);add.textContent="+ เพิ่มเส้น";
   add.onclick=()=>{const l=addRow(["","#ffffff",true]);box.insertBefore(l[0].parentElement,add);levels.push(l);l[1].focus()};
-  const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#0d1017;padding:12px 0",box);
+  const bar=el("div","position:sticky;bottom:0;display:flex;gap:8px;background:#101010;padding:12px 0",box);
   const btn=(t,fn)=>{const b=el("button",field+";flex:1",bar);b.textContent=t;b.onclick=fn};
   btn("Default",()=>{delete localStorage[(k==="ext"?"gold_fib2_":"gold_fib_")+k];box.remove();window.gKc.setStyles({})});
   btn("Cancel",()=>box.remove());
