@@ -9,13 +9,13 @@
       if (t) await run(path, t);
       return;
     }
-    say(r.msg);
+    alert(r.msg);
     if (r.ok && path === '/api/restore') setTimeout(() => location.reload(), 1000);
   };
   btn.onclick = () => {
     const c = prompt('พิมพ์ 1 = สำรอง, 2 = กู้คืน (ทับเส้นในเครื่อง)');
     const path = { 1: '/api/backup', 2: '/api/restore' }[c];
-    if (path) run(path).catch(e => say(e.message));
+    if (path) run(path).catch(e => alert(e.message));
   };
   document.body.append(btn);
 })();
