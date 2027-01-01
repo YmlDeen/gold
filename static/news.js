@@ -132,7 +132,7 @@ function paint(){
  if(!kc)return;
  kc.removeOverlay({groupId:"news"});
  const bars=kc.getDataList();
- if(!showLine||bars.length<2||bars[1].timestamp-bars[0].timestamp>=864e5)return;
+ if(window.gNewsHide||!showLine||bars.length<2||bars[1].timestamp-bars[0].timestamp>=864e5)return;
  const seen=new Set();
  old.concat(week).filter(big).forEach(x=>{
   const t=Date.parse(x.date);
@@ -151,5 +151,6 @@ async function refresh(){
 }
 $("mode").addEventListener("click",()=>setTimeout(refresh,300));
 setInterval(paint,15000);setInterval(refresh,600000);
+window.gNewsPaint=paint;
 setTimeout(refresh,2000);paint();
 })();

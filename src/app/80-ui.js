@@ -65,7 +65,7 @@ const bar=()=>{
 };
 const count=()=>{
  const now=Date.now(),e=events.find(x=>(x.impact==="High"||x.impact==="Medium")&&Date.parse(x.date)>now);
- if(!e){news.textContent=failed?"ดึงข่าวไม่ได้":"ไม่มีข่าวแดง/ส้มที่เหลือ"+(stale?" (ข้อมูลเก่า)":"");news.style.color="";return}
+ window.gNewsEl=news;if(!e){news.textContent=failed?"ดึงข่าวไม่ได้":"ไม่มีข่าวแดง/ส้มที่เหลือ"+(stale?" (ข้อมูลเก่า)":"");news.style.color="";return}
  const m=Math.ceil((Date.parse(e.date)-now)/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60);
  const left=d?d+" วัน "+h+" ชม.":h?h+" ชม. "+m%60+" น.":m+" น.";
  news.textContent=(stale?"⚠ ":"● ")+e.title+" อีก "+left;
