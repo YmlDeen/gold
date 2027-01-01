@@ -3648,3 +3648,22 @@ addEventListener("resize",()=>pairs.forEach(([el])=>{if(!el.hidden)fit(el)}));
 })();
 
 document.body.append(document.getElementById("full"));
+
+;/* hold-slide */(()=>{
+const bar=document.getElementById("bar"),bub=document.createElement("div");
+bub.id="bub";document.body.append(bub);
+let t,on=false,block=false,hit=null,sx=0,sy=0;
+const items=()=>["tmain","tradebtn","scanbtn","menu"].map(i=>document.getElementById(i)).filter(b=>b&&b.offsetWidth);
+const pick=x=>{const d=b=>{const r=b.getBoundingClientRect();return Math.abs(x-r.left-r.width/2)};
+ hit=items().sort((a,b)=>d(a)-d(b))[0];if(!hit)return;const r=hit.getBoundingClientRect();
+ Object.assign(bub.style,{left:r.left+"px",top:r.top-6+"px",width:r.width+"px",height:r.height+12+"px"})};
+bar.addEventListener("pointerdown",e=>{if(document.fullscreenElement||e.target.closest(".wheel"))return;
+ block=false;sx=e.clientX;sy=e.clientY;clearTimeout(t);
+ t=setTimeout(()=>{on=true;pick(sx);bub.classList.add("on");navigator.vibrate?.(10)},250)});
+addEventListener("pointermove",e=>{if(on)pick(e.clientX);else if(Math.hypot(e.clientX-sx,e.clientY-sy)>10)clearTimeout(t)});
+const end=ok=>{clearTimeout(t);if(!on)return;on=false;block=true;bub.classList.remove("on");
+ const b=hit;setTimeout(()=>{block=false;if(ok&&b)b.click()},60)};
+addEventListener("pointerup",()=>end(true));addEventListener("pointercancel",()=>end(false));
+bar.addEventListener("click",e=>{if(block){e.stopPropagation();e.preventDefault()}},true);
+bar.addEventListener("contextmenu",e=>e.preventDefault());
+})();
