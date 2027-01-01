@@ -3565,7 +3565,7 @@ loupe.addEventListener("click",()=>say("แว่นขยาย: "+(loupe.class
   btn.textContent = '☁';
   btn.style.cssText = 'position:fixed;left:8px;top:45%;z-index:50;padding:8px 10px;opacity:.6';
   const run = async (path, token) => {
-    const r = await (await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })).json();
+    const r = await (await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Gold': '1' }, body: JSON.stringify({ token }) })).json();
     if (r.need) {
       const t = (prompt('ใส่ GitHub token') || '').trim();
       if (t) await run(path, t);
