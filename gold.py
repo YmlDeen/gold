@@ -445,7 +445,58 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self.send({"error": str(e)})
 
+    def gh_sync(self):
+        import base64, urllib.error
+        keyfile = os.path.join(HOME_DIR, "ghsync.json")
+        try:
+            req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            token = req.get("token") or read_json(keyfile, {}).get("token")
+            if not token:
+                return self.send({"need": True})
+            url = "https://api.github.com/repos/YmlDeen/gold-data/contents/backup.json"
+            head = {"Authorization": "Bearer " + token, "User-Agent": "gold"}
+            def call(data=None):
+                r = urllib.request.Request(url, data=data, headers=head, method="PUT" if data else "GET")
+                with urllib.request.urlopen(r, timeout=20) as res:
+                    return json.load(res)
+            try:
+                old = call()
+            except urllib.error.HTTPError as e:
+                if e.code != 404:
+                    raise
+                old = None
+            if self.path == "/api/backup":
+                items = read_json(DRAWINGS2, [])
+                if not items:
+                    return self.send({"msg": "ไม่มีเส้นให้สำรอง"})
+                text = json.dumps({"drawings": items, "toolmem": read_json(TOOLMEM, {})}, ensure_ascii=False)
+                body = {"message": "backup", "content": base64.b64encode(text.encode()).decode()}
+                if old:
+                    body["sha"] = old["sha"]
+                call(json.dumps(body).encode())
+                msg = "สำรองแล้ว %d เส้น" % len(items)
+            else:
+                if not old:
+                    return self.send({"msg": "ยังไม่มีข้อมูลสำรอง"})
+                data = json.loads(base64.b64decode(old["content"]))
+                items = clean_drawings(data["drawings"])
+                if os.path.exists(DRAWINGS2):
+                    shutil.copy(DRAWINGS2, DRAWINGS2 + ".bak")
+                write_json(DRAWINGS2, items)
+                write_json(TOOLMEM, data.get("toolmem", {}))
+                msg = "กู้คืนแล้ว %d เส้น" % len(items)
+            write_json(keyfile, {"token": token})
+            self.send({"msg": msg, "ok": True})
+        except urllib.error.HTTPError as e:
+            if e.code == 401 and os.path.exists(keyfile):
+                os.remove(keyfile)
+            self.send({"msg": "GitHub error %d" % e.code})
+        except Exception as e:
+            self.send({"msg": "ผิดพลาด: %s" % e})
+
     def do_POST(self):
+        if self.path in ("/api/backup", "/api/restore") and self.allowed():
+            return self.gh_sync()
         if self.path not in ("/api/config", "/api/drawings", "/api/toolmem") or not self.allowed():
             return self.send({"error": "forbidden"}, code=403)
         try:

@@ -3560,3 +3560,24 @@ document.head.append(css);
 mag.addEventListener("click",()=>say("แม่เหล็ก: "+(/Weak/.test(mag.textContent)?"อ่อน (ดูดเมื่ออยู่ใกล้)":/Strong/.test(mag.textContent)?"แรง (ดูดเข้าหาแท่งเทียนเสมอ)":"ปิด")));
 loupe.addEventListener("click",()=>say("แว่นขยาย: "+(loupe.classList.contains("on")?"เปิด":"ปิด")));
 })();
+;(() => {
+  const btn = document.createElement('button');
+  btn.textContent = '☁';
+  btn.style.cssText = 'position:fixed;left:8px;top:45%;z-index:50;padding:8px 10px;opacity:.6';
+  const run = async (path, token) => {
+    const r = await (await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })).json();
+    if (r.need) {
+      const t = (prompt('ใส่ GitHub token') || '').trim();
+      if (t) await run(path, t);
+      return;
+    }
+    say(r.msg);
+    if (r.ok && path === '/api/restore') setTimeout(() => location.reload(), 1000);
+  };
+  btn.onclick = () => {
+    const c = prompt('พิมพ์ 1 = สำรอง, 2 = กู้คืน (ทับเส้นในเครื่อง)');
+    const path = { 1: '/api/backup', 2: '/api/restore' }[c];
+    if (path) run(path).catch(e => say(e.message));
+  };
+  document.body.append(btn);
+})();
