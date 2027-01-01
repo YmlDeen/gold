@@ -1159,7 +1159,7 @@ initChart();if(kc)kc.setLoadDataCallback(older);setInterval(loadBars,60000);new 
 addEventListener("resize",()=>setTimeout(()=>{if(kc)kc.resize()},200));
 $("full").onclick=async()=>{try{
  if(document.fullscreenElement){await document.exitFullscreen();return}
- await document.documentElement.requestFullscreen();await screen.orientation.lock("landscape")
+ await document.documentElement.requestFullscreen()
 }catch(e){if(location.port!=="8765")say("หมุนจอเองได้เลย")}};
 const label=()=>{
  const f={hour:"2-digit",minute:"2-digit"};if(off){f.day="numeric";f.month="numeric"}
