@@ -77,8 +77,8 @@ function registerExtra(){
    const price=v[1]+(v[0]-v[1])*r,py=y.convertToPixel(price),x=Math.min(c[0].x,c[1].x);
    return [{type:"line",attrs:{coordinates:[{x,y:py},{x:w,y:py}]},styles:{style:"dashed",size:1,color}},
     {type:"text",ignoreEvent:true,attrs:{x:w-4,y:py,text:r+" ("+price.toFixed(2)+")",align:"right",baseline:"bottom"},styles:{color,backgroundColor:"transparent"}}]});
-  fibAdd("fibonacciLine",3,(c,v,w,y,o)=>/^(ew|nw)$/.test(o.extendData)?fibHit(o.extendData,false,c,v,w,y,o):(o.extendData||"neo")==="neo"?fibFigures("ret",c,v,w,y):SETS[o.extendData]?preset(SETS[o.extendData],c,v,w,y):fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
-  fibAdd("fibExt",4,(c,v,w,y,o)=>c.length<3?[]:/^(ew|nw)$/.test(o?.extendData)?fibHit(o.extendData,true,c,v,w,y,o):fibFigures("ext",c,v,w,y));
+  fibAdd("fibonacciLine",3,(c,v,w,y,o)=>/^(ew|nw)$/.test(o.extendData)?fibHit(o.extendData,false,c,v,w,y,o):(o.extendData||"neo")==="neo"?fibFigures("ret",c,v,w,y,o):SETS[o.extendData]?preset(SETS[o.extendData],c,v,w,y):fibDraw(Math.min(c[0].x,c[1].x),w,y,v[0],v[1]-v[0],[0,0.333,0.382,0.5,0.618,0.809,1,1.236,1.382,1.618,2,2.618],""));
+  fibAdd("fibExt",4,(c,v,w,y,o)=>c.length<3?[]:/^(ew|nw)$/.test(o?.extendData)?fibHit(o.extendData,true,c,v,w,y,o):fibFigures("ext",c,v,w,y,o));
  klinecharts.registerOverlay({name:"rect",totalStep:3,needDefaultPointFigure:false,needDefaultXAxisFigure:false,needDefaultYAxisFigure:false,
   createPointFigures:({coordinates:c,overlay:o})=>{
    if(c.length<2)return [];
