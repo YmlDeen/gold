@@ -462,3 +462,9 @@ body>#full::before{content:"";width:20px;height:20px;background:url("data:image/
 [id=bar]>button{touch-action:none;user-select:none;-webkit-user-select:none}
 #bub{position:fixed;z-index:30;pointer-events:none;border-radius:32px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);opacity:0;transform:scale(.8);transition:left .15s,opacity .12s,transform .12s}
 #bub.on{opacity:1;transform:scale(1.08)}
+
+#bub{transition:opacity .18s,transform .22s cubic-bezier(.3,1.6,.5,1);backdrop-filter:brightness(1.3);-webkit-backdrop-filter:brightness(1.3)}
+[id=bar]>button,[id=bar]>.wheel{transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
+[id=bar]>button:active{transform:scale(.92)}
+[id=bar]>.hov{transform:scale(1.14)}
+@media (prefers-reduced-motion:reduce){#bub,[id=bar]>*{transition:none}}

@@ -3652,17 +3652,30 @@ document.body.append(document.getElementById("full"));
 ;/* hold-slide */(()=>{
 const bar=document.getElementById("bar"),bub=document.createElement("div");
 bub.id="bub";document.body.append(bub);
-let t,on=false,block=false,hit=null,sx=0,sy=0;
-const items=()=>["tmain","tradebtn","scanbtn","menu"].map(i=>document.getElementById(i)).filter(b=>b&&b.offsetWidth);
-const pick=x=>{const d=b=>{const r=b.getBoundingClientRect();return Math.abs(x-r.left-r.width/2)};
- hit=items().sort((a,b)=>d(a)-d(b))[0];if(!hit)return;const r=hit.getBoundingClientRect();
- Object.assign(bub.style,{left:r.left+"px",top:r.top-6+"px",width:r.width+"px",height:r.height+12+"px"})};
+const calm=matchMedia("(prefers-reduced-motion: reduce)");
+let t,raf,on=false,block=false,hit=null,sx=0,sy=0,L=0,R=0,vL=0,vR=0,tL=0,tR=0;
+const items=()=>[...["tmain","tradebtn","scanbtn","menu"].map(i=>document.getElementById(i)),bar.querySelector(".wheel")]
+ .filter(b=>b&&b.offsetWidth).map(b=>{const r=b.getBoundingClientRect();return{b,r,c:r.left+r.width/2}}).sort((a,b)=>a.c-b.c);
+const hover=b=>{if(b===hit)return;hit?.classList.remove("hov");hit=b;b?.classList.add("hov");if(b)navigator.vibrate?.(5)};
+const aim=x=>{const l=items();if(!l.length)return;
+ const c=Math.min(Math.max(x,l[0].c),l[l.length-1].c);
+ let i=0;while(i<l.length-2&&c>l[i+1].c)i++;
+ const a=l[i],z=l[i+1]||a,p=z===a?0:(c-a.c)/(z.c-a.c);
+ const w=a.r.width+(z.r.width-a.r.width)*p+Math.sin(p*Math.PI)*36;
+ tL=c-w/2;tR=c+w/2;hover((p<.5?a:z).b);
+ bub.style.top=a.r.top-6+"px";bub.style.height=a.r.height+12+"px"};
+const draw=()=>{const right=tL+tR>L+R;
+ if(calm.matches){L=tL;R=tR}else{
+  vL=(vL+(tL-L)*(right?.1:.3))*.66;vR=(vR+(tR-R)*(right?.3:.1))*.66;L+=vL;R+=vR}
+ bub.style.left=L+"px";bub.style.width=Math.max(40,R-L)+"px";raf=requestAnimationFrame(draw)};
 bar.addEventListener("pointerdown",e=>{if(document.fullscreenElement||e.target.closest(".wheel"))return;
  block=false;sx=e.clientX;sy=e.clientY;clearTimeout(t);
- t=setTimeout(()=>{on=true;pick(sx);bub.classList.add("on");navigator.vibrate?.(10)},250)});
-addEventListener("pointermove",e=>{if(on)pick(e.clientX);else if(Math.hypot(e.clientX-sx,e.clientY-sy)>10)clearTimeout(t)});
-const end=ok=>{clearTimeout(t);if(!on)return;on=false;block=true;bub.classList.remove("on");
- const b=hit;setTimeout(()=>{block=false;if(ok&&b)b.click()},60)};
+ t=setTimeout(()=>{on=true;aim(sx);L=tL;R=tR;vL=vR=0;cancelAnimationFrame(raf);draw();bub.classList.add("on")},230)});
+addEventListener("pointermove",e=>{if(on)aim(e.clientX);else if(Math.hypot(e.clientX-sx,e.clientY-sy)>10)clearTimeout(t)});
+const end=ok=>{clearTimeout(t);if(!on)return;on=false;block=true;
+ const b=hit;if(b){const r=b.getBoundingClientRect();tL=r.left;tR=r.right}
+ setTimeout(()=>{bub.classList.remove("on");hover(null);block=false;if(ok&&b)b.click();
+  setTimeout(()=>{if(!on)cancelAnimationFrame(raf)},250)},160)};
 addEventListener("pointerup",()=>end(true));addEventListener("pointercancel",()=>end(false));
 bar.addEventListener("click",e=>{if(block){e.stopPropagation();e.preventDefault()}},true);
 bar.addEventListener("contextmenu",e=>e.preventDefault());
