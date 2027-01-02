@@ -124,6 +124,21 @@ function findAMD(d,len){
  }
  let end=-1;return out.sort((a,b)=>a.known-b.known).filter(a=>{if(a.from<=end)return false;end=a.known;return true});
 }
+/* SuperTrend ATR + RSI (J.Dow) */
+function superRsi(d,factor=3,an=7,rn=7){
+ let atr=0,up=0,dn=0,auc=0,adc=0,trend=1;
+ return d.map((b,i)=>{
+  const p=i?d[i-1].close:b.close,c=b.close,tr=Math.max(b.high-b.low,Math.abs(b.high-p),Math.abs(b.low-p));
+  atr+=(tr-atr)/Math.min(i+1,an);
+  const u=(b.high+b.low)/2-factor*atr,l=(b.high+b.low)/2+factor*atr,pu=i?up:u,pd=i?dn:l;
+  up=i&&p>pu?Math.max(u,pu):u;dn=i&&p<pd?Math.min(l,pd):l;
+  trend=c>pd?1:c<pu?-1:trend;
+  auc+=(Math.max(c-p,0)-auc)/rn;adc+=(Math.max(p-c,0)-adc)/rn;
+  const x1=(rn-1)*(adc*7/3-auc),x2=(rn-1)*(adc*3/7-auc);
+  const ub=c+(x1>=0?x1:x1*3/7),lb=c+(x2>=0?x2:x2*7/3);
+  return{trend,line:trend===1?up:dn,mid:(ub+lb)/2};
+ });
+}
 function findSweeps(d){
  const n=d.length-1,out=[];
  structure(d,2).swings.forEach(w=>{

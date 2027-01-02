@@ -15,8 +15,8 @@ async function initChart(){
  if(!window.klinecharts){say("โหลดกราฟไม่ได้ เช็กอินเทอร์เน็ตแล้วรีเฟรช");return}
  registerRuler();registerExtra();registerZone();
  kc=klinecharts.init("chart");gMagnet(kc);kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
- const keys=["struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess","kz","sweep","amd","boll","atr"];
- let S={kz:0,sweep:0,amd:0,boll:0,atr:0,log:0,struct:0,ob:0,fvg:0,brk:0,liq:0,pdz:0,ote:0,sbul:0,nyo:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:0,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null,pane3=null;
+ const keys=["struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess","kz","sweep","amd","boll","atr","stra"];
+ let S={kz:0,sweep:0,amd:0,boll:0,atr:0,stra:0,log:0,struct:0,ob:0,fvg:0,brk:0,liq:0,pdz:0,ote:0,sbul:0,nyo:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:0,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null,pane3=null;
  try{const v=JSON.parse(localStorage.gold_show);Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]});if(v.smc)S.ob=S.fvg=1}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  if(!localStorage.gold_rsi1){let sr={};try{sr=JSON.parse(localStorage.gold_super)||{}}catch(e){}if(sr.show!==false)S.rsi=0;localStorage.gold_rsi1="1"}
@@ -368,6 +368,15 @@ window.gCancel=cancel;
   });
  });
  klinecharts.registerIndicator({name:"ATR",shortName:"ATR",precision:2,calcParams:[14],figures:[{key:"atr",title:"ATR: ",type:"line"}],calc:(d,{calcParams:[n]})=>{let a=0;return d.map((b,i)=>{const p=i?d[i-1].close:b.open,t=Math.max(b.high-b.low,Math.abs(b.high-p),Math.abs(b.low-p));a+=(t-a)/Math.min(i+1,n);return i<n-1?{}:{atr:a}})}});
+ ind("STRA",(ctx,d,x,y,w)=>{
+  const v=superRsi(d);ctx.setLineDash([]);ctx.lineWidth=1.5;
+  const seg=(i,a,b,c)=>{ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x(i-1),y(a));ctx.lineTo(x(i),y(b));ctx.stroke()};
+  for(let i=20;i<v.length;i++){
+   if(x(i)<0||x(i-1)>w)continue;
+   seg(i,v[i-1].mid,v[i].mid,"#b36bff");
+   if(v[i].trend===v[i-1].trend)seg(i,v[i-1].line,v[i].line,v[i].trend===1?"#2dc08e":"#f9466e");
+  }
+ });
  const seg=(ctx,x1,x2,y,c,text,dash)=>{ctx.strokeStyle=ctx.fillStyle=c;ctx.setLineDash(dash||[4,3]);ctx.beginPath();ctx.moveTo(Math.max(0,x1),y);ctx.lineTo(x2,y);ctx.stroke();if(text)ctx.fillText(text,x2-2,y-7)};
  [["OB","ob","0,160,255","255,160,0",4],["FVG","fvg","45,192,142","249,70,110",90],["BRK","brk","201,167,255","201,167,255",176]].forEach(([name,key,up,dn,pad])=>ind(name,(ctx,d,x,y,w)=>{
   blocks(d)[key].forEach(z=>{const c=z.side>0?up:dn,left=Math.max(0,x(z.i)),top=y(z.top),h=Math.max(2,y(z.bottom)-top);
@@ -440,7 +449,7 @@ window.gCancel=cancel;
   if(S.atr&&!pane3)pane3=kc.createIndicator("ATR",false,{height:90});
   if(!S.atr&&pane3){kc.removeIndicator(pane3,"ATR");pane3=null}
   kc.removeIndicator("candle_pane","EMA");
-  [["struct","STRUCT"],["ob","OB"],["fvg","FVG"],["brk","BRK"],["liq","LIQ"],["pdz","PD"],["ote","OTE"],["sbul","SB"],["nyo","NYO"],["sd","SD"],["pat","PAT"],["kz","KZ"],["sweep","SWEEP"],["amd","AMD"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
+  [["struct","STRUCT"],["ob","OB"],["fvg","FVG"],["brk","BRK"],["liq","LIQ"],["pdz","PD"],["ote","OTE"],["sbul","SB"],["nyo","NYO"],["sd","SD"],["pat","PAT"],["kz","KZ"],["sweep","SWEEP"],["amd","AMD"],["stra","STRA"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
   if(S.ema)kc.createIndicator({name:"EMA",calcParams:[9,21],styles:{lines:[line("deepskyblue"),line("gold")]}},true,{id:"candle_pane"});
   if(S.macd&&!pane2)pane2=kc.createIndicator({name:"MACD",calcParams:[12,26,9]},false,{height:90});
   if(!S.macd&&pane2){kc.removeIndicator(pane2,"MACD");pane2=null}
@@ -503,7 +512,7 @@ window.gCancel=cancel;
    try{localStorage.gold_prev=JSON.stringify(prev)}catch(e){}
    if(showZone)$("zone").click();
   }else{
-   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["rsi","ema","macd","struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","kz","sweep","amd","boll","atr"].includes(k)?0:1));
+   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["rsi","ema","macd","struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","kz","sweep","amd","boll","atr","stra"].includes(k)?0:1));
    if(!prev||prev.zone)$("zone").click();
    window.gSupers(prev&&prev.sup?prev.sup:[true,true]);
   }
