@@ -1,7 +1,7 @@
 if(kc){
- const GROUPS={Price:["MA","EMA","YmlSuper"],PA:["SRZ","PAT","SD"],SMC:["OB","BRK","FVG","STRUCT","LIQ","PD"],ICT:["KZ","SB","SWEEP","OTE","NYO","PDHL"]},OF={};
+ const GROUPS={Price:["MA","EMA","YmlSuper"],PA:["SRZ","PAT","SD"],SMC:["OB","BRK","FVG","STRUCT","LIQ","PD"],ICT:["KZ","SB","SWEEP","AMD","OTE","NYO","PDHL"]},OF={};
  Object.entries(GROUPS).forEach(([g,l])=>l.forEach(n=>OF[n]=g));
- const KEYS={MA:["ma20","ma50"],EMA:["ema"],SRZ:["zone"],PAT:["pat"],SD:["sd"],OB:["ob"],BRK:["brk"],FVG:["fvg"],STRUCT:["struct"],LIQ:["liq"],PD:["pdz"],KZ:["kz"],SB:["sbul"],SWEEP:["sweep"],OTE:["ote"],NYO:["nyo"],PDHL:["pdhl"],RSI:["rsi"],MACD:["macd"]};
+ const KEYS={MA:["ma20","ma50"],EMA:["ema"],SRZ:["zone"],PAT:["pat"],SD:["sd"],OB:["ob"],BRK:["brk"],FVG:["fvg"],STRUCT:["struct"],LIQ:["liq"],PD:["pdz"],KZ:["kz"],SB:["sbul"],SWEEP:["sweep"],AMD:["amd"],OTE:["ote"],NYO:["nyo"],PDHL:["pdhl"],RSI:["rsi"],MACD:["macd"]};
  const $id=i=>document.getElementById(i),isOn=i=>!!$id(i)&&$id(i).classList.contains("on");
  let saved=[];try{saved=JSON.parse(localStorage.gold_hidden)||[]}catch(e){}
  const hidden=new Set(saved),blank=()=>({name:"",calcParamsText:"",values:[],icons:[]});

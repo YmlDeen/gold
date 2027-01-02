@@ -92,6 +92,38 @@ function blocks(d){
  const near=l=>[1,-1].flatMap(v=>l.filter(z=>z.side===v).sort((x,y)=>dist(x)-dist(y)).slice(0,2));
  return{ob:near(ob),brk:near(brk),fvg:near(fvg)};
 }
+function findAMD(d,len){
+ const n=d.length-1,out=[];
+ for(const side of[1,-1]){
+  const q=side>0?d:d.map(b=>({open:-b.open,high:-b.low,low:-b.high,close:-b.close}));
+  for(let s=14;s+len<n;s++){
+   let hi=-Infinity,lo=Infinity;
+   for(let k=s;k<s+len;k++){hi=Math.max(hi,q[k].high);lo=Math.min(lo,q[k].low)}
+   const e=s+len-1,atr=atrOf(d,e);
+   if(hi-lo>(len>12?5:3)*atr)continue;
+   let k=e+1;while(k<n&&k<=e+len&&q[k].low>=lo&&q[k].close<=hi)k++;
+   if(k>=n||k>e+len||q[k].low>=lo)continue;
+   let tip=q[k].low,at=k,back=-1;
+   for(let j=k;j<Math.min(n,k+4);j++){if(q[j].low<tip){tip=q[j].low;at=j}if(q[j].close>lo){back=j;break}}
+   if(back<0)continue;
+   let g=null;
+   for(let j=at+2;j<Math.min(n,back+7)&&!g;j++){
+    if(q[j].low<=tip)break;
+    if(q[j].low-q[j-2].high>.25*atr)g={known:j,top:q[j].low,bottom:q[j-2].high}}
+   if(!g)continue;
+   let j=g.known+1,entry=null;
+   for(;j<n&&j<=g.known+20;j++){
+    if(q[j].low<=g.top){entry=Math.min(q[j].open,g.top);break}}
+   if(entry!==null&&entry<=tip)entry=null;
+   if(entry===null&&(j<n||q.slice(g.known+1,n).some(b=>b.low<=g.top)))continue;
+   const v=x=>side*x;
+   out.push({side,from:s,to:e,hi:v(side>0?hi:lo),lo:v(side>0?lo:hi),at,tip:v(tip),known:g.known,top:v(side>0?g.top:g.bottom),bottom:v(side>0?g.bottom:g.top),
+    j:entry===null?null:j,entry:entry===null?null:v(entry),sl:v(tip),tp:entry===null?null:v(entry+2*(entry-tip))});
+   s=entry===null?g.known:j;
+  }
+ }
+ let end=-1;return out.sort((a,b)=>a.known-b.known).filter(a=>{if(a.from<=end)return false;end=a.known;return true});
+}
 function findSweeps(d){
  const n=d.length-1,out=[];
  structure(d,2).swings.forEach(w=>{

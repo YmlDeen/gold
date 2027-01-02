@@ -15,8 +15,8 @@ async function initChart(){
  if(!window.klinecharts){say("โหลดกราฟไม่ได้ เช็กอินเทอร์เน็ตแล้วรีเฟรช");return}
  registerRuler();registerExtra();registerZone();
  kc=klinecharts.init("chart");gMagnet(kc);kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
- const keys=["struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess","kz","sweep"];
- let S={kz:0,sweep:0,log:0,struct:0,ob:0,fvg:0,brk:0,liq:0,pdz:0,ote:0,sbul:0,nyo:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:0,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null;
+ const keys=["struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess","kz","sweep","amd"];
+ let S={kz:0,sweep:0,amd:0,log:0,struct:0,ob:0,fvg:0,brk:0,liq:0,pdz:0,ote:0,sbul:0,nyo:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:0,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null;
  try{const v=JSON.parse(localStorage.gold_show);Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]});if(v.smc)S.ob=S.fvg=1}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  if(!localStorage.gold_rsi1){let sr={};try{sr=JSON.parse(localStorage.gold_super)||{}}catch(e){}if(sr.show!==false)S.rsi=0;localStorage.gold_rsi1="1"}
@@ -328,6 +328,45 @@ window.gCancel=cancel;
   ctx.save();ctx.font="10px "+FONT;ctx.textBaseline="middle";ctx.textAlign="right";ctx.lineWidth=1;
   paint(ctx,d,i=>xAxis.convertToPixel(i),v=>yAxis.convertToPixel(v),bounding.width,bounding.height);
   ctx.restore();return true}});
+ ind("AMD",(ctx,d,x,y,w)=>{
+  const g=gap(d);if(g!==9e5&&g!==36e5)return;
+  const n=d.length-1,key=[g,d.length,d[0].timestamp,d[n].timestamp].join();
+  if(findAMD.key!==key){findAMD.key=key;findAMD.list=findAMD(d,g===9e5?24:8)}
+  const G="45,192,142",R="249,70,110",N="190,190,190",list=findAMD.list,last=list[list.length-1];
+  const col=(c,a)=>"rgba("+c+","+a+")";
+  const fill=(l,r,t,b,c,a)=>{ctx.fillStyle=col(c,a);ctx.fillRect(l,y(t),r-l,y(b)-y(t))};
+  const line=(l,r,p,c,a,dash)=>{ctx.strokeStyle=col(c,a);ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(l,y(p));ctx.lineTo(r,y(p));ctx.stroke();ctx.setLineDash([])};
+  const text=(s,px,py,c,a,align)=>{ctx.textAlign=align||"center";ctx.lineWidth=3;ctx.strokeStyle="rgba(20,20,20,.85)";ctx.strokeText(s,px,py);ctx.fillStyle=col(c,a);ctx.fillText(s,px,py);ctx.lineWidth=1};
+  list.forEach(a=>{
+   const up=a.side>0,from=x(a.from),to=x(a.to);
+   let end=a.j===null?n:Math.min(n,a.j+99),res=0;
+   if(a.j!==null)for(let k=a.j;k<Math.min(d.length,a.j+100);k++){const b=d[k];
+    if(up?b.low<=a.sl:b.high>=a.sl){res=-1;end=k;break}
+    if(k>a.j&&(up?b.high>=a.tp:b.low<=a.tp)){res=2;end=k;break}}
+   const live=a===last&&!res,right=a.j===null?x(a.known+8):x(Math.max(end,a.j+8));
+   if(right<0||from>w)return;
+   const dim=live?1:.55;
+   fill(from,to,a.hi,a.lo,N,.05*dim);line(from,to,a.hi,N,.6*dim);line(from,to,a.lo,N,.6*dim);
+   if(to-from>ctx.measureText("Accumulation").width)text("Accumulation",(from+to)/2,y(up?a.hi:a.lo)+(up?-8:8),N,dim);
+   const mx=x(a.at),my=y(a.tip);
+   ctx.fillStyle=col(up?G:R,dim);ctx.beginPath();ctx.arc(mx,my,2.5,0,7);ctx.fill();
+   if(to-from>ctx.measureText("Accumulation").width)text("Manipulation",mx,my+(up?11:-11),N,dim);
+   fill(x(a.known-2),a.j===null?right:x(a.j),a.top,a.bottom,"242,193,78",a.j===null?.22:.09);
+   if(a.j===null){if(a===last)text("รอ retest",right,y(a.top)-8,N,1,"right");return}
+   const ex=x(a.j),c=res<0?R:G;
+   if(live){
+    fill(ex,right,a.entry,a.tp,G,.09);fill(ex,right,a.entry,a.sl,R,.09);
+    line(ex,right,a.entry,N,.9);
+    [["TP ",a.tp,G],["Entry ",a.entry,N],["SL ",a.sl,R]].forEach(([s,p,k])=>{if(k!==N)line(ex,right,p,k,.9,[4,3]);text(s+p.toFixed(1),right-3,y(p)-8,k,1,"right")});
+   }else{
+    const out=res>0?a.tp:res<0?a.sl:d[end].close;
+    line(ex,x(end),a.entry,N,.45);
+    ctx.strokeStyle=col(res?c:N,.6);ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(ex,y(a.entry));ctx.lineTo(x(end),y(out));ctx.stroke();ctx.setLineDash([]);
+    if(res)text(res>0?"+2R":"−1R",x(end),y(out)+((res>0)===up?-9:9),c,.9);
+   }
+   text(up?"▲":"▼",ex,y(a.entry)+(up?9:-9),up?G:R,live?1:.8);
+  });
+ });
  const seg=(ctx,x1,x2,y,c,text,dash)=>{ctx.strokeStyle=ctx.fillStyle=c;ctx.setLineDash(dash||[4,3]);ctx.beginPath();ctx.moveTo(Math.max(0,x1),y);ctx.lineTo(x2,y);ctx.stroke();if(text)ctx.fillText(text,x2-2,y-7)};
  [["OB","ob","0,160,255","255,160,0",4],["FVG","fvg","45,192,142","249,70,110",90],["BRK","brk","201,167,255","201,167,255",176]].forEach(([name,key,up,dn,pad])=>ind(name,(ctx,d,x,y,w)=>{
   blocks(d)[key].forEach(z=>{const c=z.side>0?up:dn,left=Math.max(0,x(z.i)),top=y(z.top),h=Math.max(2,y(z.bottom)-top);
@@ -397,7 +436,7 @@ window.gCancel=cancel;
   if(S.rsi&&!pane)pane=kc.createIndicator({name:"RSI",calcParams:[14]},false,{height:90});
   if(!S.rsi&&pane){kc.removeIndicator(pane,"RSI");pane=null}
   kc.removeIndicator("candle_pane","EMA");
-  [["struct","STRUCT"],["ob","OB"],["fvg","FVG"],["brk","BRK"],["liq","LIQ"],["pdz","PD"],["ote","OTE"],["sbul","SB"],["nyo","NYO"],["sd","SD"],["pat","PAT"],["kz","KZ"],["sweep","SWEEP"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
+  [["struct","STRUCT"],["ob","OB"],["fvg","FVG"],["brk","BRK"],["liq","LIQ"],["pdz","PD"],["ote","OTE"],["sbul","SB"],["nyo","NYO"],["sd","SD"],["pat","PAT"],["kz","KZ"],["sweep","SWEEP"],["amd","AMD"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
   if(S.ema)kc.createIndicator({name:"EMA",calcParams:[9,21],styles:{lines:[line("deepskyblue"),line("gold")]}},true,{id:"candle_pane"});
   if(S.macd&&!pane2)pane2=kc.createIndicator({name:"MACD",calcParams:[12,26,9]},false,{height:90});
   if(!S.macd&&pane2){kc.removeIndicator(pane2,"MACD");pane2=null}
@@ -460,7 +499,7 @@ window.gCancel=cancel;
    try{localStorage.gold_prev=JSON.stringify(prev)}catch(e){}
    if(showZone)$("zone").click();
   }else{
-   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["rsi","ema","macd","struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","kz","sweep"].includes(k)?0:1));
+   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["rsi","ema","macd","struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","kz","sweep","amd"].includes(k)?0:1));
    if(!prev||prev.zone)$("zone").click();
    window.gSupers(prev&&prev.sup?prev.sup:[true,true]);
   }
