@@ -1123,7 +1123,7 @@ window.gCancel=cancel;
   if(S.atr&&!pane3)pane3=kc.createIndicator("ATR",false,{height:90});
   if(!S.atr&&pane3){kc.removeIndicator(pane3,"ATR");pane3=null}
   kc.removeIndicator("candle_pane","EMA");
-  [["struct","STRUCT"],["ob","OB"],["fvg","FVG"],["brk","BRK"],["liq","LIQ"],["pdz","PD"],["ote","OTE"],["sbul","SB"],["nyo","NYO"],["sd","SD"],["pat","PAT"],["kz","KZ"],["sweep","SWEEP"],["amd","AMD"],["stra","STRA"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
+  [["struct","STRUCT"],["ob","OB"],["fvg","FVG"],["brk","BRK"],["liq","LIQ"],["pdz","PD"],["ote","OTE"],["sbul","SB"],["nyo","NYO"],["sd","SD"],["pat","PAT"],["kz","KZ"],["sweep","SWEEP"],["amd","AMD"],["stra","STRA"],["ichi","ICHI"],["donch","DONCH"],["kelt","KELT"]].forEach(([k,name])=>{kc.removeIndicator("candle_pane",name);if(S[k])kc.createIndicator(name,true,{id:"candle_pane"})});
   if(S.ema)kc.createIndicator({name:"EMA",calcParams:[9,21],styles:{lines:[line("deepskyblue"),line("gold")]}},true,{id:"candle_pane"});
   if(S.macd&&!pane2)pane2=kc.createIndicator({name:"MACD",calcParams:[12,26,9]},false,{height:90});
   if(!S.macd&&pane2){kc.removeIndicator(pane2,"MACD");pane2=null}
