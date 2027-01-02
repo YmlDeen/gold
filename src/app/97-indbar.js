@@ -1,7 +1,7 @@
 if(kc){
- const GROUPS={Price:["MA","EMA","BOLL","STRA","YmlSuper"],PA:["SRZ","PAT","SD"],SMC:["OB","BRK","FVG","STRUCT","LIQ","PD"],ICT:["KZ","SB","SWEEP","AMD","OTE","NYO","PDHL"]},OF={};
+ const GROUPS={Price:["MA","EMA","BOLL","STRA","SAR","BBI","ICHI","DONCH","KELT","YmlSuper"],PA:["SRZ","PAT","SD"],SMC:["OB","BRK","FVG","STRUCT","LIQ","PD"],ICT:["KZ","SB","SWEEP","AMD","OTE","NYO","PDHL"]},OF={};
  Object.entries(GROUPS).forEach(([g,l])=>l.forEach(n=>OF[n]=g));
- const KEYS={MA:["ma20","ma50"],EMA:["ema"],BOLL:["boll"],ATR:["atr"],STRA:["stra"],SRZ:["zone"],PAT:["pat"],SD:["sd"],OB:["ob"],BRK:["brk"],FVG:["fvg"],STRUCT:["struct"],LIQ:["liq"],PD:["pdz"],KZ:["kz"],SB:["sbul"],SWEEP:["sweep"],AMD:["amd"],OTE:["ote"],NYO:["nyo"],PDHL:["pdhl"],RSI:["rsi"],MACD:["macd"]};
+ const KEYS={MA:["ma20","ma50"],EMA:["ema"],BOLL:["boll"],ATR:["atr"],STRA:["stra"],SAR:["sar"],BBI:["bbi"],ICHI:["ichi"],DONCH:["donch"],KELT:["kelt"],KDJ:["kdj"],CCI:["cci"],DMI:["dmi"],WR:["wr"],ROC:["roc"],MTM:["mtm"],TRIX:["trix"],AO:["ao"],BIAS:["bias"],PSY:["psy"],SRZ:["zone"],PAT:["pat"],SD:["sd"],OB:["ob"],BRK:["brk"],FVG:["fvg"],STRUCT:["struct"],LIQ:["liq"],PD:["pdz"],KZ:["kz"],SB:["sbul"],SWEEP:["sweep"],AMD:["amd"],OTE:["ote"],NYO:["nyo"],PDHL:["pdhl"],RSI:["rsi"],MACD:["macd"]};
  const $id=i=>document.getElementById(i),isOn=i=>!!$id(i)&&$id(i).classList.contains("on");
  let saved=[];try{saved=JSON.parse(localStorage.gold_hidden)||[]}catch(e){}
  const hidden=new Set(saved),blank=()=>({name:"",calcParamsText:"",values:[],icons:[]});

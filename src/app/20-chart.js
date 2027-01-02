@@ -15,8 +15,8 @@ async function initChart(){
  if(!window.klinecharts){say("โหลดกราฟไม่ได้ เช็กอินเทอร์เน็ตแล้วรีเฟรช");return}
  registerRuler();registerExtra();registerZone();
  kc=klinecharts.init("chart");gMagnet(kc);kc.setTimezone("Asia/Bangkok");kc.setPriceVolumePrecision(2,0);kc.setStyles("dark");
- const keys=["struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess","kz","sweep","amd","boll","atr","stra"];
- let S={kz:0,sweep:0,amd:0,boll:0,atr:0,stra:0,log:0,struct:0,ob:0,fvg:0,brk:0,liq:0,pdz:0,ote:0,sbul:0,nyo:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:0,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null,pane3=null;
+ const keys=["struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","sd","pat","ema","macd","ma20","ma50","rsi","lines","ohlc","grid","mark","timer","tools_on","pdhl","sess","kz","sweep","amd","boll","atr","stra","sar","bbi","ichi","donch","kelt","kdj","cci","dmi","wr","roc","mtm","trix","ao","bias","psy"];
+ let S={kz:0,sweep:0,amd:0,boll:0,atr:0,stra:0,sar:0,bbi:0,ichi:0,donch:0,kelt:0,kdj:0,cci:0,dmi:0,wr:0,roc:0,mtm:0,trix:0,ao:0,bias:0,psy:0,log:0,struct:0,ob:0,fvg:0,brk:0,liq:0,pdz:0,ote:0,sbul:0,nyo:0,sd:1,pat:1,line:0,ema:0,macd:0,ma20:1,ma50:1,rsi:0,lines:1,ohlc:1,grid:1,mark:1,card:1,timer:1,tools_on:1,axdrag:1,pdhl:1,sess:1},prev=null,pane=null,pane2=null,pane3=null,xp={};
  try{const v=JSON.parse(localStorage.gold_show);Object.keys(S).forEach(k=>{if(k in v)S[k]=v[k]});if(v.smc)S.ob=S.fvg=1}catch(e){}
  try{prev=JSON.parse(localStorage.gold_prev)}catch(e){}
  if(!localStorage.gold_rsi1){let sr={};try{sr=JSON.parse(localStorage.gold_super)||{}}catch(e){}if(sr.show!==false)S.rsi=0;localStorage.gold_rsi1="1"}
@@ -377,6 +377,17 @@ window.gCancel=cancel;
    if(v[i].trend===v[i-1].trend)seg(i,v[i-1].line,v[i].line,v[i].trend===1?"#2dc08e":"#f9466e");
   }
  });
+ const hl=(d,i,n)=>{let h=-1e99,l=1e99;for(let k=Math.max(0,i-n+1);k<=i;k++){h=Math.max(h,d[k].high);l=Math.min(l,d[k].low)}return[h,l]};
+ const path=(ctx,x,y,w,v,c,off=0)=>{ctx.strokeStyle=c;ctx.beginPath();let on=0;v.forEach((p,i)=>{const px=x(i+off);if(p==null||px<-20||px>w+20){on=0;return}on?ctx.lineTo(px,y(p)):ctx.moveTo(px,y(p));on=1});ctx.stroke()};
+ ind("ICHI",(ctx,d,x,y,w)=>{const mid=n=>d.map((b,i)=>{if(i<n-1)return null;const[h,l]=hl(d,i,n);return(h+l)/2}),t=mid(9),k=mid(26);
+  ctx.setLineDash([]);path(ctx,x,y,w,t,"#4aa3ff");path(ctx,x,y,w,k,"#f2a14e");
+  path(ctx,x,y,w,t.map((v,i)=>v==null||k[i]==null?null:(v+k[i])/2),"#2dc08e",26);path(ctx,x,y,w,mid(52),"#f9466e",26);
+  path(ctx,x,y,w,d.map(b=>b.close),"#999",-26)});
+ ind("DONCH",(ctx,d,x,y,w)=>{const v=d.map((b,i)=>i<19?null:hl(d,i,20));ctx.setLineDash([]);
+  path(ctx,x,y,w,v.map(p=>p&&p[0]),"#4aa3ff");path(ctx,x,y,w,v.map(p=>p&&p[1]),"#4aa3ff");path(ctx,x,y,w,v.map(p=>p&&(p[0]+p[1])/2),"#777")});
+ ind("KELT",(ctx,d,x,y,w)=>{let e=d[0].close,a=0;const m=[],u=[],l=[];
+  d.forEach((b,i)=>{const p=i?d[i-1].close:b.open,tr=Math.max(b.high-b.low,Math.abs(b.high-p),Math.abs(b.low-p));e+=(b.close-e)*2/21;a+=(tr-a)/Math.min(i+1,10);m[i]=i<19?null:e;u[i]=i<19?null:e+2*a;l[i]=i<19?null:e-2*a});
+  ctx.setLineDash([]);path(ctx,x,y,w,u,"#f2c14e");path(ctx,x,y,w,l,"#f2c14e");path(ctx,x,y,w,m,"#777")});
  const seg=(ctx,x1,x2,y,c,text,dash)=>{ctx.strokeStyle=ctx.fillStyle=c;ctx.setLineDash(dash||[4,3]);ctx.beginPath();ctx.moveTo(Math.max(0,x1),y);ctx.lineTo(x2,y);ctx.stroke();if(text)ctx.fillText(text,x2-2,y-7)};
  [["OB","ob","0,160,255","255,160,0",4],["FVG","fvg","45,192,142","249,70,110",90],["BRK","brk","201,167,255","201,167,255",176]].forEach(([name,key,up,dn,pad])=>ind(name,(ctx,d,x,y,w)=>{
   blocks(d)[key].forEach(z=>{const c=z.side>0?up:dn,left=Math.max(0,x(z.i)),top=y(z.top),h=Math.max(2,y(z.bottom)-top);
@@ -445,6 +456,8 @@ window.gCancel=cancel;
   if(n.length)kc.createIndicator({name:"MA",calcParams:n,styles:{lines:c}},true,{id:"candle_pane"});
   if(S.rsi&&!pane)pane=kc.createIndicator({name:"RSI",calcParams:[14]},false,{height:90});
   if(!S.rsi&&pane){kc.removeIndicator(pane,"RSI");pane=null}
+  for(const n of ['SAR', 'BBI']){kc.removeIndicator("candle_pane",n);if(S[n.toLowerCase()])kc.createIndicator(n,true,{id:"candle_pane"})}
+  for(const n of ['KDJ', 'CCI', 'DMI', 'WR', 'ROC', 'MTM', 'TRIX', 'AO', 'BIAS', 'PSY']){const on=S[n.toLowerCase()];if(on&&!xp[n])xp[n]=kc.createIndicator(n,false,{height:90});if(!on&&xp[n]){kc.removeIndicator(xp[n],n);delete xp[n]}}
   kc.removeIndicator("candle_pane","BOLL");if(S.boll)kc.createIndicator({name:"BOLL",calcParams:[20,2]},true,{id:"candle_pane"});
   if(S.atr&&!pane3)pane3=kc.createIndicator("ATR",false,{height:90});
   if(!S.atr&&pane3){kc.removeIndicator(pane3,"ATR");pane3=null}
@@ -512,7 +525,7 @@ window.gCancel=cancel;
    try{localStorage.gold_prev=JSON.stringify(prev)}catch(e){}
    if(showZone)$("zone").click();
   }else{
-   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["rsi","ema","macd","struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","kz","sweep","amd","boll","atr","stra"].includes(k)?0:1));
+   keys.forEach(k=>S[k]=prev&&prev[k]!==undefined?prev[k]:(["rsi","ema","macd","struct","ob","fvg","brk","liq","pdz","ote","sbul","nyo","kz","sweep","amd","boll","atr","stra","sar","bbi","ichi","donch","kelt","kdj","cci","dmi","wr","roc","mtm","trix","ao","bias","psy"].includes(k)?0:1));
    if(!prev||prev.zone)$("zone").click();
    window.gSupers(prev&&prev.sup?prev.sup:[true,true]);
   }
