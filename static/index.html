@@ -45,4 +45,36 @@
 </div>
 <div id="sheet" hidden></div>
 <div id="alhit" role="alert" hidden></div>
-</main><script src="/calendar.js"></script><script src="/app.js"></script><script src="/news.js"></script></body></html>
+</main><script src="/calendar.js"></script><script src="/app.js"></script><script src="/news.js"></script><script id="indgroups">
+addEventListener("load",()=>{
+ const G=[
+ ["เทรนด์","ดูว่าราคาขึ้นหรือลง ใช้ตอนตลาดวิ่งทางเดียว","MA 20|MA 50|EMA 9/21|SuperTrend|Parabolic SAR|BBI|Ichimoku|Super|Super Settings"],
+ ["กรอบและความผันผวน","ดูว่าราคาแกว่งแรงแค่ไหน หรือตึงเกินไป","Bollinger|Keltner|Donchian|ATR"],
+ ["จุดกลับตัว","หาราคาซื้อหรือขายมากเกิน ใช้คู่กับแนวของคุณ","RSI 14|RSI Div|RSI Div Settings|Stochastic KDJ|CCI|Williams %R|BIAS|PSY"],
+ ["แรงส่ง","ดูว่าเทรนด์ยังมีแรง หรือเริ่มหมด","MACD|DMI / ADX|ROC|Momentum|TRIX|Awesome Osc"],
+ ["Price Action","อ่านแนวรับต้าน แท่งเทียน และโซนซื้อขาย","S/R|Candle Patterns|Supply/Demand"],
+ ["SMC","ดูโครงสร้างราคา และโซนที่รายใหญ่ทิ้งไว้","Order Block|Breaker|FVG|BOS / CHoCH|EQH / EQL|Prem / Disc"],
+ ["ICT","ดูเวลาเทรด และจุดกวาด Stop Loss","Killzone|Silver Bullet|Sweep|AMD|OTE|NY Open|PDH / PDL"],
+ ["ข่าวและทองไทย","ข่าว และราคาทองไทย","News|Thai Gold"]];
+ const T=e=>e.textContent.replace(/\s+/g," ").trim(),all=[...document.querySelectorAll("button")],find=n=>all.find(b=>T(b)===n);
+ const first=find("MA 20");if(!first)return;
+ const heads=[...document.querySelectorAll("body *")].filter(e=>!e.children.length&&e.tagName!=="BUTTON"&&["On Price Chart","Sub Chart","Price Action / Supply & Demand","SMC","ICT"].includes(T(e)));
+ if(!heads.length)return;
+ const box=document.createElement("div"),old=new Set();heads[0].before(box);
+ let open={};try{open=JSON.parse(localStorage.getItem("indOpen"))||{}}catch(e){}
+ G.forEach(([name,info,list])=>{
+  const d=document.createElement("details"),s=document.createElement("summary"),grid=document.createElement("div"),title=document.createElement("b"),small=document.createElement("div");
+  grid.style.cssText="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 0 8px";
+  s.style.cssText="padding:12px 4px;cursor:pointer";small.textContent=info;small.style.cssText="font-size:12px;opacity:.6";
+  s.append(title,small);d.append(s,grid);d.style.borderBottom="1px solid rgba(128,128,128,.25)";
+  list.split("|").forEach(n=>{const b=find(n);if(b){old.add(b.parentElement);grid.append(b)}});
+  const count=()=>{const n=grid.querySelectorAll("button.on").length;title.textContent=name+(n?" • เปิด "+n:"")};
+  new MutationObserver(count).observe(grid,{subtree:true,attributes:true,attributeFilter:["class"]});count();
+  d.open=!!open[name];d.ontoggle=()=>{open[name]=d.open;try{localStorage.setItem("indOpen",JSON.stringify(open))}catch(e){}};
+  box.append(d);
+ });
+ heads.forEach(h=>h.style.display="none");
+ old.forEach(p=>{if(!p.children.length)p.style.display="none"});
+});
+</script>
+</body></html>
